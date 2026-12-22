@@ -1,4 +1,4 @@
-//go:build windows || linux
+//go:build windows || linux || darwin
 
 // FocusGate — kompyuter agenti (Windows va Linux; tizimga xos qismlar plat_*.go va win.go / x11_linux.go da).
 //  • Har soniyada faol oynani o'qiydi va vaqtni hisoblaydi (bo'sh turilganda hisoblanmaydi)
@@ -10,7 +10,6 @@ package main
 import (
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -102,7 +101,7 @@ func installIfNeeded() bool {
 	killOthers()
 	var err error
 	for i := 0; i < 6; i++ {
-		if err = copyFile(exePath, dst); err == nil {
+		if err = installFile(exePath, dst); err == nil {
 			break
 		}
 		time.Sleep(500 * time.Millisecond)
@@ -111,11 +110,7 @@ func installIfNeeded() bool {
 		return false // ko'chirib bo'lmasa — joyida ishlayveramiz
 	}
 	_ = SetAutostart(true, dst)
-	cmd := exec.Command(dst, "--first-run")
-	if cmd.Start() != nil {
-		return false
-	}
-	return true
+	return launch(dst, "--first-run") == nil
 }
 
 func copyFile(src, dst string) error {
@@ -202,7 +197,7 @@ var (
 
 func onReady() {
 	systray.SetIcon(trayIcon)
-	systray.SetTitle("FocusGate")
+	setTrayTitle()
 	systray.SetTooltip("FocusGate v" + Version)
 	vItem := systray.AddMenuItem("FocusGate v"+Version, "")
 	vItem.Disable()
@@ -221,6 +216,7 @@ func onReady() {
 	mPair = systray.AddMenuItem(Tr("pair"), "")
 	mAuto = systray.AddMenuItemCheckbox(Tr("autostart"), "", AutostartEnabled())
 	mPause = systray.AddMenuItem(Tr("pause"), Tr("pause_tip"))
+	platformMenu()
 	systray.AddSeparator()
 	mQuit = systray.AddMenuItem(Tr("quit"), "")
 
@@ -593,6 +589,7 @@ func mindfulAsk(cfg *Config, fg Foreground, procs map[string][]uint32) {
 // deviceName — "Windows · KOMPYUTER · foydalanuvchi" (Linux'da "Linux · …"): har bir foydalanuvchi alohida qurilma
 func deviceName() string {
 	host, _ := os.Hostname()
+	host = strings.TrimSuffix(host, ".local") // macOS
 	name := osLabel + " · " + host
 	if u := strings.TrimSpace(os.Getenv(userEnv)); u != "" && !strings.EqualFold(u, host) {
 		name += " · " + u
@@ -696,7 +693,7 @@ func doSync() bool {
 			}()
 		case "restart":
 			go func() {
-				if exec.Command(exePath, "--background", "--updated").Start() == nil {
+				if launch(exePath, "--background", "--updated") == nil {
 					systray.Quit()
 				}
 			}()
@@ -767,7 +764,7 @@ func restartFresh() {
 	if dst := installedPath(); dst != "" && !strings.EqualFold(filepath.Clean(exePath), filepath.Clean(dst)) {
 		_ = os.MkdirAll(filepath.Dir(dst), 0o755)
 		for i := 0; i < 6; i++ {
-			if copyFile(exePath, dst) == nil {
+			if installFile(exePath, dst) == nil {
 				_ = SetAutostart(true, dst)
 				target = dst
 				break
@@ -775,7 +772,7 @@ func restartFresh() {
 			time.Sleep(500 * time.Millisecond)
 		}
 	}
-	_ = exec.Command(target, "--first-run").Start()
+	_ = launch(target, "--first-run")
 }
 
 // event — hodisani navbatga qo'yadi va 4 soniyadan keyin sinxronlaydi (Telegram xabari tez kelsin).

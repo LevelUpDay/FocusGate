@@ -1,8 +1,8 @@
-//go:build !windows && !linux
+//go:build !windows && !linux && !darwin
 
 package main
 
 import "fmt"
 
-// FocusGate agenti Windows va Linux uchun. Boshqa tizimlarda (macOS) hozircha ishlamaydi.
-func main() { fmt.Println("FocusGate faqat Windows va Linux'da ishlaydi.") }
+// FocusGate agenti Windows, Linux va macOS uchun. Boshqa tizimlarda ishlamaydi.
+func main() { fmt.Println("FocusGate faqat Windows, Linux va macOS'da ishlaydi.") }

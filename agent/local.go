@@ -1,4 +1,4 @@
-//go:build windows || linux
+//go:build windows || linux || darwin
 
 // Mahalliy aloqa: brauzer kengaytmasi shu kompyuterdagi FocusGate'ni topadi va o'zini shu kompyuterga bog'laydi.
 // Faqat 127.0.0.1 da tinglaydi; ekranda turgan (faol) foydalanuvchining FocusGate'i javob beradi (activeSession).

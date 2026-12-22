@@ -74,6 +74,8 @@ var tr = map[string][3]string{
 	"r_keyword":      {"taqiqlangan so'z", "blocked keyword", "запрещённое слово"},
 	"uninst_menu":    {"FocusGate'ni o'chirish", "Uninstall FocusGate", "Удалить FocusGate"},
 	"no":             {"Yo'q", "No", "Нет"},
+	"mac_ax":         {"Saytlarni ko'rish uchun ruxsat kerak: System Settings → Privacy & Security → Accessibility → FocusGate'ni yoqing.", "Permission needed to see sites: System Settings → Privacy & Security → Accessibility → turn on FocusGate.", "Нужно разрешение, чтобы видеть сайты: Системные настройки → Конфиденциальность и безопасность → Универсальный доступ → включите FocusGate."},
+	"mac_ax_menu":    {"⚠️ Ruxsat berish (Accessibility)", "⚠️ Grant permission (Accessibility)", "⚠️ Дать разрешение (Универсальный доступ)"},
 	"wayland":        {"Wayland sessiyasi: vaqt hisoblanmaydi (bloklash ishlaydi). Kirishda \"Xorg\" sessiyasini tanlang.", "Wayland session: time isn't tracked (blocking works). Choose an \"Xorg\" session at login.", "Сессия Wayland: время не считается (блокировка работает). Выберите сессию «Xorg» при входе."},
 	"u_h":            {"soat", "h", "ч"},
 	"u_m":            {"daq", "min", "мин"},
