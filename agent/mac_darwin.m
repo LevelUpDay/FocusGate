@@ -7,14 +7,14 @@
 extern void goReopen(void);
 extern void goNotifyFallback(char *title, char *body);
 
-static char *dup(NSString *s) { return strdup(s.UTF8String ?: ""); }
+static char *cstr(NSString *s) { return strdup(s.UTF8String ?: ""); }
 static NSString *S(const char *c) { return [NSString stringWithUTF8String:c] ?: @""; }
 
 char *fgFront(int32_t *pid) {
   @autoreleasepool {
     NSRunningApplication *a = NSWorkspace.sharedWorkspace.frontmostApplication;
     *pid = a ? a.processIdentifier : 0;
-    return dup([NSString stringWithFormat:@"%@\t%@", a.bundleIdentifier ?: @"", a.bundleURL.path ?: a.executableURL.path ?: @""]);
+    return cstr([NSString stringWithFormat:@"%@\t%@", a.bundleIdentifier ?: @"", a.bundleURL.path ?: a.executableURL.path ?: @""]);
   }
 }
 
@@ -22,7 +22,7 @@ char *fgWindowTitle(int32_t pid) {
   @autoreleasepool {
     NSString *out = @"";
     AXUIElementRef app = AXUIElementCreateApplication(pid);
-    if (!app) return dup(out);
+    if (!app) return cstr(out);
     AXUIElementSetMessagingTimeout(app, 0.5); // qotib qolgan ilova bizni ham to'xtatib qo'ymasin
     CFTypeRef win = NULL, title = NULL;
     if (AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute, &win) == kAXErrorSuccess && win) {
@@ -33,7 +33,7 @@ char *fgWindowTitle(int32_t pid) {
       CFRelease(win);
     }
     CFRelease(app);
-    return dup(out);
+    return cstr(out);
   }
 }
 
@@ -44,7 +44,7 @@ char *fgRunning(void) {
       if (a.processIdentifier <= 0 || a.activationPolicy == NSApplicationActivationPolicyProhibited) continue;
       [s appendFormat:@"%d\t%@\t%@\n", a.processIdentifier, a.bundleIdentifier ?: @"", a.bundleURL.path ?: a.executableURL.path ?: @""];
     }
-    return dup(s);
+    return cstr(s);
   }
 }
 
@@ -53,19 +53,19 @@ char *fgAppInfo(const char *path) {
     NSString *p = S(path);
     // NSBundle keshlaydi — yangilangan ilova eski ma'lumot bermasin deb plist to'g'ridan-to'g'ri o'qiladi
     NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:[p stringByAppendingPathComponent:@"Contents/Info.plist"]];
-    if (![d[@"CFBundleIdentifier"] isKindOfClass:NSString.class]) return dup(@"");
+    if (![d[@"CFBundleIdentifier"] isKindOfClass:NSString.class]) return cstr(@"");
     NSString *name = [NSFileManager.defaultManager displayNameAtPath:p];
     if ([name.pathExtension isEqualToString:@"app"]) name = name.stringByDeletingPathExtension;
     NSString *cat = [d[@"LSApplicationCategoryType"] isKindOfClass:NSString.class] ? d[@"LSApplicationCategoryType"] : @"";
     BOOL bg = [[d[@"LSUIElement"] description] boolValue] || [[d[@"LSBackgroundOnly"] description] boolValue];
-    return dup([NSString stringWithFormat:@"%@\t%@\t%@\t%d", d[@"CFBundleIdentifier"], name ?: @"", cat, bg]);
+    return cstr([NSString stringWithFormat:@"%@\t%@\t%@\t%d", d[@"CFBundleIdentifier"], name ?: @"", cat, bg]);
   }
 }
 
 char *fgIcon(const char *path) {
   @autoreleasepool {
     NSImage *img = [NSWorkspace.sharedWorkspace iconForFile:S(path)];
-    if (!img) return dup(@"");
+    if (!img) return cstr(@"");
     NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:32 pixelsHigh:32 bitsPerSample:8 samplesPerPixel:4
                                                                       hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
     [NSGraphicsContext saveGraphicsState];
@@ -74,7 +74,7 @@ char *fgIcon(const char *path) {
     [img drawInRect:NSMakeRect(0, 0, 32, 32) fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1];
     [NSGraphicsContext restoreGraphicsState];
     NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
-    return dup([png base64EncodedStringWithOptions:0] ?: @"");
+    return cstr([png base64EncodedStringWithOptions:0] ?: @"");
   }
 }
 
