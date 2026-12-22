@@ -295,7 +295,7 @@ Deno.serve(async (req) => {
     // Faqat avtomatik qo'yilgan nomlar yangilanadi.
     if (typeof body.name === "string") {
       const nn = body.name.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
-      if (/^(Windows|Linux) · /.test(nn) && /^(Windows|Linux) · /.test(String(dev.name || "")) && nn !== dev.name) { upd.name = nn; dev.name = nn; }
+      if (/^(Windows|Linux|macOS) · /.test(nn) && /^(Windows|Linux|macOS) · /.test(String(dev.name || "")) && nn !== dev.name) { upd.name = nn; dev.name = nn; }
     }
     // O'rnatilgan dasturlar ro'yxati (agent bir necha soatda bir yuboradi)
     if (Array.isArray(body.apps)) {
