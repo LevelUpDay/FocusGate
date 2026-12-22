@@ -3,9 +3,7 @@
 set -euxo pipefail
 cd "$(dirname "$0")/.."
 SUP="$HOME/Library/Application Support/FocusGate"
-(cd downloads && python3 -m http.server 8099 >/dev/null 2>&1 &)
-sleep 2
-FOCUSGATE_BASE=http://127.0.0.1:8099 sh downloads/install-mac.sh
+FOCUSGATE_BASE="file://$PWD/downloads" sh downloads/install-mac.sh
 sleep 12
 screencapture -x shot1.png || true
 EXE="$HOME/Applications/FocusGate.app/Contents/MacOS/FocusGate"
