@@ -2,22 +2,19 @@
 // FocusGate — qobiq: Supabase ulanishi, kirish/ro'yxatdan o'tish, til, mavzu, akkaunt menyusi, do'stlar, Telegram.
 // Bo'limning o'zi — focusgate.js. U shu yerdagi global'lardan foydalanadi: S, save, toast, getLang, _cl, supabase, FGApp.
 //
-// Akkaunt va baza LevelUpDay bilan umumiy: bir xil login, bir xil qurilma va limitlar. Ikkala sayt bitta manzilda
-// (levelupday.github.io) turgani uchun brauzerdagi sessiya ham umumiy — LevelUpDay'ga kirgan odam bu yerda ham kirgan bo'ladi.
-// LevelUpDay'ning mahalliy holatiga (todolist_app_state) bu yerdan hech qachon YOZILMAYDI.
+// Baza — FocusGate'ning o'z Supabase loyihasi (supabase/schema.sql). LevelUpDay bilan akkaunt ham, ma'lumot ham umumiy emas.
 // ============================================================
-var SB_URL = 'https://zzcvpenkevxlurgpjltz.supabase.co';
-var SB_KEY = 'sb_publishable_KbjJQoICYY8BoIqeBw_OKQ_xTTk_yu8'; // ochiq (publishable) kalit — himoya RLS qoidalarida
-var TG_BOT = 'LevelUpDayLoginBot', TG_BOT_ID = '8996608491';
+var SB_URL = 'https://fhfffabubxoqfwerawom.supabase.co';
+var SB_KEY = 'sb_publishable_Sr17nbfJeG2uhaKpT1AtOw_-w-3bnm6'; // ochiq (publishable) kalit — himoya RLS qoidalarida
+// Serverda nimalar sozlangani: Google (Supabase → Auth) va Telegram boti (TELEGRAM_BOT_TOKEN). Sozlanmaganining tugmasi ko'rinmaydi
+var HAS = { google: false, tg: null };
 
 // ---------- Til ----------
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-function ludState() { try { return JSON.parse(lsGet('todolist_app_state') || 'null') || {}; } catch (e) { return {}; } }
 var LANG = (function () {
   var ok = { uz: 1, en: 1, ru: 1 }, l = lsGet('fgLang');
   if (ok[l]) return l;
-  l = (ludState().profile || {}).language; if (ok[l]) return l;
   l = (navigator.language || '').slice(0, 2); return ok[l] ? l : 'uz';
 })();
 function getLang() { return LANG; }
@@ -29,11 +26,6 @@ function stateKey() { return 'fgState_' + (S.cloudUserId || 'guest'); }
 function save() { lsSet(stateKey(), JSON.stringify(S.focusgate || {})); }
 function loadState() {
   var v = null; try { v = JSON.parse(lsGet(stateKey()) || 'null'); } catch (e) {}
-  if (!v && S.cloudUserId) {
-    // Birinchi ochilish: shu akkauntning LevelUpDay'da yig'ilgan fokus tarixi (faqat o'qiladi)
-    var old = ludState(), f = old.cloudUserId === S.cloudUserId && old.focusgate;
-    if (f) { v = {}; ['goodDays', 'rewarded', 'focusMin', 'focusDone', 'fhist', 'fblocks', 'chw'].forEach(function (k) { if (f[k] !== undefined) v[k] = f[k]; }); }
-  }
   S.focusgate = v || {};
 }
 
@@ -50,7 +42,7 @@ function toast(msg) {
 var supabase = window.supabase.createClient(SB_URL, SB_KEY, { global: { fetch: function (url, opts) {
   // FocusGate paroli: ishonchli qurilma tokeni (server triggerlari tekshiradi)
   if (S.cloudUserId && /\/rest\/v1\/(fg_|rpc\/fg_)/.test(String(url))) {
-    var tok = lsGet('ludFgDev_' + S.cloudUserId);
+    var tok = lsGet('fgDev_' + S.cloudUserId);
     if (tok) { var h = new Headers((opts && opts.headers) || {}); h.set('x-fg-dev', tok); opts = Object.assign({}, opts, { headers: h }); }
   }
   return fetch(url, opts);
@@ -104,21 +96,20 @@ var FGApp = (function () {
     var reg = mode === 'register';
     tgPreload();
     var d = dialog(reg ? L('Ro\'yxatdan o\'tish', 'Create account', 'Регистрация') : L('Kirish', 'Sign in', 'Вход'),
-      '<p>' + E(L('LevelUpDay akkauntingiz bo\'lsa, o\'sha bilan kiring.', 'Have a LevelUpDay account? Use the same one.', 'Есть аккаунт LevelUpDay? Войдите с ним.')) + '</p>' +
-      '<div class="dlg-col"><button type="button" class="btn" data-a="google">Google</button><button type="button" class="btn" data-a="tg">Telegram</button></div>' +
-      '<div class="dlg-or">' + E(L('yoki email bilan', 'or with email', 'или по email')) + '</div><form novalidate>' +
+      (HAS.google || HAS.tg ? '<div class="dlg-col">' + (HAS.google ? '<button type="button" class="btn" data-a="google">Google</button>' : '') + (HAS.tg ? '<button type="button" class="btn" data-a="tg">Telegram</button>' : '') + '</div>' +
+      '<div class="dlg-or">' + E(L('yoki email bilan', 'or with email', 'или по email')) + '</div>' : '') + '<form novalidate>' +
       (reg ? field(L('Nik (3–16: harf, raqam, _)', 'Username (3–16: letters, digits, _)', 'Ник (3–16: латиница, цифры, _)'), 'name="name" autocomplete="username" maxlength="16"') : '') +
       field('Email', 'name="email" type="email" autocomplete="email" inputmode="email"') +
       field(L('Parol', 'Password', 'Пароль'), 'name="pass" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '"') +
       submit(reg ? L('Ro\'yxatdan o\'tish', 'Create account', 'Зарегистрироваться') : L('Kirish', 'Sign in', 'Войти')) + '</form>' +
       '<div class="dlg-links"><button type="button" class="link" data-a="swap">' + E(reg ? L('Akkauntim bor — kirish', 'I have an account — sign in', 'Уже есть аккаунт — войти') : L('Yangi akkaunt ochish', 'Create an account', 'Создать аккаунт')) + '</button>' +
       (reg ? '' : '<button type="button" class="link" data-a="forgot">' + E(L('Parolni unutdim', 'Forgot password', 'Забыли пароль?')) + '</button>') + '</div>');
-    d.querySelector('[data-a=google]').onclick = async function () {
+    if (HAS.google) d.querySelector('[data-a=google]').onclick = async function () {
       var b = this; b.disabled = true; keepPair();
       var r = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: HERE, queryParams: { prompt: 'select_account' } } });
       if (r.error) { b.disabled = false; toast(errText(r.error)); }
     };
-    d.querySelector('[data-a=tg]').onclick = tgLogin;
+    if (HAS.tg) d.querySelector('[data-a=tg]').onclick = tgLogin;
     d.querySelector('[data-a=swap]').onclick = function () { openAuth(reg ? 'login' : 'register'); };
     if (!reg) d.querySelector('[data-a=forgot]').onclick = function () { openForgot(d.querySelector('[name=email]').value.trim()); };
     onSubmit(d, async function (v) {
@@ -177,15 +168,15 @@ var FGApp = (function () {
   }
   var _tg = null;
   function tgPreload() {
-    if (_tg || (window.Telegram && window.Telegram.Login)) return;
+    if (!HAS.tg || _tg || (window.Telegram && window.Telegram.Login)) return;
     _tg = document.createElement('script'); _tg.src = 'https://telegram.org/js/telegram-widget.js?22'; _tg.async = true;
     _tg.onerror = function () { _tg = null; }; document.head.appendChild(_tg);
   }
   function tgLogin() {
     if (!(window.Telegram && window.Telegram.Login)) { tgPreload(); toast(L('Telegram yuklanmoqda — bir soniyadan keyin yana bosing', 'Telegram is loading — tap again in a second', 'Telegram загружается — нажмите ещё раз через секунду')); return; }
-    window.Telegram.Login.auth({ bot_id: TG_BOT_ID, request_access: 'write', lang: LANG }, async function (user) {
+    window.Telegram.Login.auth({ bot_id: HAS.tg.id, request_access: 'write', lang: LANG }, async function (user) {
       if (!user) return;
-      var r = await supabase.functions.invoke('telegram-auth', { body: user }), h = r.data && r.data.token_hash;
+      var r = await supabase.functions.invoke('telegram', { body: { action: 'login', user: user, lang: LANG } }), h = r.data && r.data.token_hash;
       if (r.error || !h) { toast(L('Telegram orqali kirib bo\'lmadi', 'Could not sign in with Telegram', 'Не удалось войти через Telegram')); return; }
       var v = await supabase.auth.verifyOtp({ token_hash: h, type: 'email' });
       if (v.error) v = await supabase.auth.verifyOtp({ token_hash: h, type: 'magiclink' });
@@ -198,13 +189,12 @@ var FGApp = (function () {
   function openMenu() {
     var d = dialog((me && me.name) || L('Akkaunt', 'Account', 'Аккаунт'), (me && me.email ? '<p>' + E(me.email) + '</p>' : '') + '<div class="menu">' +
       '<button type="button" data-m="friends"><span>👥</span><span>' + E(L('Do\'stlar', 'Friends', 'Друзья')) + '</span></button>' +
-      '<button type="button" data-m="tg"><span>✈️</span><span>Telegram<small data-tg>…</small></span></button>' +
+      (HAS.tg ? '<button type="button" data-m="tg"><span>✈️</span><span>Telegram<small data-tg>…</small></span></button>' : '') +
       '<button type="button" data-m="csv"><span>📄</span><span>' + E(L('Statistikani yuklab olish (CSV)', 'Download statistics (CSV)', 'Скачать статистику (CSV)')) + '</span></button>' +
       '<button type="button" data-m="reset"><span>🧹</span><span>' + E(L('Statistikani tozalash', 'Clear statistics', 'Очистить статистику')) + '</span></button>' +
-      '<a href="https://levelupday.github.io/LevelUpDay/" target="_blank" rel="noopener"><span>↗</span><span>LevelUpDay<small>' + E(L('vazifalar, odatlar va Pomodoro', 'tasks, habits and Pomodoro', 'задачи, привычки и Pomodoro')) + '</small></span></a>' +
-      '<button type="button" class="danger" data-m="out"><span>⎋</span><span>' + E(L('Chiqish', 'Sign out', 'Выйти')) + '<small>' + E(L('Shu brauzerda LevelUpDay\'dan ham chiqiladi', 'Also signs out of LevelUpDay in this browser', 'В этом браузере выйдет и из LevelUpDay')) + '</small></span></button></div>');
+      '<button type="button" class="danger" data-m="out"><span>⎋</span><span>' + E(L('Chiqish', 'Sign out', 'Выйти')) + '</span></button></div>');
     var tgs = d.querySelector('[data-tg]');
-    supabase.from('telegram_links').select('username').maybeSingle().then(function (r) {
+    if (HAS.tg) supabase.from('telegram_links').select('username').maybeSingle().then(function (r) {
       d._tg = r.data; tgs.textContent = r.data ? (r.data.username ? '@' + r.data.username : L('ulangan', 'connected', 'подключён')) : L('ulanmagan — ulash uchun bosing', 'not connected — tap to connect', 'не подключён — нажмите, чтобы подключить');
     });
     d.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () {
@@ -223,11 +213,11 @@ var FGApp = (function () {
   }
   var _tgPoll = 0;
   async function tgLink(d, label) {
-    if (d._tg) { window.open('https://t.me/' + TG_BOT, '_blank'); return; }
+    if (d._tg) { window.open('https://t.me/' + HAS.tg.username, '_blank'); return; }
     var w = window.open('', '_blank'); // popup bloklanmasligi uchun oyna darhol ochiladi
     var c = await supabase.rpc('tg_link_code');
     if (c.error || !c.data) { if (w) w.close(); toast(errText(c.error)); return; }
-    var url = 'https://t.me/' + TG_BOT + '?start=' + encodeURIComponent(c.data);
+    var url = 'https://t.me/' + HAS.tg.username + '?start=' + encodeURIComponent(c.data);
     if (w) w.location.href = url; else location.href = url;
     label.textContent = L('Telegram\'da «Start» ni bosing', 'Press “Start” in Telegram', 'Нажмите «Start» в Telegram');
     clearInterval(_tgPoll); var n = 0;
@@ -238,7 +228,7 @@ var FGApp = (function () {
     }, 3000);
   }
 
-  // ---------- Do'stlar (LevelUpDay bilan umumiy ro'yxat) ----------
+  // ---------- Do'stlar ----------
   async function syncFriends() {
     if (!S.cloudUserId) return;
     var uid = S.cloudUserId, r = await supabase.rpc('get_my_friends_data');
@@ -261,7 +251,7 @@ var FGApp = (function () {
     }
     onSubmit(d, async function (v) {
       if (v.q.length < 2) return L('Kamida 2 belgi yozing', 'Type at least 2 characters', 'Введите минимум 2 символа');
-      var r = await supabase.rpc('search_users_v2', { p_query: v.q });
+      var r = await supabase.rpc('search_users', { p_query: v.q });
       if (r.error) return errText(r.error);
       var F = S.friends || { list: [], outgoing: [] }, known = {}; F.list.forEach(function (p) { known[p.id] = 1; }); F.outgoing.forEach(function (p) { known[p.id] = 2; });
       var rows = (r.data || []).filter(function (p) { return p.id !== S.cloudUserId; }).slice(0, 8);
@@ -271,7 +261,7 @@ var FGApp = (function () {
     d.addEventListener('click', async function (e) {
       var b = e.target.closest('[data-add],[data-yes],[data-no]'); if (!b) return;
       b.disabled = true;
-      var r = b.dataset.add ? await supabase.rpc('send_friend_request', { target_id: b.dataset.add, p_reason: '' })
+      var r = b.dataset.add ? await supabase.rpc('send_friend_request', { target_id: b.dataset.add })
         : await supabase.rpc('friend_respond', { p_request_id: b.dataset.yes || b.dataset.no, p_accept: !!b.dataset.yes });
       if (r.error || (r.data && r.data.ok === false)) { b.disabled = false; toast(r.error ? errText(r.error) : L('Bajarib bo\'lmadi', 'That didn\'t work', 'Не получилось')); return; }
       if (b.dataset.add) { b.replaceWith('⏳'); toast(L('So\'rov yuborildi', 'Request sent', 'Заявка отправлена')); }
@@ -294,8 +284,7 @@ var FGApp = (function () {
       '<div><h2>' + E(L('Qurilmaga o\'rnating', 'Install on your device', 'Установите на устройство')) + '</h2><div class="land-dl">' +
       '<div><span><b>Windows 10/11</b><small>' + E(L('Ilovalarni kuzatadi va bloklaydi', 'Tracks and blocks apps', 'Отслеживает и блокирует приложения')) + '</small></span><a class="btn" href="downloads/FocusGate.exe?v=' + E(v) + '" download="FocusGate.exe">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
       '<div><span><b>Linux</b><small>Ubuntu, Mint, Fedora, Debian, Arch</small></span><button type="button" class="btn" data-fg-linuxsheet>' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>' +
-      '<div><span><b>' + E(L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера')) + '</b><small>Chrome, Edge, Brave, Opera, Yandex, Firefox</small></span><button type="button" class="btn" data-fg-extinstall>' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div></div>' +
-      '<p class="land-note">' + E(L('LevelUpDay akkauntingiz bilan kiring: qurilmalar va limitlaringiz shu yerda ham bor.', 'Sign in with your LevelUpDay account: your devices and limits are already here.', 'Войдите с аккаунтом LevelUpDay: ваши устройства и лимиты уже здесь.')) + '</p></div></div>';
+      '<div><span><b>' + E(L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера')) + '</b><small>Chrome, Edge, Brave, Opera, Yandex, Firefox</small></span><button type="button" class="btn" data-fg-extinstall>' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div></div></div></div>';
     $('landing').querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { openAuth(b.dataset.go); }; });
   }
 
@@ -329,8 +318,13 @@ var FGApp = (function () {
     var p = await supabase.from('profiles').select('name,photo').eq('id', uid).maybeSingle();
     if (p.data && uid === S.cloudUserId) { me.name = p.data.name || me.name; me.photo = p.data.photo; draw(); }
   }
+  // Serverda yoqilgan kirish usullari (javob kelguncha faqat email ko'rinadi)
+  function loadHas() {
+    fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then(function (r) { return r.json(); }).then(function (j) { HAS.google = !!(j.external && j.external.google); }).catch(function () {});
+    supabase.functions.invoke('telegram', { body: { action: 'info' } }).then(function (r) { if (r.data && r.data.ok) HAS.tg = r.data; }).catch(function () {});
+  }
   function boot() {
-    draw();
+    draw(); loadHas();
     $('lang').onchange = function () { LANG = this.value; lsSet('fgLang', LANG); draw(); window.LUFocusgate.setLang(LANG); };
     $('theme').onclick = function () { var t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; lsSet('fgTheme', t); draw(); };
     $('account').onclick = function () { if (S.cloudUserId) openMenu(); else openAuth(); };

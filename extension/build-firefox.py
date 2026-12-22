@@ -21,7 +21,7 @@ def manifest():
     m = json.load(open(os.path.join(HERE, 'manifest.json'), encoding='utf-8'))
     m['background'] = {'scripts': ['background.js'], 'type': 'module'}
     m['browser_specific_settings'] = {'gecko': {
-        'id': 'focusgate@levelupday.app',
+        'id': 'focusgate@levelupday.github.io',
         'strict_min_version': '121.0',
         'data_collection_permissions': {'required': ['browsingActivity']},
     }}

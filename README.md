@@ -4,7 +4,7 @@ Chalg'ituvchi ilova va saytlarni bloklaydi, kunlik limit qo'yadi va ekran vaqtin
 
 **Sayt:** https://levelupday.github.io/FocusGate/
 
-LevelUpDay ichidagi «Focusgate» bo'limidan ajratilgan alohida sayt. LevelUpDay'dagi bo'lim ham ishlayveradi.
+Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Linux dasturi va brauzer kengaytmasi bor. LevelUpDay bilan akkaunt ham, ma'lumot ham umumiy emas.
 
 ## Tuzilishi
 
@@ -16,6 +16,7 @@ LevelUpDay ichidagi «Focusgate» bo'limidan ajratilgan alohida sayt. LevelUpDay
 | `sw.js`, `manifest.json` | Ilova sifatida o'rnatish va oflayn ochilish |
 | `agent/` | Windows va Linux dasturi (Go) |
 | `extension/` | Brauzer kengaytmasi (Chrome, Edge, Brave, Opera, Yandex, Firefox) |
+| `supabase/` | Baza sxemasi va server funksiyalari |
 | `downloads/` | Tayyor fayllar va `version.json` (avtoyangilanish) |
 
 Yig'ish bosqichi yo'q: fayllar GitHub Pages'da to'g'ridan-to'g'ri ishlaydi.
@@ -26,12 +27,20 @@ Yig'ish bosqichi yo'q: fayllar GitHub Pages'da to'g'ridan-to'g'ri ishlaydi.
 python3 -m http.server 8000
 ```
 
-## LevelUpDay bilan umumiy qismi
+## Baza (`supabase/`)
 
-- **Akkaunt va baza bitta** (Supabase). Bir xil login, qurilmalar, limitlar va statistika ikkala saytda ko'rinadi.
-- Server kodi (`supabase/functions/focusgate`, `fg_*` jadvallari) [LevelUpDay repozitoriyida](https://github.com/LevelUpDay/LevelUpDay/tree/main/supabase) turadi va o'sha yerdan joylanadi.
-- Ikkala sayt bitta manzilda (`levelupday.github.io`) bo'lgani uchun brauzer sessiyasi ham umumiy: biriga kirsangiz, ikkinchisiga ham kirasiz; chiqish ham shunday.
-- Tanga, XP, mukofotlar va Pomodoro faqat LevelUpDay'da.
+- `schema.sql` — to'liq sxema: jadvallar, RLS, RPC, cron. Yangi loyihada bir marta ishga tushiriladi.
+- `functions/focusgate` — qurilmalarni ulash va sinxronlash. `functions/telegram` — bot, Telegram orqali kirish. Ikkalasida ham `verify_jwt = false` (o'z tekshiruvi bor).
+- Joylangan funksiya shu repodagi faylning aniq commit'dagi nusxasini `import` qiladi. Kodni o'zgartirgach, yangi commit bilan qayta joylang.
+
+Supabase boshqaruv panelida sozlanadi:
+
+| Nima | Qayerda | Bo'lmasa |
+|---|---|---|
+| Site URL va Redirect URLs: `https://levelupday.github.io/FocusGate/` | Authentication → URL Configuration | Google va emaildagi havolalar saytga qaytmaydi |
+| Confirm email | Authentication → Sign In / Providers → Email | Yoqiq tursa, o'z SMTP serveringiz kerak |
+| Google | Authentication → Sign In / Providers → Google | Google tugmasi saytda ko'rinmaydi |
+| `TELEGRAM_BOT_TOKEN` | Edge Functions → Secrets | Telegram qismlari saytda ko'rinmaydi |
 
 ## Yangi versiya chiqarish
 

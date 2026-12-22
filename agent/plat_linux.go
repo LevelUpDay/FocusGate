@@ -131,6 +131,8 @@ func toast(title, body string) {
 // ---------- Jarayonlar (/proc) ----------
 var myUID = uint32(os.Getuid())
 
+func processPath(pid uint32) string { return procExe(pid) }
+
 func procExe(pid uint32) string {
 	p, err := os.Readlink("/proc/" + strconv.Itoa(int(pid)) + "/exe")
 	if err != nil {
@@ -201,13 +203,12 @@ func Kill(pid uint32) error {
 // ---------- Bitta nusxa ----------
 var lockFile *os.File
 
-// Fayl nomi ataylab eski: LevelUpDay orqali o'rnatilgan agent bilan ham bir vaqtda ishlamaydi.
 func SingleInstance() bool {
 	dir := os.Getenv("XDG_RUNTIME_DIR")
 	if dir == "" {
 		dir = os.TempDir()
 	}
-	f, err := os.OpenFile(filepath.Join(dir, "levelupday-focusgate-"+strconv.Itoa(os.Getuid())+".lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	f, err := os.OpenFile(filepath.Join(dir, "focusgate-"+strconv.Itoa(os.Getuid())+".lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return true
 	}
@@ -302,13 +303,6 @@ func autostartFile() string {
 		return ""
 	}
 	return filepath.Join(dir, "autostart", "focusgate.desktop")
-}
-
-// removeLegacy — LevelUpDay orqali o'rnatilgan eski agent endi tizim bilan birga ishga tushmasin (bitta agent ishlaydi).
-func removeLegacy() {
-	if dir, err := os.UserConfigDir(); err == nil {
-		_ = os.Remove(filepath.Join(dir, "autostart", "levelupday-focusgate.desktop"))
-	}
 }
 
 func AutostartEnabled() bool {

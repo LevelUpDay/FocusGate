@@ -200,9 +200,9 @@ func MessageBox(title, text string, flags uintptr) int {
 	return int(r)
 }
 
-// SingleInstance — ikkinchi nusxa ishga tushmasin (nom ataylab eski: LevelUpDay agenti bilan ham bir vaqtda ishlamaydi).
+// SingleInstance — ikkinchi nusxa ishga tushmasin.
 func SingleInstance() bool {
-	name, _ := windows.UTF16PtrFromString("Local\\LevelUpDayFocusgateAgent")
+	name, _ := windows.UTF16PtrFromString("Local\\FocusGateAgent")
 	h, _, err := pCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(name)))
 	if h == 0 {
 		return true
@@ -253,15 +253,6 @@ func FileDescription(path string) string {
 // ---------- Avtoishga tushish (HKCU\...\Run) ----------
 const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
 const runName = "FocusGate"
-
-// removeLegacy — LevelUpDay orqali o'rnatilgan eski agent endi Windows bilan birga ishga tushmasin
-// (kompyuterda bitta agent ishlaydi). Fayllari va LevelUpDay yorlig'i joyida qoladi.
-func removeLegacy() {
-	if k, err := registry.OpenKey(registry.CURRENT_USER, runKey, registry.SET_VALUE); err == nil {
-		_ = k.DeleteValue("LevelUpDay Focusgate")
-		k.Close()
-	}
-}
 
 func AutostartEnabled() bool {
 	k, err := registry.OpenKey(registry.CURRENT_USER, runKey, registry.QUERY_VALUE)

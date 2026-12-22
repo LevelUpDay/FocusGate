@@ -11,8 +11,8 @@
   function L(uz, en, ru) { try { if (typeof _cl === 'function') return _cl(uz, en, ru); } catch (e) {} return uz; }
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function T(a) { return L(a[0], a[1], a[2]); }
-  var AGENT_VERSION = '0.7.0'; // downloads/version.json bilan bir xil bo'lsin
-  var AGENT_MIN = '0.6.7', EXT_MIN = '0.6.8'; // shundan eskisi "eskirgan" deb ko'rsatiladi (LevelUpDay orqali o'rnatilganlari ham mos)
+  var AGENT_VERSION = '0.8.0'; // downloads/version.json bilan bir xil bo'lsin
+  var AGENT_MIN = '0.8.0', EXT_MIN = '0.8.0'; // shundan eskisi "eskirgan" deb ko'rsatiladi
   var DOWNLOAD_URL = 'downloads/FocusGate.exe?v=' + AGENT_VERSION;
   // 🐧 Linux: bir qatorli o'rnatish (arxitekturani o'zi tanlaydi, sha256 ni tekshiradi) yoki to'g'ridan-to'g'ri fayl
   var LINUX_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-linux.sh | sh';
@@ -295,9 +295,9 @@
       if (!FG.cfg || Date.now() - (FG.dirtyAt || 0) > 10000) FG.cfg = Object.assign({ track: true, notif: true, strict: false, rules: [], focusApps: [], focusUntil: 0 }, c || {});
       // 📥 Mehmon holatida import qilingan FocusGate sozlamalari — akkaunt ulangach qo'llanadi
       try {
-        var pend = localStorage.getItem('ludFgImport');
+        var pend = localStorage.getItem('fgImport');
         if (pend && S.cloudUserId) {
-          localStorage.removeItem('ludFgImport');
+          localStorage.removeItem('fgImport');
           var ic = JSON.parse(pend);
           if (ic && Array.isArray(ic.rules) && !FG.cfg.strict) { var kp = { pin: FG.cfg.pin, strict: FG.cfg.strict, lockFriend: FG.cfg.lockFriend, parent: FG.cfg.parent }; FG.cfg = Object.assign({}, FG.cfg, cleanCfg(ic), kp); setTimeout(saveCfg, 0); }
         }
@@ -1286,6 +1286,7 @@
       ['parent', '👪', ['Ota-ona rejimi', 'Parent mode', 'Родительский режим'], ['Limitlar, Block va Sozlamalar faqat PIN bilan ochiladi (PIN ota-onada)', 'Limits, Block and Settings open only with the PIN (kept by a parent)', 'Лимиты, блокировки и настройки — только по PIN (у родителя)'], !!c.parent],
       ['tgweekly', '📊', ['Haftalik hisobot (Telegram)', 'Weekly report (Telegram)', 'Недельный отчёт (Telegram)'], ['Har yakshanba kechqurun: ekran vaqti, o\'tgan hafta bilan taqqoslash, top ilovalar', 'Every Sunday evening: screen time, week-over-week change, top apps', 'Каждое воскресенье вечером: экранное время, сравнение с прошлой неделей, топ приложений'], !!(FG.tg && FG.tg.enabled && !(FG.tg.prefs && (FG.tg.prefs.fg === false || FG.tg.prefs.fgweekly === false)))]
     ];
+    if (!HAS.tg) rows = rows.filter(function (r) { return ['tg', 'tgweekly', 'offlineAlert', 'focusPing'].indexOf(r[0]) === -1; }); // bot hali ulanmagan
     if (only) rows = only.map(function (k) { return rows.filter(function (r) { return r[0] === k; })[0]; }).filter(Boolean);
     return rows.map(function (r) {
       return '<div class="fg-opt" data-name="' + E((T(r[2]) + ' ' + T(r[3])).toLowerCase()) + '"><span class="fg-set-ic">' + r[1] + '</span><span class="fg-set-t"><b>' + E(T(r[2])) + '</b><small>' + E(T(r[3])) + '</small></span>' + sw(r[4], 'data-fg-set="' + r[0] + '"', (r[0] === 'tg' || r[0] === 'tgweekly') && !FG.tg) + '</div>';
@@ -1378,7 +1379,7 @@
       sec('other', '⚙️ ' + E(L('Boshqa', 'Other', 'Другое')), card(otherRows()) + (real() ? hiddenCardHtml() : '') + '<button type="button" class="fg-allbtn" data-fg-weekly><span>📊</span><b>' + E(L('Haftalik hisobot', 'Weekly report', 'Недельный отчёт')) + '</b><em>7 ' + E(L('kun', 'days', 'дн.')) + '</em><i>›</i></button>') +
       sec('dev', '📱 ' + E(L('Qurilmalar', 'Devices', 'Устройства')), devHealthHtml() + devicesHtml() + (real() ? '<div class="fg-card">' + codeFormHtml() + '</div>' : '') + getCards());
   }
-  var EXT_VERSION = '0.7.0'; // downloads/version.json → ext
+  var EXT_VERSION = '0.8.0'; // downloads/version.json → ext
   function selHtml(attr, val, opts) { return '<select class="fg-sel" ' + attr + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + E(o[1]) + '</option>'; }).join('') + '</select>'; }
   // 🌙 Tungi jim rejim (cfg.quiet; cfg.tzOff — server Telegram uchun)
   function quietRow() {
@@ -1409,7 +1410,7 @@
     pcs.forEach(function (d) { ck.push([devOn(d), '💻 ' + devName(d), devOn(d) ? L('ishlayapti', 'running', 'работает') : L('oflayn: ', 'offline: ', 'офлайн: ') + ago(d.last_seen)]); if (d.agent_version) ck.push([!verLt(d.agent_version, AGENT_MIN), '   v' + d.agent_version, verLt(d.agent_version, AGENT_MIN) ? L('yangilash kerak → ', 'update to ', 'обновить до ') + AGENT_VERSION : 'OK']); });
     exts.forEach(function (d) { ck.push([devOn(d), '🧩 ' + devName(d), devOn(d) ? L('ishlayapti', 'running', 'работает') : ago(d.last_seen)]); ck.push([!!d.parent_id, '   ' + L('Kompyuterga bog\'langan', 'Linked to a computer', 'Привязано к компьютеру'), d.parent_id ? 'OK' : L('Qurilmalar bo\'limida bog\'lang', 'link it under Devices', 'привяжите в «Устройствах»')]); if (d.incognito === false) ck.push([false, '   🕶 ' + L('Inkognito', 'Incognito', 'Инкогнито'), L('ruxsat berilmagan', 'not allowed', 'не разрешено')]); });
     if (pcs.length && !exts.length) ck.push([false, '🧩 ' + L('Brauzer kengaytmasi', 'Browser extension', 'Расширение'), L('o\'rnatilmagan — saytlar faqat sarlavhadan aniqlanadi', 'not installed — sites detected by title only', 'не установлено')]);
-    ck.push([!!FG.tg, '✈️ Telegram', FG.tg ? (FG.tg.enabled ? 'OK' : L('o\'chiq', 'off', 'выкл')) : L('ulanmagan', 'not linked', 'не подключён')]);
+    if (HAS.tg) ck.push([!!FG.tg, '✈️ Telegram', FG.tg ? (FG.tg.enabled ? 'OK' : L('o\'chiq', 'off', 'выкл')) : L('ulanmagan', 'not linked', 'не подключён')]);
     ck.push([!c.pauseUntil || c.pauseUntil < Date.now(), '⏸ ' + L('Pauza', 'Pause', 'Пауза'), c.pauseUntil > Date.now() ? L('hozir pauza!', 'paused now!', 'сейчас пауза!') : 'OK']);
     ck.push([!!FG.at && Date.now() - FG.at < 120000, '🔄 ' + L('Sinxronlash', 'Sync', 'Синхронизация'), FG.at ? ago(new Date(FG.at).toISOString()) : '—']);
     openSheet('<h3>🩺 ' + E(L('Diagnostika', 'Diagnostics', 'Диагностика')) + '</h3><div class="fg-card fg-diag">' + ck.map(function (x) { return '<div class="fg-opt"><span class="fg-set-ic">' + (x[0] ? '✅' : '⚠️') + '</span><span class="fg-set-t"><b>' + E(x[1]) + '</b><small>' + E(x[2]) + '</small></span></div>'; }).join('') + '</div>' +
@@ -1458,7 +1459,7 @@
     SOC.loading = true;
     try {
       var pd = UI.cPeriod || 7;
-      var r = await Promise.all([supabase.rpc('fg_world_stats', { p_days: Math.min(90, pd), p_group: UI.cGroup || '' }), supabase.rpc('fg_friends_board', { p_days: pd }), supabase.rpc('fg_friends_focus'),
+      var r = await Promise.all([supabase.rpc('fg_world_stats', { p_days: Math.min(90, pd) }), supabase.rpc('fg_friends_board', { p_days: pd }), supabase.rpc('fg_friends_focus'),
         supabase.from('fg_challenges').select('*').gte('end_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('created_at', { ascending: false }).limit(20)]);
       SOC.world = r[0].data || null; SOC.board = r[1].data || []; SOC.focusing = r[2].data || []; SOC.ch = (r[3] && r[3].data) || [];
       // 🏁 Challenge natijalari
@@ -1482,7 +1483,6 @@
     var w = SOC.world || {}, h = '';
     var opt = function (a, v, cur, lb) { return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + E(lb) + '</option>'; };
     h += '<div class="fg-filters fg-cbar"><select class="fg-sel" data-fg-cperiod>' + [[1, L('Bugun', 'Today', 'Сегодня')], [7, L('7 kun', '7 days', '7 дней')], [30, L('30 kun', '30 days', '30 дней')], [365, L('Bir yil', 'One year', 'Год')]].map(function (x) { return opt(0, x[0], UI.cPeriod || 7, '📅 ' + x[1]); }).join('') + '</select>' +
-      '<select class="fg-sel" data-fg-cgroup>' + [['', L('Hamma', 'Everyone', 'Все')], ['ielts', 'IELTS'], ['sat', 'SAT'], ['cefr', 'CEFR']].map(function (x) { return opt(0, x[0], UI.cGroup || '', '🌍 ' + x[1]); }).join('') + '</select>' +
       '<button type="button" class="fg-sel" data-fg-crefresh>↻ ' + E(SOC.at ? ago(new Date(SOC.at).toISOString()).replace(/^.*?(online now|hozir onlayn|сейчас онлайн)$/, L('hozir', 'now', 'сейчас')) : '') + '</button></div>';
     h += leagueHtml() + challengesHtml();
     // 🌍 Dunyo
@@ -1815,9 +1815,9 @@
   // =========================================================
   // 🔒 FOCUSGATE PAROLI — yangi qurilmada bir marta so'raladi. Qayta so'raladi: uzoq vaqt (ttl kun)
   // kirilmasa, akkauntdan chiqib qayta kirilsa yoki parol o'zgartirilsa. Server (fg_config/fg_devices
-  // triggerlari) ham ishonchsiz qurilmadan o'zgartirishni rad etadi — x-fg-dev sarlavhasi (script.js _sbFetch).
+  // triggerlari) ham ishonchsiz qurilmadan o'zgartirishni rad etadi — x-fg-dev sarlavhasi (app.js).
   // =========================================================
-  function lkKey(k) { return 'ludFg' + k + '_' + (S.cloudUserId || ''); }
+  function lkKey(k) { return 'fg' + k + '_' + (S.cloudUserId || ''); }
   function devTok(create) {
     var t = null; try { t = localStorage.getItem(lkKey('Dev')); } catch (e) {}
     if (!t && create) {
@@ -1885,7 +1885,7 @@
       '<div data-fglk-step2 hidden><input class="fg-in" inputmode="numeric" maxlength="10" data-fglk-code placeholder="' + E(L('Emaildagi kod', 'Code from email', 'Код из письма')) + '"><div class="fg-acts"><button type="button" class="fg-btn" data-fglk="verify">' + E(L('Tasdiqlash', 'Verify', 'Подтвердить')) + '</button></div></div>');
     o.querySelector('[data-fglk="send"]').onclick = async function () {
       this.disabled = true;
-      try { localStorage.setItem('ludFgReset', String(Date.now())); } catch (e) {}
+      try { localStorage.setItem('fgReset', String(Date.now())); } catch (e) {}
       var r = await supabase.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
       this.disabled = false;
       if (r.error) { toast('⚠️ ' + r.error.message); return; }
@@ -1914,7 +1914,7 @@
     var err = o.querySelector('[data-fglk-err2]');
     var done = function (d, msg) {
       if (!d || !d.ok) { err.textContent = d && d.error === 'bad' ? L('Joriy parol noto\'g\'ri', 'Current password is wrong', 'Текущий пароль неверный') : d && d.error === 'short' ? L('Kamida 4 belgi', 'At least 4 characters', 'Минимум 4 символа') : d && d.error === 'reauth' ? L('Avval emaildagi kod bilan tasdiqlang', 'Verify with the email code first', 'Сначала подтвердите кодом из письма') : L('Xatolik', 'Error', 'Ошибка'); return; }
-      try { localStorage.removeItem('ludFgReset'); } catch (e) {}
+      try { localStorage.removeItem('fgReset'); } catch (e) {}
       closeSheet(); toast(msg); lockCheck().then(function () { load(true); rerender(); });
     };
     o.querySelector('[data-fglk="save"]').onclick = async function () {
@@ -1982,14 +1982,14 @@
   try {
     supabase.auth.onAuthStateChange(function (ev) {
       if (ev !== 'SIGNED_OUT') return;
-      try { Object.keys(localStorage).forEach(function (k) { if (/^ludFg(Dev|Lock)_/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+      try { Object.keys(localStorage).forEach(function (k) { if (/^fg(Dev|Lock)_/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
       FG.lock = null; _trusted = null;
     });
   } catch (e) {}
   // Email havolasi orqali qaytilganda — yangi parol oynasi
   setTimeout(function () {
-    var t = 0; try { t = +localStorage.getItem('ludFgReset') || 0; } catch (e) {}
-    if (t && Date.now() - t < 15 * 60000 && sbOk()) { try { localStorage.removeItem('ludFgReset'); } catch (e) {} lockNewPass(true); }
+    var t = 0; try { t = +localStorage.getItem('fgReset') || 0; } catch (e) {}
+    if (t && Date.now() - t < 15 * 60000 && sbOk()) { try { localStorage.removeItem('fgReset'); } catch (e) {} lockNewPass(true); }
   }, 4000);
 
   function friendsOf() { try { return ((S.friends && S.friends.list) || []).filter(function (f) { return f && f.id; }).map(function (f) { return { id: f.id, name: f.name || f.username || 'Friend' }; }); } catch (e) { return []; } }
@@ -2787,7 +2787,6 @@
     if (s.matches('[data-fg-langov]')) { var lc = cfg(); if (s.value) lc.langOverride = s.value; else delete lc.langOverride; saveCfg(); return; }
     if (s.matches('[data-fg-keep]')) { var kc = cfg(), kv = +s.value || 0; if (kv && (!kc.keepDays || kv < kc.keepDays) && !confirm(L(kv + ' kundan eski statistika serverdan o\'chiriladi. Davom etilsinmi?', 'Statistics older than ' + kv + ' days will be deleted from the server. Continue?', 'Статистика старше ' + kv + ' дней будет удалена. Продолжить?'))) { rerender(); return; } if (kv) kc.keepDays = kv; else delete kc.keepDays; saveCfg(); return; }
     if (s.matches('[data-fg-cperiod]')) { UI.cPeriod = +s.value; loadSocial(true); return; }
-    if (s.matches('[data-fg-cgroup]')) { UI.cGroup = s.value; loadSocial(true); return; }
     if (s.matches('[data-fg-cat], [data-fg-fcat]')) { UI.cat = s.value; render(); return; }
     if (s.matches('[data-fg-fdev]')) { UI.dev = s.value; render(); return; }
     if (s.matches('[data-fg-dall]')) { UI.dev = 'all'; render(); return; }

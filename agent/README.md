@@ -25,7 +25,7 @@ Ikonka/versiya resurslari (`rsrc_windows_*.syso`) `go-winres simply --icon asset
 Chiqarish: `api.go` dagi `Version` ni oshiring, yig'ing, `dist/FocusGate.exe` ni `downloads/FocusGate.exe` ga ko'chiring va `downloads/version.json` dagi `version` + `sha256` ni yangilang — o'rnatilgan agentlar o'zi yangilanadi.
 
 ## Mahalliy aloqa (v0.6.2)
-`127.0.0.1:47613–47617/focusgate/id` — brauzer kengaytmasi shu kompyuterdagi FocusGate'ning qurilma ID'sini oladi va
+`127.0.0.1:47623–47627/focusgate/id` — brauzer kengaytmasi shu kompyuterdagi FocusGate'ning qurilma ID'sini oladi va
 serverga `pc_id` sifatida yuboradi (saytda kengaytma shu kompyuter ichida ko'rinadi). Faqat hozir ekrandagi (faol sessiya)
 Windows foydalanuvchisining FocusGate'i javob beradi; `Host` faqat `127.0.0.1` (DNS rebinding'dan himoya).
 Saytda qurilma uzilsa (401) — agent qoidalarni tozalaydi va bloklashni to'xtatadi.
@@ -47,6 +47,5 @@ for a in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$a go build -trimpath -
 ```
 So'ng `downloads/version.json` → `linux.<arch>.version/sha256` ni yangilang.
 
-## LevelUpDay orqali o'rnatilgan eski agent
-Kompyuterda bitta agent ishlaydi (mutex/lock nomi umumiy). FocusGate o'rnatilganda eski agent to'xtatiladi, uning
-avtoishga tushishi o'chiriladi va holati (`LevelUpDay/Focusgate/state.json`) o'qib olinadi — qurilmani qayta ulash shart emas.
+## LevelUpDay agenti bilan birga
+Bu alohida dastur: o'z o'rnatish papkasi, holati, qulfi va portlari bor. LevelUpDay agenti ham o'rnatilgan bo'lsa, ikkalasi mustaqil ishlaydi.

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FocusGate",
   "short_name": "FocusGate",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "FocusGate: saytlarni bloklash, Shorts, Reels, Stories va boshqalarni o'chirish va saytlarda o'tgan vaqtni hisoblash.",
   "icons": {
     "16": "icons/icon16.png",

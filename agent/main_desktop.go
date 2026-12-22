@@ -111,7 +111,6 @@ func installIfNeeded() bool {
 		return false // ko'chirib bo'lmasa — joyida ishlayveramiz
 	}
 	_ = SetAutostart(true, dst)
-	removeLegacy()
 	cmd := exec.Command(dst, "--first-run")
 	if cmd.Start() != nil {
 		return false
@@ -749,7 +748,8 @@ func killOthers() {
 			continue
 		}
 		for _, pid := range pids {
-			if pid != self {
+			// LevelUpDay'ning o'z agenti alohida dastur (nomi bir xil) — unga tegmaymiz
+			if pid != self && !strings.Contains(strings.ToLower(processPath(pid)), "levelupday") {
 				_ = Kill(pid)
 				killed = true
 			}

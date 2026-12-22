@@ -1,18 +1,18 @@
 {
-  "version": "0.7.0",
-  "sha256": "29d091cef2c53b9ecc2db5c3ba8dcb22f395e0255f6a35cb9b9186a11cb31840",
+  "version": "0.8.0",
+  "sha256": "1f462c3ffa974d5e3ccb6a753c28f5589ff71be577ba2d171e11814cee038be8",
   "url": "https://levelupday.github.io/FocusGate/downloads/FocusGate.exe",
-  "notes": "FocusGate alohida sayt va dastur bo'ldi",
-  "ext": "0.7.0",
+  "notes": "FocusGate o'z bazasiga o'tdi: qurilmani saytda qayta ulang",
+  "ext": "0.8.0",
   "linux": {
     "amd64": {
-      "version": "0.7.0",
-      "sha256": "cbfacb7977f61ff2cd8a18ead47b634ef2de7670898a9ebc06a3adaec6b64c25",
+      "version": "0.8.0",
+      "sha256": "3dfd0db7ccb04977e2328ded4c93326c08358a27c68571ece15df200494d6ee3",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-amd64"
     },
     "arm64": {
-      "version": "0.7.0",
-      "sha256": "67adf3b50b2d92ad3cb065caa026cdc6008ea0a223310e047984da19f0eb545b",
+      "version": "0.8.0",
+      "sha256": "45484f2a533e19954c0dca9fe962369d9d3fef1aa9d62e19aa607db410c6e26d",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-arm64"
     }
   }

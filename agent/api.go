@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	FunctionURL = "https://zzcvpenkevxlurgpjltz.supabase.co/functions/v1/focusgate"
+	FunctionURL = "https://fhfffabubxoqfwerawom.supabase.co/functions/v1/focusgate"
 	AppURL      = "https://levelupday.github.io/FocusGate/"
-	Version     = "0.7.0"
+	Version     = "0.8.0"
 )
 
 var ErrUnauthorized = errors.New("unauthorized")

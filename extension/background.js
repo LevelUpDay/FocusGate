@@ -5,7 +5,7 @@
 //  • Ulash: FocusGate saytida "Ulash" tasdiqlanadi (#fgpair=KOD)
 import { siteOf, check, dayKey, catOf, isSection, mindfulSite, ruleMinutes, forMe, keywordHit } from './rules.js';
 
-const FN = 'https://zzcvpenkevxlurgpjltz.supabase.co/functions/v1/focusgate';
+const FN = 'https://fhfffabubxoqfwerawom.supabase.co/functions/v1/focusgate';
 const APP = 'https://levelupday.github.io/FocusGate/';
 const VERSION = 'ext-' + chrome.runtime.getManifest().version;
 const BLOCKED = chrome.runtime.getURL('blocked.html');
@@ -225,7 +225,7 @@ async function event(kind, app, label, reason) {
 // ---------- 💻 Shu kompyuterdagi FocusGate (Windows agenti) ----------
 // Agent 127.0.0.1 da o'z qurilma ID'sini aytadi (faqat hozir ekrandagi Windows foydalanuvchisiniki) —
 // server kengaytmani shu kompyuterga bog'laydi (saytda "Kompyuter → Brauzer kengaytmasi: ulangan").
-const LOCAL_PORTS = [47613, 47614, 47615, 47616, 47617]; // focusgate-agent/local_windows.go bilan bir xil
+const LOCAL_PORTS = [47623, 47624, 47625, 47626, 47627]; // agent/local.go bilan bir xil
 async function findAgent() {
   const { agent } = await chrome.storage.session.get('agent');
   if (agent && Date.now() - agent.at < (agent.id ? 5 : 2) * 60000) return agent.id || null;

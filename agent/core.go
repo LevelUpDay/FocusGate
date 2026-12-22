@@ -302,12 +302,6 @@ func configDir() string {
 
 func statePath() string { return filepath.Join(configDir(), "FocusGate", "state.json") }
 
-// legacyStatePath — LevelUpDay orqali o'rnatilgan eski agent holati: birinchi ishga tushishda o'qiladi,
-// shunda qurilmani qayta ulash shart emas (bugungi vaqt va limitlar ham saqlanib qoladi).
-func legacyStatePath() string {
-	return filepath.Join(configDir(), "LevelUpDay", "Focusgate", "state.json")
-}
-
 func (s *State) Save() error {
 	s.mu.Lock()
 	b, err := json.MarshalIndent(s, "", " ")
@@ -327,9 +321,6 @@ func (s *State) Save() error {
 func LoadState() *State {
 	s := NewState()
 	b, err := os.ReadFile(statePath())
-	if os.IsNotExist(err) {
-		b, err = os.ReadFile(legacyStatePath())
-	}
 	if err == nil {
 		_ = json.Unmarshal(b, s)
 	}

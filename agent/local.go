@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-// Kengaytma shu portlarni ketma-ket tekshiradi (focusgate-extension/background.js → LOCAL_PORTS)
-var localPorts = []int{47613, 47614, 47615, 47616, 47617}
+// Kengaytma shu portlarni ketma-ket tekshiradi (extension/background.js → LOCAL_PORTS)
+var localPorts = []int{47623, 47624, 47625, 47626, 47627}
 
 func localServer() {
 	mux := http.NewServeMux()
