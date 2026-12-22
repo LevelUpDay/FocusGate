@@ -1,13 +1,14 @@
 name: macOS
 on:
   push:
+    branches: [main]
     paths: ['agent/**', 'downloads/install-mac.sh', '.github/workflows/mac.yml']
   workflow_dispatch:
 concurrency:
   group: mac
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write # sinovdan o'tgan faylni downloads/ ga qo'yish uchun
 jobs:
   build:
     # Intel va Apple Silicon: qaysi biri bo'sh bo'lsa ham dastur ikkalasi uchun yig'iladi (universal)
@@ -29,3 +30,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'ekran-${{ matrix.os }}', path: shot*.png }
+      - name: Ekran (kichik nusxasi jurnalda)
+        if: always()
+        run: |
+          for f in shot1 shot2; do
+            [ -f $f.png ] || continue
+            sips -s format jpeg -s formatOptions 45 -Z 900 $f.png --out $f.jpg >/dev/null
+            echo "$f $(base64 -i $f.jpg | tr -d '\n')"
+          done
+      - name: Chiqarish (yangi versiya bo'lsa)
+        if: matrix.os == 'macos-15' && github.ref == 'refs/heads/main'
+        run: |
+          python3 agent/ci-publish-mac.py
+          [ -f publish ] || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add downloads/FocusGate-mac.zip downloads/FocusGate-mac.zip.sha256 downloads/version.json
+          git commit -m "Mac dasturi v$(cat publish) (avtomatik yig'ildi va sinaldi)"
+          git pull --rebase origin main
+          git push origin HEAD:main
