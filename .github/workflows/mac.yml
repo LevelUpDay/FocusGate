@@ -14,7 +14,7 @@ jobs:
     # Intel va Apple Silicon: qaysi biri bo'sh bo'lsa ham dastur ikkalasi uchun yig'iladi (universal)
     strategy:
       fail-fast: false
-      matrix: { os: [macos-15-intel, macos-15] }
+      matrix: { os: [macos-15-intel, macos-14] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -39,7 +39,7 @@ jobs:
             echo "$f $(base64 -i $f.jpg | tr -d '\n')"
           done
       - name: Chiqarish (yangi versiya bo'lsa)
-        if: matrix.os == 'macos-15' && github.ref == 'refs/heads/main'
+        if: matrix.os == 'macos-15-intel' && github.ref == 'refs/heads/main'
         run: |
           python3 agent/ci-publish-mac.py
           [ -f publish ] || exit 0
