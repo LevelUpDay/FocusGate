@@ -424,25 +424,29 @@
   }
 
   // ---------- Shapka ----------
-  var SHIELD = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5.5 5v14M12 5v4.5M18.5 5v14" stroke="#D9AE52" stroke-width="3.2"/><path d="M3 4h18M3 20h18" stroke="#F0D597" stroke-width="2.4"/></svg>';
-  function hero() {
-    // Today sahifasida — tanlangan kun va qurilma bo'yicha (boshqa sahifalarda — bugun, hamma qurilmalar)
-    var off = UI.tab === 'today' ? UI.day : 0, dev = UI.tab === 'today' ? UI.dev : 'all';
-    var dm = dayModel(off, dev), total = dm.apps.reduce(function (s, a) { return s + a.m; }, 0), c = cfg();
-    var daily = (c.rules || []).filter(function (r) { return r.on && r.kind === 'daily'; });
-    var over = daily.filter(function (r) { var m = ruleMin(r, off); return m > 0 && usedMin(r.app, off) >= m; }).length;
-    var active = (c.rules || []).filter(function (r) { return r.on; }).length;
-    var live = real() ? (pauseLeft() > 0 ? [' warn', '⏸ ' + L('Pauza', 'Paused', 'Пауза')] : (c.modes || []).some(modeOnNow) ? ['', '🎭 ' + (c.modes || []).filter(modeOnNow).map(function (m) { return m.name; }).join(', ')] : liveState() === 'on' ? ['', L('Kuzatuv faol', 'Tracking on', 'Отслеживание вкл.')] : liveState() === 'pcoff' ? [' warn', L('Kompyuter oflayn', 'Computer offline', 'Компьютер офлайн')] : [' warn', L('Qurilmalar oflayn', 'Devices offline', 'Устройства офлайн')]) : [' off', L('Kompyuter ulanmagan', 'No computer connected', 'Компьютер не подключён')];
-    return '<div class="fg-hero">' +
-      '<div class="fg-hero-l"><div class="fg-brand"><span class="fg-logo">' + SHIELD + '</span><div><b>FocusGate</b><span>' + E(L('Ilova va sayt blokeri', 'App & site blocker', 'Блокировщик приложений')) + '</span></div></div>' +
-      '<span class="fg-live' + live[0] + '"><i></i>' + E(live[1]) + '</span></div>' +
-      '<div class="fg-kpis">' +
-      '<div><b>' + (real() ? E(fmt(total)) : '—') + '</b><span>⏱ ' + E(off === 0 ? L('Bugun ekranda', 'Screen time today', 'Экран сегодня') : L('Ekranda', 'Screen time', 'Экран') + ' · ' + dayLabel(off)) + '</span></div>' +
-      '<div><b>' + (real() ? active : '—') + '</b><span>🔒 ' + E(L('Faol limit', 'Active limits', 'Активные лимиты')) + '</span></div>' +
-      (!real() || !daily.length ? '<div><b>—</b><span>⏳ ' + E(L('Kunlik limit yo\'q', 'No daily limits', 'Нет лимитов')) + '</span></div>'
-        : '<div class="' + (over ? 'warn' : 'ok') + '"><b>' + (over ? over : '✓') + '</b><span>' + (over ? '⚠️ ' + E(L('Limit oshdi', 'Over limit', 'Превышено')) : '🌿 ' + E(L('Limitdasiz', 'Within limits', 'В пределах'))) + '</span></div>') +
-      '</div></div>';
+  function ico(n) { return window.FGIco ? window.FGIco(n) : ''; }
+  var TABS = [['today', 'chart-column', ['Bugun', 'Today', 'Сегодня']], ['limits', 'hourglass', ['Limitlar', 'Limits', 'Лимиты']], ['block', 'ban', ['Bloklash', 'Block', 'Блокировка']], ['compete', 'trophy', ['Reyting', 'Compete', 'Рейтинг']], ['settings', 'settings', ['Sozlamalar', 'Settings', 'Настройки']]];
+  function activeRules() { return (cfg().rules || []).filter(function (r) { return r.on; }).length; }
+  // Sahifa sarlavhasi: nom, holat, qidiruv va shu sahifaning asosiy tugmasi
+  function headHtml() {
+    var ms = (cfg().modes || []).filter(modeOnNow), st = liveState();
+    var live = !real() ? [' off', L('Kompyuter ulanmagan', 'No computer connected', 'Компьютер не подключён')]
+      : pauseLeft() > 0 ? [' warn', L('Pauza', 'Paused', 'Пауза')]
+      : ms.length ? ['', ms.map(function (m) { return m.name; }).join(', ')]
+      : st === 'on' ? ['', L('Kuzatuv faol', 'Tracking on', 'Отслеживание вкл.')]
+      : [' warn', st === 'pcoff' ? L('Kompyuter oflayn', 'Computer offline', 'Компьютер офлайн') : L('Qurilmalar oflayn', 'Devices offline', 'Устройства офлайн')];
+    var act = UI.tab === 'limits' && (cfg().rules || []).length ? '<button type="button" class="fg-btn fg-head-b" data-fg-addlimit>' + ico('plus') + E(L('Limit qo\'shish', 'Add limit', 'Добавить лимит')) + '</button>' : '';
+    return '<header class="fg-head"><h1>' + E(T(TABS.filter(function (t) { return t[0] === UI.tab; })[0][2])) + '</h1><span class="fg-live' + live[0] + '"><i></i>' + E(live[1]) + '</span>' +
+      (real() && UI.tab !== 'settings' ? searchHtml() : '<span class="fg-search"></span>') + act + '</header>';
   }
+  // Panel: sarlavha, soni, o'ngda kichik "qo'shish" tugmasi, ostida mazmuni
+  function pn(title, n, sub, add, body, attrs) {
+    return '<section class="fg-pn"' + (attrs || '') + '><div class="fg-pn-h"><h2>' + E(title) + (n != null ? ' <em>' + n + '</em>' : '') + '</h2>' + (sub ? '<small>' + E(sub) + '</small>' : '') +
+      (add ? plus(add) : '') + '</div>' + body + '</section>';
+  }
+  function linkRow(attr, icon, label, val) { return '<button type="button" class="fg-link-r" ' + attr + '>' + ico(icon) + '<b>' + E(label) + '</b>' + (val != null ? '<em>' + E(String(val)) + '</em>' : '') + ico('chevron-right') + '</button>'; }
+  function plus(attr) { return '<button type="button" class="fg-plus" ' + attr + '>' + ico('plus') + E(L('Qo\'shish', 'Add', 'Добавить')) + '</button>'; }
+  function cols(main, side) { return '<div class="fg-grid"><div class="fg-main">' + main + '</div><aside class="fg-side">' + side + '</aside></div>'; }
   // 🔢 Kod bilan ulash — brauzer o'zi ochilmasa (FocusGate bildirishnomasidagi / tray menyusidagi kod)
   function codeFormHtml() {
     return '<div class="fg-codeform"><span>🔢 ' + E(L('Brauzer ochilmadimi? FocusGate ko\'rsatgan kodni yozing:', 'Browser didn\'t open? Type the code FocusGate shows:', 'Браузер не открылся? Введите код из FocusGate:')) + '</span>' +
@@ -492,10 +496,10 @@
       '<a class="fg-btn big fg-dl" href="' + DOWNLOAD_URL + '" download="FocusGate.exe" rel="noopener">⬇ ' + E(L('Windows uchun yuklab olish', 'Download for Windows', 'Скачать для Windows')) + '</a>' + (signed ? codeFormHtml() : '') + '</div>';
   }
   function nav() {
-    var tabs = [['today', '📊', ['Bugun', 'Today', 'Сегодня']], ['limits', '⏳', ['Limitlar', 'Limits', 'Лимиты']], ['block', '🚫', ['Bloklash', 'Block', 'Блокировка']], ['compete', '🏆', ['Reyting', 'Compete', 'Рейтинг']], ['settings', '⚙️', ['Sozlamalar', 'Settings', 'Настройки']]];
-    return '<div class="fg-nav" role="tablist">' + tabs.map(function (t) {
-      return '<button type="button" role="tab" aria-selected="' + (UI.tab === t[0]) + '" class="' + (UI.tab === t[0] ? 'on' : '') + '" data-fg-tab="' + t[0] + '"><span>' + t[1] + '</span>' + E(T(t[2])) + '</button>';
-    }).join('') + '</div>';
+    return '<nav class="fg-nav">' + TABS.map(function (t) {
+      var on = UI.tab === t[0];
+      return '<button type="button"' + (on ? ' class="on" aria-current="page"' : '') + ' data-fg-tab="' + t[0] + '">' + ico(t[1]) + '<span>' + E(T(t[2])) + '</span></button>';
+    }).join('') + '</nav>';
   }
 
   // ---------- 📊 Bugun ----------
@@ -571,9 +575,10 @@
     var opt = function (v, cur, label) { return '<option value="' + E(v) + '"' + (v === cur ? ' selected' : '') + '>' + E(label) + '</option>'; };
     var h = '';
     if (dirty) h += '<button type="button" class="fg-reset" data-fg-reset>' + E(L('Filtrlarni tozalash', 'Reset filters', 'Сбросить фильтры')) + ' ✕</button>';
-    h += '<div class="fg-filters"><div class="fg-day fg-date"><button type="button" data-fg-day="-1" ' + (UI.day <= -(HIST_DAYS - 1) ? 'disabled' : '') + ' aria-label="‹">‹</button>' +
+    h += '<div class="fg-filters' + (UI.filt ? ' open' : '') + '"><div class="fg-day fg-date"><button type="button" data-fg-day="-1" ' + (UI.day <= -(HIST_DAYS - 1) ? 'disabled' : '') + ' aria-label="‹">‹</button>' +
       '<label class="fg-date-l">📅 <b>' + E(dayLabel(UI.day)) + '</b><input type="date" data-fg-date min="' + dayStr(-(HIST_DAYS - 1)) + '" max="' + dayStr(0) + '" value="' + dayStr(UI.day) + '"></label>' +
       '<button type="button" data-fg-day="1" ' + (UI.day >= 0 ? 'disabled' : '') + ' aria-label="›">›</button></div>';
+    h += '<button type="button" class="fg-btn ghost fg-filt' + (dirty ? ' on' : '') + '" data-fg-filt aria-expanded="' + !!UI.filt + '">' + ico('sliders-horizontal') + E(L('Filtr', 'Filter', 'Фильтр')) + '</button>';
     if (real() && statDevs().length > 1) {
       var all = sumArr(dayModel(UI.day, 'all').apps.map(function (a) { return a.m; }));
       // ☑️ Bir nechta qurilmani belgilab, faqat ularning statistikasini ko'rish
@@ -595,23 +600,6 @@
     return h + '</div>';
   }
 
-  // 📈 Taqqoslash: kecha shu vaqtgacha va 7 kunlik o'rtacha bilan
-  function compareHtml(dm) {
-    if (!real()) return '';
-    var ser = UI.metric === 'opens' ? function (m) { return m.oh; } : function (m) { return m.hours; };
-    var upto = UI.day === 0 ? new Date().getHours() + 1 : 24;
-    var cur = sumArr(ser(dm).slice(0, upto)), prev = sumArr(ser(dayModel(UI.day - 1, UI.dev)).slice(0, upto));
-    var avgs = []; for (var i = 1; i <= 7; i++) { var v = sumArr(ser(dayModel(UI.day - i, UI.dev)).slice(0, upto)); if (v > 0) avgs.push(v); }
-    var avg = avgs.length ? sumArr(avgs) / avgs.length : 0;
-    function chip(base, label) {
-      if (!base || !cur) return '';
-      var pct = Math.round((cur - base) / base * 100), up = pct > 0;
-      return '<span class="fg-cmp ' + (pct === 0 ? '' : up ? 'up' : 'down') + '" title="' + E(metricFmt(base)) + '">' + (pct === 0 ? '＝' : up ? '▲ ' : '▼ ') + (pct ? Math.abs(pct) + '%' : '') + ' <small>' + E(label) + '</small></span>';
-    }
-    var a = chip(prev, UI.day === 0 ? L('kechagi shu vaqtga nisbatan', 'vs yesterday by now', 'к вчера на это время') : L('oldingi kunga', 'vs previous day', 'к предыдущему дню'));
-    var b = chip(avg, L('7 kunlik o\'rtachaga', 'vs 7-day average', 'к среднему за 7 дней'));
-    return a || b ? '<div class="fg-cmps">' + a + b + '</div>' : '';
-  }
 
   // Silliq egri chiziq (Catmull-Rom → Bezier) — 0..100 koordinatalarda
   function smoothPath(pts) {
@@ -638,7 +626,7 @@
     var peak = Math.max.apply(null, (UI.chart === 'line' ? A.concat(B) : tot).concat([opens ? 1 : 0.0001]));
     var ymax = niceMax(peak);
     var h = '<div class="fg-card fg-chart-card"><div class="fg-card-h"><b>' + E(opens ? L('Ochilishlar soatlar bo\'yicha', 'Sessions by hour', 'Запуски по часам') : L('Soatlar bo\'yicha', 'By hour', 'По часам')) + '</b>' +
-      '<div class="fg-seg"><button type="button" class="' + (UI.chart === 'bar' ? 'on' : '') + '" data-fg-chart="bar" aria-label="bar">▮▮</button><button type="button" class="' + (UI.chart === 'line' ? 'on' : '') + '" data-fg-chart="line" aria-label="line">〰</button></div></div>' + compareHtml(dm);
+      '<div class="fg-seg"><button type="button" class="' + (UI.chart === 'bar' ? 'on' : '') + '" data-fg-chart="bar" aria-label="bar">' + ico('chart-column') + '</button><button type="button" class="' + (UI.chart === 'line' ? 'on' : '') + '" data-fg-chart="line" aria-label="line">' + ico('trending-up') + '</button></div></div>';
     var ylab = opens ? String(ymax) : (ymax >= 60 ? (ymax / 60) + L('s', 'h', 'ч') : ymax + L('d', 'm', 'м'));
     h += '<div class="fg-plot"><span class="fg-ymax">' + E(ylab) + '</span>';
     if (UI.chart === 'bar') {
@@ -753,14 +741,13 @@
   // Qisqa vaqt (halqa ichi uchun): "3s 20d" / "3h 20m"
   function fmtC(m) { m = Math.round(m); var h = Math.floor(m / 60), mm = m % 60; return h ? h + L('s', 'h', 'ч') + (mm ? ' ' + mm + L('d', 'm', 'м') : '') : mm + L('d', 'm', 'м'); }
   function freshLine() {
-    return '<div class="fg-fresh"><span data-fg-fresh>' + E(freshText()) + '</span><button type="button" data-fg-refresh aria-label="↻">↻ ' + E(L('Yangilash', 'Refresh', 'Обновить')) + '</button></div>';
+    return '<div class="fg-fresh"><span data-fg-fresh>' + E(freshText()) + '</span><button type="button" data-fg-refresh>↻ <span>' + E(L('Yangilash', 'Refresh', 'Обновить')) + '</span></button></div>';
   }
   function freshText() {
     if (!FG.at) return L('Yuklanmoqda…', 'Loading…', 'Загрузка…');
-    var s = Math.max(0, Math.round((Date.now() - FG.at) / 1000)), seen = 0;
-    FG.devices.forEach(function (d) { var t = d.last_seen ? new Date(d.last_seen).getTime() : 0; if (t > seen) seen = t; });
+    var s = Math.max(0, Math.round((Date.now() - FG.at) / 1000));
     var a = s < 60 ? s + ' ' + L('s', 's', 'с') : Math.round(s / 60) + ' ' + L('daq', 'min', 'мин');
-    return '🔄 ' + L('Yangilandi: ' + a + ' oldin', 'Updated ' + a + ' ago', 'Обновлено ' + a + ' назад') + (seen ? ' · 📡 ' + L('qurilma: ', 'device: ', 'устройство: ') + ago(new Date(seen).toISOString()) : '');
+    return L('Yangilandi: ' + a + ' oldin', 'Updated ' + a + ' ago', 'Обновлено ' + a + ' назад');
   }
   // Soatlar bo'yicha jami (daqiqa) — kun va qurilma filtri bilan
   function hoursOf(off) { return dayModel(off, UI.dev).hours; }
@@ -787,27 +774,23 @@
     act.forEach(function (x, k) { run = x ? run + 1 : 0; if (run > best) { best = run; bestEnd = k; } });
     var d = dayStr(UI.day), blocks = (FG.events || []).filter(function (e) { return e.kind !== 'warn' && evDay(e) === d && inDev(e.device_id, UI.dev); }).length;
     var mo = dm.apps.slice().sort(function (a, b) { return (b.o || 0) - (a.o || 0); })[0];
-    // 🎯 Maqsad halqasi
-    var ring = '';
-    if (goal > 0) {
-      var pct = Math.min(1, total / goal), R = 26, C = 2 * Math.PI * R, overG = total > goal;
-      ring = '<button type="button" class="fg-goal' + (overG ? ' over' : '') + '" data-fg-goal><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + R + '" class="bg"/><circle cx="32" cy="32" r="' + R + '" class="fg" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg>' +
-        '<span><b>' + E(fmtC(total)) + '</b><small>/ ' + E(fmtC(goal)) + '</small></span></button>' +
-        '<div class="fg-goal-t"><b>🎯 ' + E(L('Kunlik maqsad', 'Daily goal', 'Цель на день')) + '</b><small>' + E(overG ? L(fmt(total - goal) + ' oshib ketdi', fmt(total - goal) + ' over', 'превышено на ' + fmt(total - goal)) : L(fmt(goal - total) + ' qoldi', fmt(goal - total) + ' left', 'осталось ' + fmt(goal - total))) + '</small></div>';
-    } else ring = '<button type="button" class="fg-goal-add" data-fg-goal>🎯 ' + E(L('Kunlik ekran vaqti maqsadini qo\'yish', 'Set a daily screen-time goal', 'Задать цель экранного времени')) + '</button>';
-    var h = '<div class="fg-card fg-sum"><div class="fg-sum-top">' + ring + '</div>' +
-      '<div class="fg-cmps">' + cmp(prev, UI.day === 0 ? L('kechaga (shu vaqtgacha)', 'vs yesterday (so far)', 'ко вчера (на это время)') : L('oldingi kunga', 'vs day before', 'к пред. дню')) + cmp(av, L('7 kunlik o\'rtachaga', 'vs 7-day avg', 'к среднему за 7 дн.')) + '</div>';
-    if (score != null) h += '<div class="fg-prod"><div class="fg-prod-h"><b>⚖️ ' + E(L('Unumdorlik', 'Productivity', 'Продуктивность')) + ': ' + score + '%</b><small>' + E(L('ish va o\'qish / chalg\'ituvchilar', 'work & study vs distractions', 'работа и учёба / отвлечения')) + '</small></div>' +
-      '<div class="fg-prod-bar"><i class="p" style="flex-grow:' + pr.toFixed(2) + '" title="' + E(fmt(pr)) + '"></i><i class="n" style="flex-grow:' + nt.toFixed(2) + '" title="' + E(fmt(nt)) + '"></i><i class="d" style="flex-grow:' + ds.toFixed(2) + '" title="' + E(fmt(ds)) + '"></i></div>' +
-      '<div class="fg-prod-l"><span><i class="p"></i>' + E(L('Foydali', 'Productive', 'Полезное')) + ' ' + E(fmt(pr)) + '</span><span><i class="n"></i>' + E(L('Neytral', 'Neutral', 'Нейтральное')) + ' ' + E(fmt(nt)) + '</span><span><i class="d"></i>' + E(L('Chalg\'ituvchi', 'Distracting', 'Отвлекающее')) + ' ' + E(fmt(ds)) + '</span></div></div>';
+    // Yuqori panel: jami vaqt, maqsad chizig'i va to'rtta ko'rsatkich
+    var overG = goal > 0 && total > goal;
+    var top = '<section class="fg-pn fg-sum"><div class="fg-sum-top"><div class="fg-big"><small>' + E(L('Ekran vaqti', 'Screen time', 'Экранное время') + ' · ' + dayLabel(UI.day)) + '</small><b>' + E(fmt(total)).replace(/\d+/g, '<i>$&</i>') + '</b></div>' +
+      (goal > 0 ? '<button type="button" class="fg-goal' + (overG ? ' over' : '') + '" data-fg-goal><span><b>' + E(L('Maqsad', 'Goal', 'Цель') + ': ' + fmt(goal)) + '</b><small>' + E(overG ? L(fmt(total - goal) + ' oshib ketdi', fmt(total - goal) + ' over', 'превышено на ' + fmt(total - goal)) : L(fmt(goal - total) + ' qoldi', fmt(goal - total) + ' left', 'осталось ' + fmt(goal - total))) + '</small></span><span class="fg-prog"><i style="width:' + Math.min(100, total / goal * 100).toFixed(1) + '%"></i></span></button>'
+        : '<button type="button" class="fg-btn ghost" data-fg-goal>' + ico('target') + E(L('Maqsad qo\'yish', 'Set a goal', 'Задать цель')) + '</button>') + '</div>' +
+      '<div class="fg-cmps">' + cmp(prev, UI.day === 0 ? L('kechagi shu vaqtga nisbatan', 'vs yesterday by now', 'ко вчера на это время') : L('oldingi kunga nisbatan', 'vs day before', 'к пред. дню')) + cmp(av, L('7 kunlik o\'rtachaga nisbatan', 'vs 7-day average', 'к среднему за 7 дн.')) +
+      '<div class="fg-cmp"><b>' + blocks + '</b><span>' + E(L('marta bloklandi', 'times blocked', 'раз заблокировано')) + '</span></div><button type="button" class="fg-cmp" data-fg-go="limits"><b>' + activeRules() + '</b><span>' + E(L('faol limit', 'active limits', 'активных лимитов')) + '</span></button></div></section>';
+    var h = '';
+    if (score != null) h += '<div class="fg-prod"><div class="fg-prod-bar"><i class="p" style="flex-grow:' + pr.toFixed(2) + '" title="' + E(fmt(pr)) + '"></i><i class="n" style="flex-grow:' + nt.toFixed(2) + '" title="' + E(fmt(nt)) + '"></i><i class="d" style="flex-grow:' + ds.toFixed(2) + '" title="' + E(fmt(ds)) + '"></i></div>' +
+      '<div class="fg-prod-l"><span><i class="p"></i>' + E(L('Foydali', 'Productive', 'Полезное')) + '<b>' + E(fmt(pr)) + '</b></span><span><i class="n"></i>' + E(L('Neytral', 'Neutral', 'Нейтральное')) + '<b>' + E(fmt(nt)) + '</b></span><span><i class="d"></i>' + E(L('Chalg\'ituvchi', 'Distracting', 'Отвлекающее')) + '<b>' + E(fmt(ds)) + '</b></span></div></div>';
     var facts = [];
-    if (first !== -1) facts.push(['🌅', L('Birinchi foydalanish', 'First use', 'Первое использование'), hourLbl(first)]);
-    if (last !== -1) facts.push(['🌙', L('Oxirgi foydalanish', 'Last use', 'Последнее'), hourLbl(last) + '–' + hourLbl((last + 1) % 24)]);
-    if (best >= 2) facts.push(['⏱', L('Eng uzun uzluksiz davr', 'Longest unbroken stretch', 'Самый долгий отрезок'), best + ' ' + L('soat', 'h', 'ч') + ' (' + hourLbl(bestEnd - best + 1) + '–' + hourLbl((bestEnd + 1) % 24) + ')']);
-    facts.push(['🛡', L('Bloklandi', 'Blocked', 'Заблокировано'), blocks ? fmtN(blocks) : '0']);
-    if (mo && mo.o) facts.push(['🔁', L('Eng ko\'p ochilgan', 'Most opened', 'Чаще всего открывали'), mo.n + ' · ' + fmtN(mo.o)]);
-    h += '<div class="fg-facts">' + facts.map(function (f) { return '<div><span>' + f[0] + '</span><small>' + E(f[1]) + '</small><b>' + E(f[2]) + '</b></div>'; }).join('') + '</div>';
-    return h + '</div>';
+    if (first !== -1) facts.push([L('Birinchi foydalanish', 'First use', 'Первое использование'), hourLbl(first)]);
+    if (last !== -1) facts.push([L('Oxirgi foydalanish', 'Last use', 'Последнее'), hourLbl(last) + '–' + hourLbl((last + 1) % 24)]);
+    if (best >= 2) facts.push([L('Eng uzun uzluksiz davr', 'Longest unbroken stretch', 'Самый долгий отрезок'), hourLbl(bestEnd - best + 1) + '–' + hourLbl((bestEnd + 1) % 24)]);
+    if (mo && mo.o) facts.push([L('Eng ko\'p ochilgan', 'Most opened', 'Чаще всего открывали'), mo.n + ' · ' + fmtN(mo.o)]);
+    if (facts.length) h += '<dl class="fg-dl-l">' + facts.map(function (f) { return '<div><dt>' + E(f[0]) + '</dt><dd>' + E(f[1]) + '</dd></div>'; }).join('') + '</dl>';
+    return [top, h ? pn(L('Unumdorlik', 'Productivity', 'Продуктивность') + (score != null ? ' ' + score + '%' : ''), null, '', null, h) : ''];
   }
   // 🕰 Kun xronologiyasi: har soatda eng ko'p ishlatilgan ilovalar
   function timelineCard() {
@@ -887,12 +870,11 @@
     var sample = [['site:youtube', 'YouTube', 84, 'fun'], ['code.exe', 'VS Code', 72, 'work'], ['telegram.exe', 'Telegram', 41, 'social'], ['site:instagram', 'Instagram', 28, 'social'], ['site:duolingo', 'Duolingo', 15, 'study']];
     var hours = [0, 0, 0, 0, 0, 0, 0, 2, 10, 25, 30, 18, 6, 12, 35, 40, 22, 8, 14, 28, 33, 20, 8, 0], mx = 40, tot = sumArr(sample.map(function (x) { return x[2]; }));
     return '<div class="fg-demo-wrap" aria-hidden="true"><div class="fg-demo-badge">👀 ' + E(L('Namuna — qurilma ulangach shunday ko\'rinadi', 'Preview — this is how it looks once a device is connected', 'Пример — так будет после подключения устройства')) + '</div>' +
-      '<div class="fg-card fg-sum"><div class="fg-sum-top"><span class="fg-goal"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="bg"/><circle cx="32" cy="32" r="26" class="fg" stroke-dasharray="120 163"/></svg><span><b>4 ' + E(L('soat', 'h', 'ч')) + '</b><small>/ 5 ' + E(L('soat', 'h', 'ч')) + '</small></span></span><div class="fg-goal-t"><b>🎯 ' + E(L('Kunlik maqsad', 'Daily goal', 'Цель на день')) + '</b><small>1 ' + E(L('soat qoldi', 'h left', 'ч осталось')) + '</small></div></div>' +
-      '<div class="fg-cmps"><div class="fg-cmp down"><b>▼ 18%</b><span>' + E(L('kechaga', 'vs yesterday', 'ко вчера')) + '</span></div><div class="fg-cmp up"><b>▲ 6%</b><span>' + E(L('7 kunlik o\'rtachaga', 'vs 7-day avg', 'к среднему')) + '</span></div></div></div>' +
-      '<div class="fg-card"><div class="fg-chart">' + hours.map(function (v) { return '<div class="fg-col' + (v ? '' : ' z') + '"><span class="fg-stk" style="height:' + (v / mx * 100) + '%"><i style="flex-grow:1"></i></span></div>'; }).join('') + '</div></div>' +
-      '<div class="fg-list">' + sample.map(function (x) {
+      cols('<section class="fg-pn fg-sum"><div class="fg-sum-top"><div class="fg-big"><small>' + E(L('Ekran vaqti', 'Screen time', 'Экранное время')) + '</small><b>' + E(fmt(tot)).replace(/\d+/g, '<i>$&</i>') + '</b></div></div><div class="fg-cmps"><div class="fg-cmp down"><b>▼ 18%</b><span>' + E(L('kechaga nisbatan', 'vs yesterday', 'ко вчера')) + '</span></div><div class="fg-cmp up"><b>▲ 6%</b><span>' + E(L('7 kunlik o\'rtachaga nisbatan', 'vs 7-day average', 'к среднему за 7 дн.')) + '</span></div></div></section>' +
+      '<section class="fg-pn"><div class="fg-chart">' + hours.map(function (v) { return '<div class="fg-col' + (v ? '' : ' z') + '"><span class="fg-stk" style="height:' + (v / mx * 100) + '%"><i style="flex-grow:1"></i></span></div>'; }).join('') + '</div></section>',
+      pn(L('Ilova va saytlar', 'Apps and websites', 'Приложения и сайты'), null, '', null, '<div class="fg-list">' + sample.map(function (x) {
         return '<div class="fg-row fg-app">' + tile({ id: x[0], n: x[1], c: color(x[0]) }) + '<span class="fg-row-m"><span class="fg-row-n"><b>' + E(x[1]) + '</b></span><span class="fg-prog"><i style="width:' + (x[2] / tot * 100).toFixed(1) + '%"></i></span></span><span class="fg-row-r"><b>' + E(fmt(x[2])) + '</b><small>' + E(T(CATS[x[3]])) + '</small></span></div>';
-      }).join('') + '</div></div>';
+      }).join('') + '</div>')) + '</div>';
   }
   // 🙈 Statistikadan yashirish / 🔗 boshqa ilova bilan birlashtirish (cfg.hideApps, cfg.merge)
   function hideApp(id, on) {
@@ -935,18 +917,18 @@
     var list = dm.apps.filter(function (a) { return (UI.cat === 'all' || a.cat === UI.cat) && (UI.kind === 'all' || (UI.kind === 'sites') === !!a.site) && metricVal(a) > 0; });
     if (opens) list = list.slice().sort(function (a, b) { return (b.o || 0) - (a.o || 0); });
     var total = sumArr(list.map(metricVal)) || 1;
-    var h = setupCard() + filterBar(dm) + freshLine() + summaryCard(dm) + catBar(dm.apps) + chartCard(dm) + timelineCard();
-
-
-    h += '<div class="fg-sec-t">' + E(L('Batafsil ko\'rish uchun ilovani bosing', 'Tap an app for details', 'Нажмите на приложение для деталей')) + '</div><div class="fg-list">';
-    if (!list.length) h += '<div class="fg-empty">' + E(real() ? (opens && dm.apps.length ? L('Ochilishlar soni FocusGate v0.6 va kengaytma v0.6 dan boshlab hisoblanadi.', 'Session counts are recorded from FocusGate v0.6 and extension v0.6.', 'Число запусков считается с FocusGate v0.6 и расширения v0.6.') : L('Bu kun uchun ma\'lumot yo\'q. FocusGate kompyuterda ishlayotganiga ishonch hosil qiling.', 'No data for this day yet. Make sure FocusGate is running on your PC.', 'Нет данных за этот день. Проверьте, что FocusGate работает на ПК.')) : L('Statistika qurilma ulangach paydo bo\'ladi.', 'Stats appear once a device is connected.', 'Статистика появится после подключения устройства.')) + '</div>';
-    list.forEach(function (a) {
+    var sm = summaryCard(dm), many = list.length > 9 && !UI.allList, rows = '';
+    if (!list.length) rows = '<div class="fg-empty">' + E(opens && dm.apps.length ? L('Ochilishlar soni FocusGate v0.6 va kengaytma v0.6 dan boshlab hisoblanadi.', 'Session counts are recorded from FocusGate v0.6 and extension v0.6.', 'Число запусков считается с FocusGate v0.6 и расширения v0.6.') : L('Bu kun uchun ma\'lumot yo\'q. FocusGate kompyuterda ishlayotganiga ishonch hosil qiling.', 'No data for this day yet. Make sure FocusGate is running on your PC.', 'Нет данных за этот день. Проверьте, что FocusGate работает на ПК.')) + '</div>';
+    (many ? list.slice(0, 8) : list).forEach(function (a) {
       var v = metricVal(a);
-      h += '<div class="fg-row fg-app" role="button" tabindex="0" data-fg-app="' + E(a.id) + '">' + tile(a) + '<span class="fg-row-m"><span class="fg-row-n"><b>' + E(a.n) + '</b>' + appBadges(a.id) + '</span>' +
-        '<span class="fg-prog"><i style="width:' + (v / total * 100).toFixed(1) + '%"></i></span></span>' +
-        '<span class="fg-row-r"><b>' + E(metricFmt(v)) + '</b><small>' + (v / total * 100).toFixed(1) + '%' + (opens ? '' : (a.o ? ' · 🔁' + a.o : '')) + '</small></span>' + quickActs(a.id) + '</div>';
+      rows += '<div class="fg-row fg-app" role="button" tabindex="0" data-fg-app="' + E(a.id) + '">' + tile(a) + '<span class="fg-row-m"><span class="fg-row-n"><b>' + E(a.n) + '</b>' + appBadges(a.id) + '</span>' +
+        '<span class="fg-prog"><i style="width:' + (v / total * 100).toFixed(1) + '%"></i></span></span>' + quickActs(a.id) +
+        '<span class="fg-row-r"><b>' + E(metricFmt(v)) + '</b><small>' + Math.round(v / total * 100) + '%' + (opens || !a.o ? '' : ' · ' + E(fmtN(a.o))) + '</small></span></div>';
     });
-    return h + '</div>' + historyCard() + allAppsBtn();
+    if (list.length > 9) rows += '<button type="button" class="fg-more" data-fg-morelist>' + E(many ? L('Yana ' + (list.length - 8) + ' ta', (list.length - 8) + ' more', 'Ещё ' + (list.length - 8)) : L('Kamroq ko\'rsatish', 'Show less', 'Свернуть')) + '</button>';
+    var ttl = UI.kind === 'apps' ? L('Ilovalar', 'Apps', 'Приложения') : UI.kind === 'sites' ? L('Saytlar', 'Websites', 'Сайты') : L('Ilova va saytlar', 'Apps and websites', 'Приложения и сайты');
+    return setupCard() + '<div class="fg-tools">' + filterBar(dm) + freshLine() + '</div>' +
+      cols(sm[0] + chartCard(dm) + pn(ttl, list.length, '', null, '<div class="fg-list">' + rows + '</div>'), catBar(dm.apps) + sm[1] + timelineCard() + historyCard() + '<section class="fg-pn">' + allAppsBtn() + '</section>');
   }
 
   // 🗂 Kategoriyalar bo'yicha taqsimot (bosilsa — filtr)
@@ -955,9 +937,9 @@
     apps.forEach(function (a) { by[a.cat] = (by[a.cat] || 0) + a.m; total += a.m; });
     var cats = CAT_LIST.filter(function (c) { return by[c[0]] > 0; }).sort(function (a, b) { return by[b[0]] - by[a[0]]; });
     if (!total) return '';
-    return '<div class="fg-card fg-cats"><div class="fg-catbar">' + cats.map(function (c) { return '<i style="width:' + (by[c[0]] / total * 100).toFixed(2) + '%;--cc:' + c[3] + '" title="' + E(T(c[2])) + '"></i>'; }).join('') + '</div>' +
+    return '<section class="fg-pn fg-cats"><div class="fg-pn-h"><h2>' + E(L('Kategoriyalar', 'Categories', 'Категории')) + '</h2></div><div class="fg-catbar">' + cats.map(function (c) { return '<i style="width:' + (by[c[0]] / total * 100).toFixed(2) + '%;--cc:' + c[3] + '" title="' + E(T(c[2])) + '"></i>'; }).join('') + '</div>' +
       '<div class="fg-catchips"><button type="button" class="' + (UI.cat === 'all' ? 'on' : '') + '" data-fg-catf="all">' + E(T(CATS.all)) + ' <b>' + E(fmt(total)) + '</b></button>' +
-      cats.map(function (c) { return '<button type="button" class="' + (UI.cat === c[0] ? 'on' : '') + '" data-fg-catf="' + c[0] + '" style="--cc:' + c[3] + '"><i></i>' + c[1] + ' ' + E(T(c[2])) + ' <b>' + E(fmt(by[c[0]])) + '</b></button>'; }).join('') + '</div></div>';
+      cats.map(function (c) { return '<button type="button" class="' + (UI.cat === c[0] ? 'on' : '') + '" data-fg-catf="' + c[0] + '" style="--cc:' + c[3] + '"><i></i>' + E(T(c[2])) + ' <b>' + E(fmt(by[c[0]])) + '</b></button>'; }).join('') + '</div></section>';
   }
 
   // 📍 Qoida qaysi qurilmalarda: tanlanadigan qurilmalar — kompyuterlar, telefonlar va kompyuterga bog'lanmagan
@@ -1019,15 +1001,11 @@
     ['📚', ['Imtihon haftasi: ijtimoiy, o\'yin, video — 08:00–22:00', 'Exam week: social, games, video — 08:00–22:00', 'Сессия: соцсети, игры, видео — 08:00–22:00'], [{ app: 'cat:social', kind: 'schedule', days: [], from: '08:00', to: '22:00' }, { app: 'cat:games', kind: 'schedule', days: [], from: '08:00', to: '22:00' }, { app: 'cat:fun', kind: 'schedule', days: [], from: '08:00', to: '22:00' }]],
     ['☕', ['Har 50 daqiqada 10 daqiqa tanaffus (o\'yinlar)', '10-min break every 50 min (games)', 'Перерыв 10 мин каждые 50 мин (игры)'], [{ app: 'cat:games', kind: 'break', minutes: 50, break: 10 }]]
   ];
-  function openTemplates() {
-    var o = openSheet('<h3>📋 ' + E(L('Tayyor shablonlar', 'Templates', 'Шаблоны')) + '</h3><div class="fg-card fg-pkl">' + TPL.map(function (t, k) { return '<button type="button" class="fg-all-r" data-fg-tpl="' + k + '"><span class="fg-tile emo">' + t[0] + '</span><span class="fg-all-n"><b>' + E(T(t[1])) + '</b></span><i>＋</i></button>'; }).join('') + '</div>');
-    o.querySelectorAll('[data-fg-tpl]').forEach(function (b) {
-      b.onclick = function () {
-        var t = TPL[+b.dataset.fgTpl], c = cfg();
-        t[2].forEach(function (x, k) { c.rules.push(Object.assign({ id: 'r' + Date.now().toString(36) + k, label: x.label || labelOf(x.app), on: true }, JSON.parse(JSON.stringify(x)))); });
-        saveCfg(); closeSheet(); rerender(); toast('📋 ' + T(t[1]));
-      };
-    });
+  function addTemplate(k) {
+    if (!real()) { needConnect(); return; }
+    var t = TPL[k], c = cfg();
+    t[2].forEach(function (x, n) { c.rules.push(Object.assign({ id: 'r' + Date.now().toString(36) + n, label: x.label || labelOf(x.app), on: true }, JSON.parse(JSON.stringify(x)))); });
+    saveCfg(); rerender(); toast(T(t[1]));
   }
   // 📜 O'zgarishlar tarixi (cfg.ruleLog — saveCfg avtomatik yozadi)
   function openRuleLog() {
@@ -1053,22 +1031,25 @@
   }
   function pageLimits() {
     var c = cfg(), rules = c.rules || [], h = '';
-    var G = [['always', '🚫', L('Doimiy blok', 'Always blocked', 'Всегда')], ['schedule', '🗓', L('Jadval bo\'yicha', 'On a schedule', 'По расписанию')], ['daily', '⏳', L('Kunlik limitlar', 'Daily limits', 'Дневные лимиты')], ['weekly', '📅', L('Haftalik limitlar', 'Weekly limits', 'Недельные лимиты')], ['opens', '🔁', L('Ochilishlar soni', 'Open counts', 'Число открытий')], ['session', '⏲', L('Seans limiti', 'Session limits', 'Лимит сессии')], ['break', '☕', L('Majburiy tanaffus', 'Mandatory breaks', 'Обязательные перерывы')]];
+    var G = [['daily', L('Kunlik limitlar', 'Daily limits', 'Дневные лимиты')], ['weekly', L('Haftalik limitlar', 'Weekly limits', 'Недельные лимиты')], ['opens', L('Ochilishlar soni', 'Open counts', 'Число открытий')], ['session', L('Seans limiti', 'Session limits', 'Лимит сессии')], ['break', L('Majburiy tanaffus', 'Mandatory breaks', 'Обязательные перерывы')], ['schedule', L('Jadval bo\'yicha', 'On a schedule', 'По расписанию')], ['always', L('Doimiy blok', 'Always blocked', 'Всегда')]];
     // ⚠️ Tugashiga oz qolganlar — tepada
     var soon = rules.map(function (r, i) { return [r, i]; }).filter(function (x) { var st = x[0].on && x[0].kind === 'daily' && ruleState(x[0]); return st && st.pct >= 75 && !st.over; });
     if (soon.length) h += '<div class="fg-card fg-soon"><b>⚠️ ' + E(L('Tugashiga oz qoldi', 'Running out', 'Скоро закончится')) + '</b>' + soon.map(function (x) { var r = x[0], lm = ruleMin(r, 0), u = usedMin(r.app, 0); return '<button type="button" class="fg-tl-a" data-fg-edit="' + x[1] + '">' + tileFor(r.app, 'sm') + '<span>' + E(r.label || labelOf(r.app)) + '</span><b>' + E(fmt(Math.max(0, lm - u))) + '</b></button>'; }).join('') + '</div>';
-    if (+c.totalMin > 0) { var tu = sumArr(dayModel(0, 'all', true).apps.map(function (a) { return a.m; })); h += '<div class="fg-opt fg-totalrow"><span class="fg-set-ic">🌐</span><span class="fg-set-t"><b>' + E(L('Umumiy ekran vaqti limiti', 'Total screen-time limit', 'Общий лимит экрана')) + ': ' + E(fmt(c.totalMin)) + '</b><small>' + E(fmt(tu) + ' · ' + L('oshsa — ijtimoiy, o\'yin va video bloklanadi', 'when over — social, games and video get blocked', 'при превышении блокируются соцсети, игры и видео')) + '</small></span><button type="button" class="fg-btn sm ghost" data-fg-total>' + E(L('Sozlash', 'Edit', 'Изменить')) + '</button></div>'; }
     if (rules.length > 6) h += '<input class="fg-in fg-lsearch" type="search" data-fg-lsearch placeholder="🔍 ' + E(L('Limitlardan qidirish…', 'Search limits…', 'Поиск по лимитам…')) + '">';
     G.forEach(function (g) {
       var rows = []; rules.forEach(function (r, i) { if ((r.kind || 'always') === g[0]) rows.push(ruleRow(r, i)); });
-      if (!rows.length && g[0] !== 'daily' && g[0] !== 'always') return;
-      h += '<div class="fg-group-t">' + g[1] + ' ' + E(g[2]) + ' <em>' + rows.length + '</em></div><div class="fg-list" data-sort="' + g[0] + '">' + (rows.join('') || '<div class="fg-empty sm">' + E(L('Hozircha yo\'q', 'None yet', 'Пока нет')) + '</div>') + '</div>';
+      if (rows.length) h += pn(g[1], rows.length, '', null, '<div class="fg-list" data-sort="' + g[0] + '">' + rows.join('') + '</div>');
     });
-    h += '<button type="button" class="fg-add" data-fg-addlimit>＋ ' + E(L('Limit qo\'shish', 'Add limit', 'Добавить лимит')) + '</button>' +
-      '<div class="fg-row2"><button type="button" class="fg-btn ghost" data-fg-tpls>📋 ' + E(L('Shablonlar', 'Templates', 'Шаблоны')) + '</button><button type="button" class="fg-btn ghost" data-fg-total>🌐 ' + E(L('Umumiy limit', 'Total limit', 'Общий лимит')) + '</button><button type="button" class="fg-btn ghost" data-fg-rlog>📜 ' + E(L('Tarix', 'History', 'История')) + '</button></div>' + allAppsBtn();
+    if (!rules.length) h += '<section class="fg-pn fg-none"><h2>' + E(L('Hali limit yo\'q', 'No limits yet', 'Лимитов пока нет')) + '</h2><p>' + E(L('Ilova yoki saytni tanlang va kuniga qancha ishlatishni belgilang. Vaqt tugasa, FocusGate uni yopadi. Tez boshlash uchun tayyor shablondan foydalaning.', 'Pick an app or site and decide how long you want to use it each day. When time is up, FocusGate closes it. A template is the quickest start.', 'Выберите приложение или сайт и задайте время на день. Когда оно закончится, FocusGate всё закроет. Быстрее всего начать с шаблона.')) + '</p><button type="button" class="fg-btn" data-fg-addlimit>' + E(L('Limit qo\'shish', 'Add limit', 'Добавить лимит')) + '</button></section>';
     if (rules.length > 1) h += '<div class="fg-hint">↕️ ' + E(L('Tartibni o\'zgartirish uchun qatorni bosib turib suring.', 'Press and hold a row, then drag to reorder.', 'Зажмите строку и перетащите, чтобы изменить порядок.')) + '</div>';
     if (c.strict && real()) h += '<div class="fg-hint">🔐 ' + E(L('Qat\'iy rejim: yoqilgan limitlarni o\'chirib yoki kamaytirib bo\'lmaydi.', 'Strict mode: active limits can\'t be turned off or loosened.', 'Строгий режим: активные лимиты нельзя выключить или ослабить.')) + '</div>';
-    return h;
+    // O'ng ustun: umumiy limit, shablonlar, tarix
+    var tot = +c.totalMin || 0, tu = tot ? sumArr(dayModel(0, 'all', true).apps.map(function (a) { return a.m; })) : 0;
+    var side = pn(L('Umumiy ekran vaqti', 'Total screen time', 'Общее время экрана'), null, '', null, (tot ? '<div class="fg-tot"><b>' + E(fmt(tu)) + '</b> / ' + E(fmt(tot)) + '</div><span class="fg-prog' + (tu >= tot ? ' red' : tu / tot > 0.75 ? ' warn' : '') + '"><i style="width:' + Math.min(100, tu / tot * 100).toFixed(1) + '%"></i></span>' : '') +
+      '<p class="fg-pn-p">' + E(L('Limit oshsa, ijtimoiy tarmoq, o\'yin va video bloklanadi.', 'When it runs out, social, games and video get blocked.', 'При превышении блокируются соцсети, игры и видео.')) + '</p><button type="button" class="fg-btn sm ghost" data-fg-total>' + E(tot ? L('O\'zgartirish', 'Edit', 'Изменить') : L('Limit qo\'yish', 'Set a limit', 'Задать лимит')) + '</button>') +
+      pn(L('Tayyor shablonlar', 'Templates', 'Шаблоны'), null, '', null, TPL.map(function (t, k) { return '<button type="button" class="fg-link-r" data-fg-tpl="' + k + '"><b>' + E(T(t[1])) + '</b>' + ico('plus') + '</button>'; }).join('')) +
+      '<section class="fg-pn">' + linkRow('data-fg-rlog', 'history', L('O\'zgarishlar tarixi', 'Change history', 'История изменений')) + allAppsBtn() + '</section>';
+    return cols(h, side);
   }
   // 🌐 Umumiy kunlik ekran vaqti limiti (cfg.totalMin; server barcha qurilmalar bo'yicha hisoblaydi)
   function openTotalSheet() {
@@ -1085,7 +1066,7 @@
   function focusLeft() { return Math.max(0, (cfg().focusUntil || 0) - Date.now()); }
   function mmss(ms) { var s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   function pageBlock() {
-    var c = cfg(), left = focusLeft(), h = pauseHtml(), strictF = !!(c.strict && left > 0 && real());
+    var c = cfg(), left = focusLeft(), pz = pauseHtml(), h = pauseLeft() > 0 ? pz : '', strictF = !!(c.strict && left > 0 && real());
     if (left > 0) {
       h += '<div class="fg-card fg-focus on"><div class="fg-focus-l"><span class="fg-focus-k">🎯 ' + E(L('Fokus davom etmoqda', 'Focus in progress', 'Идёт фокус')) + '</span><b class="fg-timer" data-fg-live>' + mmss(left) + '</b>' +
         '<small class="fg-focus-n">' + E(c.allowOnly ? L('Faqat ruxsat etilgan ilova va saytlar ishlaydi.', 'Only allowed apps and sites work.', 'Работают только разрешённые приложения и сайты.') : L('Ro\'yxatdagi dasturlar ochilsa — darhol yopiladi.', 'Listed apps are closed as soon as they open.', 'Приложения из списка закрываются сразу.')) + '</small></div>' +
@@ -1099,26 +1080,25 @@
         '</div></div>';
     }
     // Fokus turi: ro'yxatni bloklash yoki faqat ruxsat etilganlar (oq ro'yxat)
-    h += '<div class="fg-seg wide" data-anchor="focus"><button type="button" class="' + (c.allowOnly ? '' : 'on') + '" data-fg-allowmode="0">🚫 ' + E(L('Ro\'yxatni bloklash', 'Block a list', 'Блокировать список')) + '</button><button type="button" class="' + (c.allowOnly ? 'on' : '') + '" data-fg-allowmode="1">✅ ' + E(L('Faqat ruxsat etilganlar', 'Allow only', 'Только разрешённые')) + '</button></div>';
+    var seg = '<div class="fg-seg wide" data-anchor="focus"><button type="button" class="' + (c.allowOnly ? '' : 'on') + '" data-fg-allowmode="0">🚫 ' + E(L('Ro\'yxatni bloklash', 'Block a list', 'Блокировать список')) + '</button><button type="button" class="' + (c.allowOnly ? 'on' : '') + '" data-fg-allowmode="1">✅ ' + E(L('Faqat ruxsat etilganlar', 'Allow only', 'Только разрешённые')) + '</button></div>';
     function frow(f, i, attr, del) {
       return '<div class="fg-row fg-sortable' + (f.on === false ? ' dim' : '') + '" data-app="' + E(f.app) + '"><span class="fg-grip" aria-hidden="true">⋮⋮</span>' + tileFor(f.app) + '<span class="fg-row-m"><span class="fg-row-n"><b>' + E(f.app.indexOf('cat:') === 0 ? T(catInfo(f.app.slice(4))[2]) : (f.label || labelOf(f.app))) + '</b><small>' + E(f.app.indexOf('cat:') === 0 ? L('kategoriya', 'category', 'категория') : niceExe(f.app)) + '</small></span></span>' +
         (real() && !strictF ? '<button type="button" class="fg-del" data-' + del + '="' + i + '" aria-label="×">✕</button>' : '') + (attr ? sw(f.on, 'data-' + attr + '="' + i + '"', strictF && f.on) : '') + '</div>';
     }
     if (c.allowOnly) {
       var al = c.allowApps || [];
-      h += '<div class="fg-group-t">' + E(L('Fokusda faqat shular ishlaydi', 'Only these work during focus', 'Во время фокуса работают только они')) + ' <em>' + al.length + '</em></div><div class="fg-list">' + al.map(function (f, i) { return frow(f, i, '', 'fg-aldel'); }).join('');
+      h += '<section class="fg-pn"><div class="fg-pn-h"><h2>' + E(L('Fokusda faqat shular ishlaydi', 'Only these work during focus', 'Во время фокуса работают только они')) + ' <em>' + al.length + '</em></h2>' + plus('data-fg-addallow') + '</div>' + seg + '<div class="fg-list">' + al.map(function (f, i) { return frow(f, i, '', 'fg-aldel'); }).join('');
       if (!al.length) h += '<div class="fg-empty sm">' + E(L('Ro\'yxat bo\'sh — fokusda hamma narsa yig\'iladi/yopiladi. Kerakli ilova va saytlarni qo\'shing (masalan VS Code, Google Docs).', 'Empty — everything is minimized/closed during focus. Add what you need (e.g. VS Code, Google Docs).', 'Пусто — во время фокуса всё сворачивается/закрывается. Добавьте нужное (например VS Code, Google Docs).')) + '</div>';
-      h += '</div><button type="button" class="fg-add" data-fg-addallow>＋ ' + E(L('Ruxsat etilganlarni tanlash', 'Choose allowed apps & sites', 'Выбрать разрешённые')) + '</button>' +
-        '<div class="fg-hint">ℹ️ ' + E(L('Kompyuterda ro\'yxatda yo\'q oyna yig\'iladi, brauzerda esa ro\'yxatda yo\'q sayt bloklanadi (kengaytma kerak). Tizim oynalari (Explorer, Task Manager) har doim ishlaydi.', 'On the PC, windows not in the list get minimized; in the browser, unlisted sites are blocked (needs the extension). System windows (Explorer, Task Manager) always work.', 'На ПК окна не из списка сворачиваются, в браузере сайты не из списка блокируются (нужно расширение). Системные окна работают всегда.')) + '</div>';
+      h += '</div>' +
+        '<div class="fg-hint">ℹ️ ' + E(L('Kompyuterda ro\'yxatda yo\'q oyna yig\'iladi, brauzerda esa ro\'yxatda yo\'q sayt bloklanadi (kengaytma kerak). Tizim oynalari (Explorer, Task Manager) har doim ishlaydi.', 'On the PC, windows not in the list get minimized; in the browser, unlisted sites are blocked (needs the extension). System windows (Explorer, Task Manager) always work.', 'На ПК окна не из списка сворачиваются, в браузере сайты не из списка блокируются (нужно расширение). Системные окна работают всегда.')) + '</div></section>';
     } else {
       var fa = c.focusApps || [];
-      h += '<div class="fg-group-t">' + E(L('Fokus paytida bloklanadigan dasturlar', 'Apps blocked during focus', 'Блокируются во время фокуса')) + ' <em>' + fa.length + '</em></div><div class="fg-list" data-sort="focus">' + fa.map(function (f, i) { return frow(f, i, 'fg-fa', 'fg-fadel'); }).join('');
+      h += '<section class="fg-pn"><div class="fg-pn-h"><h2>' + E(L('Fokusda bloklanadiganlar', 'Blocked during focus', 'Блокируются во время фокуса')) + ' <em>' + fa.length + '</em></h2>' + plus('data-fg-addfocus') + '</div>' + seg + '<div class="fg-list" data-sort="focus">' + fa.map(function (f, i) { return frow(f, i, 'fg-fa', 'fg-fadel'); }).join('');
       if (!fa.length) h += '<div class="fg-empty sm">' + E(L('Ro\'yxat bo\'sh — chalg\'itadigan dasturlarni qo\'shing', 'Empty — add distracting apps', 'Пусто — добавьте отвлекающие приложения')) + '</div>';
-      h += '</div><button type="button" class="fg-add" data-fg-addfocus>＋ ' + E(L('Dastur qo\'shish', 'Add app', 'Добавить приложение')) + '</button>';
+      h += '</div></section>';
     }
-    h += modesHtml() + mindfulHtml();
     // Saytlar: mashhur 8 ta (yoki hammasi) + foydalanuvchi qo'shgan boshqa saytlar (doimiy blok)
-    h += '<div class="fg-group-t">' + E(L('Saytlarni bloklash', 'Block websites', 'Блокировка сайтов')) + ' <small>· ' + E(L('brauzer tabi avtomatik yopiladi', 'the browser tab closes automatically', 'вкладка закрывается автоматически')) + '</small></div><div class="fg-card fg-sites">';
+    h += '<section class="fg-pn"><div class="fg-pn-h"><h2>' + E(L('Saytlarni bloklash', 'Block websites', 'Блокировка сайтов')) + '</h2>' + plus('data-fg-addsite') + '</div><div class="fg-sites">';
     h += '<input class="fg-in fg-lsearch" type="search" data-fg-ssearch placeholder="🔍 ' + E(L('Saytni qidirish…', 'Search sites…', 'Поиск сайта…')) + '">';
     var shown = SITES.map(function (x) { return x[0]; });
     (c.rules || []).forEach(function (x) { if (x.kind === 'always' && /^site:/.test(x.app) && shown.indexOf(x.app) === -1) shown.push(x.app); });
@@ -1129,32 +1109,33 @@
     });
     var more = SITES.length - 8;
     h += '</div>' + (more > 0 ? '<button type="button" class="fg-more" data-fg-moresites>' + E(UI.allSites ? L('Kamroq ko\'rsatish', 'Show less', 'Свернуть') + ' ⌃' : L('Yana ' + more + ' ta mashhur sayt', more + ' more popular sites', 'Ещё ' + more + ' популярных сайтов') + ' ⌄') + '</button>' : '') +
-      '<button type="button" class="fg-add" data-fg-addsite>＋ ' + E(L('Sayt qo\'shish — katalog, kategoriya yoki istalgan manzil', 'Add a website — catalog, category or any address', 'Добавить сайт — каталог, категория или любой адрес')) + '</button>' + inSiteHtml() + blockExtrasHtml();
-    return h;
+      '</section>' + inSiteHtml();
+    var ex = blockExtrasHtml();
+    return ex[0] + cols(h, (pauseLeft() > 0 ? '' : pz) + modesHtml() + mindfulHtml() + ex[2] + ex[1]);
   }
 
   // 🧩 Block sahifasi: ogohlantirishlar, kalit so'zlar, kattalar/xavfsiz qidiruv, takrorlanadigan fokus, fokus statistikasi
   function blockExtrasHtml() {
-    if (!real()) return '';
+    if (!real()) return ['', '', ''];
     var c = cfg(), h = '';
     var noIncog = FG.devices.filter(function (d) { return devKind(d) === 'ext' && d.incognito === false; });
     if (noIncog.length) h += '<div class="fg-extnote"><span>🕶</span><div><b>' + E(L('Inkognito oynada kengaytma ishlamaydi', 'The extension is off in incognito', 'Расширение выключено в инкогнито')) + '</b><small>' + E(noIncog.map(devName).join(', ') + ' — ' + L('chrome://extensions → FocusGate → "Details" → "Allow in Incognito" ni yoqing, aks holda inkognitoda bloklar ishlamaydi.', 'chrome://extensions → FocusGate → Details → turn on "Allow in Incognito", otherwise blocks don\'t work there.', 'chrome://extensions → FocusGate → «Сведения» → включите «Разрешить в режиме инкогнито».')) + '</small></div></div>';
     var pcs = FG.devices.filter(function (d) { return devKind(d) === 'pc' && !FG.devices.some(function (x) { return x.parent_id === d.id; }); });
     if (pcs.length) h += '<div class="fg-extnote"><span>🧩</span><div><b>' + E(L('Kengaytmasiz kompyuter', 'Computer without the extension', 'Компьютер без расширения')) + ': ' + E(pcs.map(devName).join(', ')) + '</b><small>' + E(L('U yerda saytlar faqat oyna sarlavhasidan taniladi — mashhur saytlar bloklanadi, qolganlari o\'tib ketishi mumkin. Kengaytmani o\'rnating.', 'Sites there are only recognized by the window title — popular ones are blocked, others may slip through. Install the extension.', 'Там сайты узнаются только по заголовку окна — популярные блокируются, остальные могут пройти. Установите расширение.')) + '</small></div><button type="button" class="fg-btn sm" data-fg-extinstall>⬇</button></div>';
     // 🔤 Kalit so'zlar
-    var kw = c.keywords || [];
-    h += '<div class="fg-group-t">🔤 ' + E(L('Kalit so\'z bo\'yicha bloklash', 'Block by keyword', 'Блокировка по словам')) + ' <em>' + kw.length + '</em></div><div class="fg-card"><div class="fg-chips fg-kw">' + kw.map(function (k, i) { return '<button type="button" data-fg-kwdel="' + i + '">' + E(k) + ' ✕</button>'; }).join('') + '</div>' +
-      '<div class="fg-codeform-r"><input class="fg-in" data-fg-kwin maxlength="30" placeholder="' + E(L('masalan: casino, bet, stavka', 'e.g. casino, bet', 'например: casino, ставки')) + '"><button type="button" class="fg-btn" data-fg-kwadd>＋</button></div><small class="fg-p">' + E(L('Manzili yoki sarlavhasida shu so\'z bo\'lgan har qanday sahifa yopiladi (kamida 3 harf).', 'Any page whose address or title contains the word is closed (3+ letters).', 'Закрывается любая страница, где в адресе или заголовке есть слово (от 3 букв).')) + '</small></div>';
+    var kw = c.keywords || [], notes = h; h = '';
+    h += '<section class="fg-pn"><div class="fg-pn-h"><h2>' + E(L('Kalit so\'zlar', 'Keywords', 'Ключевые слова')) + ' <em>' + kw.length + '</em></h2></div><div><div class="fg-chips fg-kw">' + kw.map(function (k, i) { return '<button type="button" data-fg-kwdel="' + i + '">' + E(k) + ' ✕</button>'; }).join('') + '</div>' +
+      '<div class="fg-codeform-r"><input class="fg-in" data-fg-kwin maxlength="30" placeholder="' + E(L('masalan: casino, bet, stavka', 'e.g. casino, bet', 'например: casino, ставки')) + '"><button type="button" class="fg-btn" data-fg-kwadd>＋</button></div><small class="fg-p">' + E(L('Manzili yoki sarlavhasida shu so\'z bo\'lgan har qanday sahifa yopiladi (kamida 3 harf).', 'Any page whose address or title contains the word is closed (3+ letters).', 'Закрывается любая страница, где в адресе или заголовке есть слово (от 3 букв).')) + '</small></div></section>';
     // 🔞 + 🔍
     h += '<div class="fg-card fg-set">' +
       '<div class="fg-opt"><span class="fg-set-ic">🔞</span><span class="fg-set-t"><b>' + E(L('Kattalar kontentini bloklash', 'Block adult content', 'Блокировать контент 18+')) + '</b><small>' + E(L('Tayyor ro\'yxat va "porn/xxx" so\'zli manzillar (kengaytma kerak)', 'Built-in list plus addresses with "porn/xxx" (needs the extension)', 'Готовый список и адреса со словами porn/xxx (нужно расширение)')) + '</small></span>' + sw(!!c.adult, 'data-fg-set="adult"', c.strict && c.adult) + '</div>' +
       '<div class="fg-opt"><span class="fg-set-ic">🔍</span><span class="fg-set-t"><b>' + E(L('Xavfsiz qidiruv', 'SafeSearch', 'Безопасный поиск')) + '</b><small>' + E(L('Google, Bing, DuckDuckGo va YouTube\'da majburiy (kengaytma 0.6.5+)', 'Forced on Google, Bing, DuckDuckGo and YouTube (extension 0.6.5+)', 'Принудительно в Google, Bing, DuckDuckGo и YouTube (расширение 0.6.5+)')) + '</small></span>' + sw(!!c.safeSearch, 'data-fg-set="safeSearch"', c.strict && c.safeSearch) + '</div></div>';
     // 🔁 Takrorlanadigan fokus
-    var pl = c.focusPlans || [];
-    h += '<div class="fg-group-t">🔁 ' + E(L('Takrorlanadigan fokus', 'Recurring focus', 'Повторяющийся фокус')) + ' <em>' + pl.length + '</em></div><div class="fg-list">' + (pl.map(function (p, i) {
+    var pl = c.focusPlans || [], main = h; h = '';
+    h = pn(L('Takrorlanadigan fokus', 'Recurring focus', 'Повторяющийся фокус'), pl.length, '', 'data-fg-planadd', '<div class="fg-list">' + (pl.map(function (p, i) {
       return '<div class="fg-row' + (p.on ? '' : ' dim') + '"><span class="fg-tile emo">🎯</span><span class="fg-row-m"><b>' + E(p.at + ' · ' + fmt(p.min)) + '</b><small>' + E(p.days && p.days.length && p.days.length < 7 ? p.days.map(function (x) { return DAYS()[x - 1]; }).join(', ') : L('Har kuni', 'Every day', 'Каждый день')) + '</small></span><button type="button" class="fg-del" data-fg-plandel="' + i + '" aria-label="×">✕</button>' + sw(p.on, 'data-fg-plan="' + i + '"', c.strict && p.on) + '</div>';
-    }).join('') || '<div class="fg-empty sm">' + E(L('Masalan: har kuni 09:00 da 90 daqiqa fokus — o\'zi boshlanadi', 'e.g. 90 min of focus every day at 09:00 — starts by itself', 'Например: каждый день в 09:00 фокус 90 мин — запускается сам')) + '</div>') + '</div><button type="button" class="fg-add" data-fg-planadd>＋ ' + E(L('Reja qo\'shish', 'Add a plan', 'Добавить план')) + '</button>';
-    return h + focusStatsHtml();
+    }).join('') || '<div class="fg-empty sm">' + E(L('Masalan: har kuni 09:00 da 90 daqiqa fokus — o\'zi boshlanadi', 'e.g. 90 min of focus every day at 09:00 — starts by itself', 'Например: каждый день в 09:00 фокус 90 мин — запускается сам')) + '</div>') + '</div>');
+    return [notes, main, h + focusStatsHtml()];
   }
   // 📊 Fokus statistikasi: jami, sessiyalar, shu hafta (S.focusgate.hist — har yakunlangan sessiya)
   function focusStatsHtml() {
@@ -1162,9 +1143,9 @@
     hist.forEach(function (x) { var d = new Date(x.t); var ago = Math.floor((Date.now() - x.t) / 864e5); if (ago < 7) { wk += x.m; days[6 - ago] += x.m; } byH[d.getHours()] = (byH[d.getHours()] || 0) + x.m; });
     var best = Object.keys(byH).sort(function (a, b) { return byH[b] - byH[a]; })[0], mx = Math.max.apply(null, days.concat([1]));
     if (!(st.focusDone || hist.length)) return '';
-    return '<div class="fg-group-t">📊 ' + E(L('Fokus statistikasi', 'Focus stats', 'Статистика фокуса')) + '</div><div class="fg-card"><div class="fg-kpis in"><div><b>' + E(fmt(st.focusMin || 0)) + '</b><span>' + E(L('Jami', 'Total', 'Всего')) + '</span></div><div><b>' + (st.focusDone || 0) + '</b><span>' + E(L('Sessiya', 'Sessions', 'Сессий')) + '</span></div><div><b>' + E(fmt(wk)) + '</b><span>' + E(L('7 kunda', '7 days', 'За 7 дней')) + '</span></div></div>' +
+    return pn(L('Fokus statistikasi', 'Focus stats', 'Статистика фокуса'), null, '', null, '<div class="fg-kpis in"><div><b>' + E(fmt(st.focusMin || 0)) + '</b><span>' + E(L('Jami', 'Total', 'Всего')) + '</span></div><div><b>' + (st.focusDone || 0) + '</b><span>' + E(L('Sessiya', 'Sessions', 'Сессий')) + '</span></div><div><b>' + E(fmt(wk)) + '</b><span>' + E(L('7 kunda', '7 days', 'За 7 дней')) + '</span></div></div>' +
       '<div class="fg-week">' + days.map(function (v, i) { var d = new Date(); d.setDate(d.getDate() - 6 + i); return '<div class="' + (i === 6 ? 'now' : '') + '" title="' + E(fmt(v)) + '"><i style="height:' + Math.max(v ? 4 : 0, v / mx * 100) + '%"></i><span>' + DAYS()[(d.getDay() + 6) % 7] + '</span></div>'; }).join('') + '</div>' +
-      (best != null ? '<div class="fg-note">⏰ ' + E(L('Eng samarali soat: ', 'Most focused hour: ', 'Самый продуктивный час: ') + hourLbl(+best)) + ' · ' + E(L('uzilishlar (bloklar) fokusda: ', 'interruptions blocked during focus: ', 'блокировок во время фокуса: ') + (st.fblocks || 0)) + '</div>' : '') + '</div>';
+      (best != null ? '<div class="fg-note">⏰ ' + E(L('Eng samarali soat: ', 'Most focused hour: ', 'Самый продуктивный час: ') + hourLbl(+best)) + ' · ' + E(L('uzilishlar (bloklar) fokusda: ', 'interruptions blocked during focus: ', 'блокировок во время фокуса: ') + (st.fblocks || 0)) + '</div>' : ''));
   }
   function openPlanSheet() {
     var o = openSheet('<h3>🔁 ' + E(L('Takrorlanadigan fokus', 'Recurring focus', 'Повторяющийся фокус')) + '</h3><div class="fg-days">' + DAYS().map(function (d, i) { return '<button type="button" class="' + (i < 5 ? 'on' : '') + '" data-fg-dow="' + (i + 1) + '">' + E(d) + '</button>'; }).join('') + '</div>' +
@@ -1214,13 +1195,13 @@
   }
   function modesHtml() {
     var c = cfg(), ms = c.modes || [];
-    var h = '<div class="fg-group-t" data-anchor="modes">🎭 ' + E(L('Rejimlar', 'Modes', 'Режимы')) + ' <em>' + ms.length + '</em> <small>· ' + E(L('Ish, Uyqu, Imtihon — bir tugma bilan', 'Work, Sleep, Exam — one tap', 'Работа, Сон, Экзамен — одним касанием')) + '</small></div>';
+    var h = '';
     if (ms.length) h += '<div class="fg-list">' + ms.map(function (m, i) {
       var act = modeOnNow(m), sub = (m.apps || []).length + ' ' + L('ta ilova/sayt', 'apps/sites', 'прил./сайтов') + (m.sched ? ' · 🗓 ' + ruleDesc({ kind: 'schedule', days: m.days, from: m.from, to: m.to }) : '');
       return '<div class="fg-row' + (act ? ' fg-mode-on' : '') + '"><span class="fg-tile emo">' + E(m.icon || '🎭') + '</span><button type="button" class="fg-row-m fg-row-btn" data-fg-modeedit="' + i + '"><span class="fg-row-n"><b>' + E(m.name || '—') + '</b>' + (act ? '<em class="fg-tag">● ' + E(L('faol', 'active', 'активен')) + '</em>' : '') + '</span><small>' + E(sub) + '</small></button>' +
         sw(!!m.on, 'data-fg-mode="' + i + '"', c.strict && m.on && real()) + '</div>';
     }).join('') + '</div>';
-    return h + '<button type="button" class="fg-add" data-fg-addmode>＋ ' + E(L('Rejim qo\'shish', 'Add a mode', 'Добавить режим')) + '</button>';
+    return pn(L('Rejimlar', 'Modes', 'Режимы'), ms.length, '', 'data-fg-addmode', ms.length ? h : '<p class="fg-pn-p">' + E(L('Ish, Uyqu, Imtihon: bir tugma bilan kerakli narsalar bloklanadi.', 'Work, Sleep, Exam: one tap blocks what you chose.', 'Работа, Сон, Экзамен: одно касание блокирует выбранное.')) + '</p>', ' data-anchor="modes"');
   }
   function openModeSheet(idx, draft) {
     if (!real()) { needConnect(); return; }
@@ -1272,14 +1253,14 @@
   // 🌬 Ongli ochish: ochishdan oldin N soniya kutish va "rostdan kerakmi?" savoli
   function mindfulHtml() {
     var c = cfg(), mf = c.mindful || [], ws = c.mindfulSec || 10, wm = c.mindfulMin || 15;
-    var h = '<div class="fg-group-t" data-anchor="mindful">🌬 ' + E(L('Ongli ochish', 'Mindful opening', 'Осознанное открытие')) + ' <em>' + mf.length + '</em> <small>· ' + E(L('ochishdan oldin "rostdan kerakmi?"', 'asks "do you really need it?" first', 'сначала спросит «точно нужно?»')) + '</small></div>';
+    var h = '';
     if (mf.length) h += '<div class="fg-list">' + mf.map(function (f, i) {
       return '<div class="fg-row' + (f.on === false ? ' dim' : '') + '">' + tileFor(f.app) + '<span class="fg-row-m"><span class="fg-row-n"><b>' + E(f.label || labelOf(f.app)) + '</b><small>' + E(niceExe(f.app)) + '</small></span></span>' +
         (real() ? '<button type="button" class="fg-del" data-fg-mfdel="' + i + '" aria-label="×">✕</button>' : '') + sw(f.on !== false, 'data-fg-mf="' + i + '"') + '</div>';
     }).join('') + '</div>' +
       '<div class="fg-card fg-mfset"><span>⏳ ' + E(L('Kutish', 'Wait', 'Ожидание')) + '</span><div class="fg-chips">' + [5, 10, 20, 30].map(function (x) { return '<button type="button" class="' + (ws === x ? 'on' : '') + '" data-fg-mfsec="' + x + '">' + x + ' ' + E(L('s', 's', 'с')) + '</button>'; }).join('') + '</div>' +
       '<span>✅ ' + E(L('"Ha" desa ruxsat', 'Allowed after "Yes"', 'Разрешено после «Да»')) + '</span><div class="fg-chips">' + [5, 15, 30, 60].map(function (x) { return '<button type="button" class="' + (wm === x ? 'on' : '') + '" data-fg-mfmin="' + x + '">' + x + ' ' + E(L('daq', 'min', 'мин')) + '</button>'; }).join('') + '</div></div>';
-    return h + '<button type="button" class="fg-add" data-fg-addmindful>＋ ' + E(L('Ilova yoki sayt tanlash', 'Choose apps or sites', 'Выбрать приложения или сайты')) + '</button>';
+    return pn(L('Ongli ochish', 'Mindful opening', 'Осознанное открытие'), mf.length, '', 'data-fg-addmindful', mf.length ? h : '<p class="fg-pn-p">' + E(L('Ilova ochilishidan oldin biroz kutadi va "rostdan kerakmi?" deb so\'raydi.', 'Waits a moment before opening an app and asks if you really need it.', 'Перед открытием ждёт немного и спрашивает, точно ли это нужно.')) + '</p>', ' data-anchor="mindful"');
   }
 
   // ---------- ⚙️ Sozlamalar ----------
@@ -1385,14 +1366,15 @@
         '<div class="fg-acc-b">' + body + '</div></div>';
     };
     var card = function (x) { return x ? '<div class="fg-card fg-set">' + x + '</div>' : ''; };
-    return lockReqsHtml() +
-      '<input class="fg-in fg-lsearch" type="search" data-fg-setsearch placeholder="🔍 ' + E(L('Sozlamalardan qidirish…', 'Search settings…', 'Поиск по настройкам…')) + '">' +
-      (real() ? '<div class="fg-row2"><button type="button" class="fg-btn ghost" data-fg-diag>🩺 ' + E(L('Diagnostika', 'Diagnostics', 'Диагностика')) + '</button><button type="button" class="fg-btn ghost" data-fg-backup>💾 ' + E(L('Zaxira', 'Backup', 'Резерв')) + '</button><button type="button" class="fg-btn ghost" data-fg-cats>🗂 ' + E(L('Kategoriyalar', 'Categories', 'Категории')) + '</button></div>' : '') +
-      sec('track', '👁 ' + E(L('Kuzatuv va bildirishnomalar', 'Tracking & notifications', 'Отслеживание и уведомления')), card(settingsRows(['track', 'notif', 'notifBlock', 'notifWarn', 'eye', 'tg', 'tgweekly', 'offlineAlert']) + quietRow())) +
-      sec('prot', '🔐 ' + E(L('Himoya va limitlar', 'Protection & limits', 'Защита и лимиты')), card(settingsRows(['strict', 'parent'])) + extraSettingsHtml()) +
-      sec('focus', '🏆 ' + E(L('Fokus va reyting', 'Focus & rankings', 'Фокус и рейтинг')), card(settingsRows(['share', 'shareScreen', 'focusPing']))) +
-      sec('other', '⚙️ ' + E(L('Boshqa', 'Other', 'Другое')), card(otherRows()) + (real() ? hiddenCardHtml() : '') + '<button type="button" class="fg-allbtn" data-fg-weekly><span>📊</span><b>' + E(L('Haftalik hisobot', 'Weekly report', 'Недельный отчёт')) + '</b><em>7 ' + E(L('kun', 'days', 'дн.')) + '</em><i>›</i></button>') +
-      sec('dev', '📱 ' + E(L('Qurilmalar', 'Devices', 'Устройства')), devHealthHtml() + devicesHtml() + (real() ? '<div class="fg-card">' + codeFormHtml() + '</div>' : '') + getCards());
+    var SN = [['track', 'eye', L('Kuzatuv', 'Tracking', 'Отслеживание')], ['prot', 'lock', L('Himoya', 'Protection', 'Защита')], ['focus', 'target', L('Fokus va reyting', 'Focus & rankings', 'Фокус и рейтинг')], ['dev', 'laptop', L('Qurilmalar', 'Devices', 'Устройства')], ['other', 'settings', L('Boshqa', 'Other', 'Другое')]];
+    return lockReqsHtml() + '<div class="fg-setl"><aside class="fg-setn"><input class="fg-in fg-lsearch" type="search" data-fg-setsearch placeholder="' + E(L('Sozlamalardan qidirish…', 'Search settings…', 'Поиск по настройкам…')) + '">' +
+      '<div class="fg-setn-l">' + SN.map(function (x) { return '<button type="button"' + (UI.openSet[x[0]] ? ' class="on"' : '') + ' data-fg-setpick="' + x[0] + '">' + ico(x[1]) + E(x[2]) + '</button>'; }).join('') + '</div>' +
+      (real() ? '<div class="fg-setn-x">' + linkRow('data-fg-weekly', 'chart-column', L('Haftalik hisobot', 'Weekly report', 'Недельный отчёт')) + linkRow('data-fg-diag', 'stethoscope', L('Diagnostika', 'Diagnostics', 'Диагностика')) + linkRow('data-fg-backup', 'save', L('Zaxira nusxa', 'Backup', 'Резервная копия')) + linkRow('data-fg-cats', 'folder', L('Kategoriyalar', 'Categories', 'Категории')) + '</div>' : '') + '</aside><div class="fg-setm">' +
+      sec('track', E(L('Kuzatuv va bildirishnomalar', 'Tracking & notifications', 'Отслеживание и уведомления')), card(settingsRows(['track', 'notif', 'notifBlock', 'notifWarn', 'eye', 'tg', 'tgweekly', 'offlineAlert']) + quietRow())) +
+      sec('prot', E(L('Himoya va limitlar', 'Protection & limits', 'Защита и лимиты')), card(settingsRows(['strict', 'parent'])) + extraSettingsHtml()) +
+      sec('focus', E(L('Fokus va reyting', 'Focus & rankings', 'Фокус и рейтинг')), card(settingsRows(['share', 'shareScreen', 'focusPing']))) +
+      sec('other', E(L('Boshqa', 'Other', 'Другое')), card(otherRows()) + (real() ? hiddenCardHtml() : '')) +
+      sec('dev', E(L('Qurilmalar', 'Devices', 'Устройства')), devHealthHtml() + devicesHtml() + (real() ? '<div class="fg-card">' + codeFormHtml() + '</div>' : '') + getCards()) + '</div></div>';
   }
   var EXT_VERSION = '0.8.1'; // downloads/version.json → ext
   function selHtml(attr, val, opts) { return '<select class="fg-sel" ' + attr + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + E(o[1]) + '</option>'; }).join('') + '</select>'; }
@@ -1499,7 +1481,7 @@
     var opt = function (a, v, cur, lb) { return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + E(lb) + '</option>'; };
     h += '<div class="fg-filters fg-cbar"><select class="fg-sel" data-fg-cperiod>' + [[1, L('Bugun', 'Today', 'Сегодня')], [7, L('7 kun', '7 days', '7 дней')], [30, L('30 kun', '30 days', '30 дней')], [365, L('Bir yil', 'One year', 'Год')]].map(function (x) { return opt(0, x[0], UI.cPeriod || 7, '📅 ' + x[1]); }).join('') + '</select>' +
       '<button type="button" class="fg-sel" data-fg-crefresh>↻ ' + E(SOC.at ? ago(new Date(SOC.at).toISOString()).replace(/^.*?(online now|hozir onlayn|сейчас онлайн)$/, L('hozir', 'now', 'сейчас')) : '') + '</button></div>';
-    h += leagueHtml() + challengesHtml();
+    var bar = h; h = '';
     // 🌍 Dunyo
     var mine = w.my_min, avg = w.avg_min || 0, better = w.better_than_pct;
     h += '<div class="fg-card fg-world"><div class="fg-card-h"><b>🌍 ' + E(L('Dunyo bo\'yicha · 7 kun', 'Worldwide · 7 days', 'В мире · 7 дней')) + '</b><small>' + (w.users || 0) + ' ' + E(L('foydalanuvchi', 'users', 'польз.')) + '</small></div>' +
@@ -1513,13 +1495,14 @@
     } else h += '<div class="fg-hint">' + E(L('Dasturlar reytingi kamida 3 kishi ishlatgan dasturlar uchun chiqadi (anonim).', 'App averages appear once 3+ people use an app (anonymous).', 'Средние по приложениям появятся, когда их используют 3+ человека (анонимно).')) + '</div>';
     h += '</div>';
     // 👥 Do'stlar
+    var worldH = h; h = '';
     var board = (SOC.board || []).slice(), mode = UI.board || 'focus';
     if (mode === 'sessions' || mode === 'blocks') board.sort(function (a, b) { return (b[mode] || 0) - (a[mode] || 0); });
     else board.sort(function (a, b) { return mode === 'focus' ? (b.focus_min - a.focus_min) || (a.screen_min - b.screen_min) : ((a.days && a.screen_min != null ? a.screen_min : 1e9) - (b.days && b.screen_min != null ? b.screen_min : 1e9)); });
     var pl = { 1: L('bugun', 'today', 'сегодня'), 7: L('7 kun', '7 days', '7 дней'), 30: L('30 kun', '30 days', '30 дней'), 365: L('bir yil', 'one year', 'год') }[UI.cPeriod || 7];
     var rk = rankDelta(mode, board.findIndex(function (p) { return p.me; }));
     h += '<div class="fg-card fg-board"><div class="fg-card-h"><b>👥 ' + E(L('Do\'stlar bilan musobaqa', 'Friends challenge', 'Соревнование с друзьями') + ' · ' + pl) + (rk ? ' <span class="fg-rk ' + (rk > 0 ? 'up' : 'down') + '">' + (rk > 0 ? '▲' : '▼') + Math.abs(rk) + '</span>' : '') + '</b>' +
-      '<div class="fg-seg">' + [['focus', '🎯'], ['screen', '📱'], ['sessions', '🔁'], ['blocks', '🛡']].map(function (x) { return '<button type="button" class="' + (mode === x[0] ? 'on' : '') + '" data-fg-board="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="fg-seg">' + [['focus', L('Fokus', 'Focus', 'Фокус')], ['screen', L('Ekran', 'Screen', 'Экран')], ['sessions', L('Sessiya', 'Sessions', 'Сессии')], ['blocks', L('Blok', 'Blocks', 'Блоки')]].map(function (x) { return '<button type="button" class="' + (mode === x[0] ? 'on' : '') + '" data-fg-board="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="fg-board-sub">' + E({ focus: L('Kim ko\'proq fokus qildi', 'Who focused the most', 'Кто больше фокусировался'), screen: L('Kim ekranga kamroq qaradi (kunlik o\'rtacha)', 'Who used screens the least (daily average)', 'У кого меньше экранного времени (в среднем)'), sessions: L('Kim ko\'proq fokus sessiyasini yakunladi', 'Most focus sessions', 'Больше всего сессий фокуса'), blocks: L('Kim ko\'proq chalg\'ishni to\'xtatdi', 'Most distractions stopped', 'Больше всего остановленных отвлечений') }[mode]) + '</div>';
     board.forEach(function (p, i) {
       var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
@@ -1530,9 +1513,9 @@
     if (board.length > 1) h += '<button type="button" class="fg-add sm" data-fg-share>📤 ' + E(L('Natijani ulashish', 'Share my result', 'Поделиться результатом')) + '</button>';
     if (board.length <= 1) h += '<div class="fg-empty sm">' + E(L('Do\'stlaringiz hali yo\'q yoki ular FocusGate ishlatmayapti. Taklif qiling — birga raqobatlashing!', 'No friends here yet. Invite them and compete together!', 'Друзей пока нет. Пригласите их и соревнуйтесь!')) + '<button type="button" class="fg-btn sm" data-fg-invite>👥 ' + E(L('Do\'stlar', 'Friends', 'Друзья')) + '</button></div>';
     h += '</div>';
+    var friends = h; h = worldH;
     // 🤝 Hozir fokusda
-    h += focusingHtml(true) + badgesHtml() + recordsHtml();
-    return h;
+    return bar + cols(friends + challengesHtml() + h, leagueHtml() + focusingHtml(true) + recordsHtml() + badgesHtml());
   }
   // ↕️ Do'stlar reytingida o'rin o'zgarishi (kecha ko'rilgan o'rin bilan)
   function rankDelta(mode, idx) {
@@ -1575,7 +1558,7 @@
   }
   function chValTxt(c, p) { var m = chMetric(c); return m === 'screen' ? (p.days ? fmt(p.screen_min) + '/' + L('kun', 'day', 'день') : '—') : fmt(m === 'pomo' ? p.pomo_min || 0 : p.focus_min || 0); }
   function challengesHtml() {
-    var list = SOC.ch || [], h = '<div class="fg-card fg-chal"><div class="fg-card-h"><b>⚔️ ' + E(L('Duel va challenge\'lar', 'Duels & challenges', 'Дуэли и челленджи')) + '</b><button type="button" class="fg-btn sm" data-fg-chnew>＋</button></div>';
+    var list = SOC.ch || [], h = '<div class="fg-card fg-chal"><div class="fg-card-h"><b>⚔️ ' + E(L('Duel va challenge\'lar', 'Duels & challenges', 'Дуэли и челленджи')) + '</b>' + plus('data-fg-chnew') + '</div>';
     if (!list.length) return h + '<div class="fg-empty sm">' + E(L('Do\'stingizni "7 kun kim kamroq ekran vaqti" duelga chaqiring yoki guruh bo\'lib maqsad qo\'ying.', 'Challenge a friend to "who has less screen time in 7 days" or set a group goal.', 'Вызовите друга на дуэль «у кого меньше экрана за 7 дней» или поставьте общую цель.')) + '</div></div>';
     list.forEach(function (c) {
       var st = (SOC.chs || {})[c.id] || [], me = st.filter(function (p) { return p.me; })[0], ended = new Date(c.end_at) < new Date(), w = chWinner(c, st);
@@ -1764,7 +1747,7 @@
       '<div class="fg-donut-l">' + keys.map(function (k) { return '<span><i style="background:' + SEC_INFO[k][1] + '"></i>' + E(secName(k)) + ' <b>' + (secs[k] / tot * 100).toFixed(1) + '%</b> <small>' + E(fmt(secs[k] / 60)) + '</small></span>'; }).join('') + '</div></div>';
   }
   function inSiteHtml() {
-    var c = cfg(), o = c.inSite || {}, lim = c.inSiteLim || {}, h = '<div class="fg-group-t" data-anchor="insite">🧩 ' + E(L('Ilova ichida bloklash', 'In-app blocking', 'Блокировка внутри сайтов')) + ' <small>· ' + E(L('brauzer kengaytmasi', 'browser extension', 'расширение браузера')) + '</small></div>';
+    var c = cfg(), o = c.inSite || {}, lim = c.inSiteLim || {}, h = '<section class="fg-pn" data-anchor="insite"><div class="fg-pn-h"><h2>' + E(L('Sayt ichidagi bo\'limlar', 'Inside websites', 'Разделы внутри сайтов')) + '</h2><small>Shorts, Reels, Stories</small></div>';
     if (real() && !hasExt()) h += '<div class="fg-extnote"><span>🧩</span><div><b>' + E(L('Kengaytma o\'rnatilmagan', 'Extension not installed', 'Расширение не установлено')) + '</b><small>' + E(L('Bu sozlamalar Chrome/Edge kengaytmasi orqali ishlaydi.', 'These settings work through the Chrome/Edge extension.', 'Эти настройки работают через расширение Chrome/Edge.')) + '</small></div><button type="button" class="fg-btn sm" data-fg-extinstall>⬇ ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>';
     INSITE.forEach(function (s) {
       var n = s[3].filter(function (x) { return o[x[0]]; }).length, open = UI.openSite === s[0];
@@ -1779,7 +1762,7 @@
           return row;
         }).join('') + '</div></div>';
     });
-    return h;
+    return h + '</section>';
   }
   var EXT_URL = 'downloads/focusgate-extension.zip?v=' + EXT_VERSION;
   function openExtInstall() {
@@ -2469,7 +2452,7 @@
   }
   function allAppsBtn() {
     var n = installed().length;
-    return '<button type="button" class="fg-allbtn" data-fg-allapps><span>💻</span><b>' + E(L('Kompyuterdagi barcha dasturlar', 'All apps on your computer', 'Все программы на компьютере')) + '</b><em>' + (n || '—') + '</em><i>›</i></button>';
+    return linkRow('data-fg-allapps', 'laptop', L('Kompyuterdagi barcha dasturlar', 'All apps on your computer', 'Все программы на компьютере'), n || '—');
   }
   function soon() { try { toast('🧩 ' + L('Brauzer kengaytmasi tez orada!', 'Browser extension coming soon!', 'Расширение браузера скоро!')); } catch (e) {} }
 
@@ -2607,7 +2590,7 @@
     if (UI.tab === 'compete' && sbOk()) loadSocial();
     // Qidiruv matni va fokus qayta chizishda yo'qolmasin
     var si = v.querySelector('[data-fg-search]'), sq = si ? si.value : '', sf = si && document.activeElement === si;
-    v.innerHTML = '<div class="fg' + (real() ? ' is-real' : ' is-demo') + '">' + hero() + connectCard() + (real() ? searchHtml() : '') + nav() + '<div class="fg-page" data-p="' + UI.tab + '">' + page + '</div>' + (real() ? '' : demoNote()) + '</div>';
+    v.innerHTML = '<div class="fg' + (real() ? ' is-real' : ' is-demo') + '">' + nav() + headHtml() + (real() ? '' : UI.tab === 'today' ? connectCard() : demoNote()) + '<div class="fg-page" data-p="' + UI.tab + '">' + page + '</div></div>';
     if (sq) { var ni = v.querySelector('[data-fg-search]'); if (ni) { ni.value = sq; searchRun(ni); if (sf) ni.focus(); } }
     bindSort(v);
   }
@@ -2649,7 +2632,10 @@
     if ((b = t.closest('[data-fg-go]'))) { window.xOpenBlocker(b.dataset.fgGo); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e2) {} return; }
     if (!t.closest('.fg-search')) document.querySelectorAll('#view-blocker .fg-search-r').forEach(function (x) { x.hidden = true; });
     if ((b = t.closest('[data-fg-appopen]'))) { openApp(b.dataset.fgAppopen); return; }
-    if ((b = t.closest('[data-fg-tpls]'))) { openTemplates(); return; }
+    if ((b = t.closest('[data-fg-tpl]'))) { addTemplate(+b.dataset.fgTpl); return; }
+    if ((b = t.closest('[data-fg-filt]'))) { UI.filt = !UI.filt; rerender(); return; }
+    if ((b = t.closest('[data-fg-morelist]'))) { UI.allList = !UI.allList; rerender(); return; }
+    if ((b = t.closest('[data-fg-setpick]'))) { UI.openSet = {}; UI.openSet[b.dataset.fgSetpick] = true; rerender(); return; }
     if ((b = t.closest('[data-fg-chnew]'))) { openChallengeSheet(); return; }
     if ((b = t.closest('[data-fg-chleave]'))) { chLeave(b.dataset.fgChleave); return; }
     if ((b = t.closest('[data-fg-diag], [data-fg-diagre]'))) { if (b.hasAttribute('data-fg-diagre')) { closeSheet(); load(true).then(openDiag); return; } openDiag(); return; }
