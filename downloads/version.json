@@ -15,5 +15,10 @@
       "sha256": "ae03b1faee0c7d4ac199d39179948c4c9c100d079b6d4031dac127d1232c9ddc",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-arm64"
     }
+  },
+  "mac": {
+    "version": "0.8.2",
+    "sha256": "83a1cc00b668cb49ac7dc2a54d6eb3199e23df6ea2819f8fd9fbb5175c7094ff",
+    "url": "https://levelupday.github.io/FocusGate/downloads/FocusGate-mac.zip"
   }
 }
