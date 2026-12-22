@@ -1,0 +1,19 @@
+{
+  "version": "0.7.0",
+  "sha256": "29d091cef2c53b9ecc2db5c3ba8dcb22f395e0255f6a35cb9b9186a11cb31840",
+  "url": "https://levelupday.github.io/FocusGate/downloads/FocusGate.exe",
+  "notes": "FocusGate alohida sayt va dastur bo'ldi",
+  "ext": "0.7.0",
+  "linux": {
+    "amd64": {
+      "version": "0.7.0",
+      "sha256": "cbfacb7977f61ff2cd8a18ead47b634ef2de7670898a9ebc06a3adaec6b64c25",
+      "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-amd64"
+    },
+    "arm64": {
+      "version": "0.7.0",
+      "sha256": "67adf3b50b2d92ad3cb065caa026cdc6008ea0a223310e047984da19f0eb545b",
+      "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-arm64"
+    }
+  }
+}
