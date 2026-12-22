@@ -3,6 +3,9 @@ on:
   push:
     paths: ['agent/**', 'downloads/install-mac.sh', '.github/workflows/mac.yml']
   workflow_dispatch:
+concurrency:
+  group: mac
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

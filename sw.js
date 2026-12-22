@@ -1,6 +1,6 @@
 // FocusGate — Service Worker: avval tarmoq, internet bo'lmasa — kesh.
 // Kesh xotirasi levelupday.github.io dagi boshqa saytlar bilan umumiy: faqat o'zimizning "focusgate-" keshlarga tegamiz.
-const CACHE = 'focusgate-v4';
+const CACHE = 'focusgate-v5';
 const SHELL = ['./', 'app.css', 'focusgate.css', 'app.js', 'focusgate.js', 'fg-icons.js', 'manifest.json', 'icons/logo.svg', 'icons/icon-192.png',
   'fonts/sofia-sans-latin.woff2', 'fonts/sofia-sans-extra-condensed-latin.woff2',
   'vendor/supabase-2.117.2.js', 'vendor/Sortable-1.15.0.min.js'];
