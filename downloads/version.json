@@ -1,18 +1,18 @@
 {
-  "version": "0.8.1",
-  "sha256": "98adc0f52639f9857f3ba57343708a92a6a662bb0badc6257b8ef51c4a9e757f",
+  "version": "0.8.2",
+  "sha256": "39cbc8432b196784de0594ecdbf87ac7d4340207d1a9bff965e508f70897f523",
   "url": "https://levelupday.github.io/FocusGate/downloads/FocusGate.exe",
-  "notes": "Yangi ranglar va logotip",
-  "ext": "0.8.1",
+  "notes": "Och jigarrang va oq ranglar, yangi belgi",
+  "ext": "0.8.2",
   "linux": {
     "amd64": {
-      "version": "0.8.1",
-      "sha256": "8e4830572f5647812b9b4991fdfd7944e618d7e87673654b205e676140715293",
+      "version": "0.8.2",
+      "sha256": "70d44a11212e53ebe1b47c701c776d115ac8fb918d74db6ea5b7d1b4e9e3b9ca",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-amd64"
     },
     "arm64": {
-      "version": "0.8.1",
-      "sha256": "e786f74f9f7bd87655f9af5596e55ac3833ce724c30d521d3d100a5e8e9bac37",
+      "version": "0.8.2",
+      "sha256": "ae03b1faee0c7d4ac199d39179948c4c9c100d079b6d4031dac127d1232c9ddc",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-arm64"
     }
   }

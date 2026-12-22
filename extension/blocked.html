@@ -5,30 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FocusGate — bloklandi</title>
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #E9EFEB;
-    background: radial-gradient(700px 420px at 80% 0%, rgba(217,174,82,.13), transparent 70%), radial-gradient(700px 500px at 0% 100%, rgba(31,122,101,.34), transparent 70%), #0B1512; }
-  .card { width: 100%; max-width: 460px; text-align: center; padding: 34px 28px; border-radius: 28px; background: rgba(19,32,28,.86); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 30px 80px rgba(0,0,0,.45); }
-  .logo { width: 76px; height: 76px; margin: 0 auto 18px; border-radius: 22px; display: grid; place-items: center; background: #14463A; box-shadow: 0 12px 34px rgba(0,0,0,.3); }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #2C1D12; background: #EBDAC6; }
+  .card { width: 100%; max-width: 460px; text-align: center; padding: 34px 28px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DDC3A5; }
+  .logo { width: 76px; height: 76px; margin: 0 auto 18px; border-radius: 14px; display: grid; place-items: center; background: #85552F; }
   h1 { margin: 0 0 8px; font-size: 24px; letter-spacing: -.3px; }
-  .site { display: inline-block; margin: 4px 0 14px; padding: 6px 14px; border-radius: 999px; background: rgba(240,133,122,.14); color: #F0857A; font-weight: 700; }
-  p { margin: 0 0 22px; color: rgba(233,239,235,.68); line-height: 1.55; font-size: 15px; }
-  .quote { font-style: italic; color: rgba(233,239,235,.75); margin-bottom: 24px; }
+  .site { display: inline-block; margin: 4px 0 14px; padding: 6px 14px; border-radius: 8px; background: #F6EEE4; color: #B3361F; font-weight: 700; }
+  p { margin: 0 0 22px; color: #6B5647; line-height: 1.55; font-size: 15px; }
+  .quote { font-style: italic; color: #6B5647; margin-bottom: 24px; }
   .row { display: flex; gap: 10px; }
-  button, a.btn { flex: 1; border: 0; border-radius: 14px; padding: 13px 16px; font: 700 14px system-ui, sans-serif; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-  .primary { background: #D9AE52; color: #1C1503; }
-  .ghost { background: rgba(255,255,255,.08); color: #E9EFEB; }
+  button, a.btn { flex: 1; border: 0; border-radius: 8px; padding: 13px 16px; font: 700 14px system-ui, sans-serif; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .primary { background: #85552F; color: #FFFFFF; }
+  .ghost { background: #F6EEE4; color: #2C1D12; }
   button:disabled { opacity: .45; cursor: default; }
   .breath { width: 120px; height: 120px; margin: 4px auto 20px; border-radius: 50%; display: grid; place-items: center; font: 800 34px system-ui, sans-serif;
-    background: radial-gradient(circle, rgba(217,174,82,.55), rgba(217,174,82,.12) 70%); box-shadow: 0 0 0 0 rgba(217,174,82,.45); animation: br 4s ease-in-out infinite; }
-  @keyframes br { 0%,100% { transform: scale(.82); box-shadow: 0 0 0 0 rgba(217,174,82,.35); } 50% { transform: scale(1); box-shadow: 0 0 0 22px rgba(217,174,82,0); } }
+    background: #DDC3A5; box-shadow: 0 0 0 0 rgba(133,85,47,.45); animation: br 4s ease-in-out infinite; }
+  @keyframes br { 0%,100% { transform: scale(.82); box-shadow: 0 0 0 0 rgba(133,85,47,.35); } 50% { transform: scale(1); box-shadow: 0 0 0 22px rgba(133,85,47,0); } }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
   <div class="card">
-    <div class="logo"><svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path d="M5.5 5v14M12 5v4.5M18.5 5v14" stroke="#D9AE52" stroke-width="3.2"/><path d="M3 4h18M3 20h18" stroke="#F0D597" stroke-width="2.4"/></svg></div>
+    <div class="logo"><svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path d="M5.5 5v14M12 5v4.5M18.5 5v14" stroke="#EBD3B8" stroke-width="3.2"/><path d="M3 4h18M3 20h18" stroke="#FFFFFF" stroke-width="2.4"/></svg></div>
     <h1 id="t">Bu sayt hozir bloklangan</h1>
     <div class="site" id="site"></div>
     <p id="why"></p>
