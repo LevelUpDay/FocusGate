@@ -28,8 +28,8 @@
   var BRAND = { 'chrome.exe': '#34A853', 'msedge.exe': '#0C7CD5', 'firefox.exe': '#FF7139', 'telegram.exe': '#2AABEE', 'discord.exe': '#5865F2', 'steam.exe': '#1B2838', 'code.exe': '#2F80ED',
     'spotify.exe': '#1DB954', 'whatsapp.exe': '#25D366', 'winword.exe': '#2B579A', 'excel.exe': '#217346', 'powerpnt.exe': '#D24726', 'notion.exe': '#333333', 'obs64.exe': '#302E31' };
   // 🗂 Kategoriyalar (agent: focusgate-agent/cats.go, kengaytma: rules.js bilan bir xil lug'at)
-  var CAT_LIST = [['work', '💼', ['Ish', 'Work', 'Работа'], '#3b82f6'], ['study', '📚', ['O\'qish', 'Study', 'Учёба'], '#10b981'], ['social', '💬', ['Ijtimoiy', 'Social', 'Соцсети'], '#ec4899'],
-    ['games', '🎮', ['O\'yinlar', 'Games', 'Игры'], '#8b5cf6'], ['fun', '🎬', ['Ko\'ngilochar', 'Entertainment', 'Развлечения'], '#f43f5e'], ['web', '🌐', ['Brauzer', 'Browser', 'Браузер'], '#0ea5e9'], ['other', '📦', ['Boshqa', 'Other', 'Другое'], '#64748b']];
+  var CAT_LIST = [['work', '💼', ['Ish', 'Work', 'Работа'], '#85552F'], ['study', '📚', ['O\'qish', 'Study', 'Учёба'], '#C08A4E'], ['social', '💬', ['Ijtimoiy', 'Social', 'Соцсети'], '#B5523B'],
+    ['games', '🎮', ['O\'yinlar', 'Games', 'Игры'], '#5B6D78'], ['fun', '🎬', ['Ko\'ngilochar', 'Entertainment', 'Развлечения'], '#DDB368'], ['web', '🌐', ['Brauzer', 'Browser', 'Браузер'], '#9DAAB0'], ['other', '📦', ['Boshqa', 'Other', 'Другое'], '#CDB9A3']];
   var CATS = { all: ['Hammasi', 'All', 'Все'] };
   CAT_LIST.forEach(function (c) { CATS[c[0]] = c[2]; });
   function catInfo(k) { return CAT_LIST.filter(function (c) { return c[0] === k; })[0] || CAT_LIST[CAT_LIST.length - 1]; }
@@ -870,11 +870,11 @@
     var sample = [['site:youtube', 'YouTube', 84, 'fun'], ['code.exe', 'VS Code', 72, 'work'], ['telegram.exe', 'Telegram', 41, 'social'], ['site:instagram', 'Instagram', 28, 'social'], ['site:duolingo', 'Duolingo', 15, 'study']];
     var hours = [0, 0, 0, 0, 0, 0, 0, 2, 10, 25, 30, 18, 6, 12, 35, 40, 22, 8, 14, 28, 33, 20, 8, 0], mx = 40, tot = sumArr(sample.map(function (x) { return x[2]; }));
     return '<div class="fg-demo-wrap" aria-hidden="true"><div class="fg-demo-badge">👀 ' + E(L('Namuna — qurilma ulangach shunday ko\'rinadi', 'Preview — this is how it looks once a device is connected', 'Пример — так будет после подключения устройства')) + '</div>' +
-      cols('<section class="fg-pn fg-sum"><div class="fg-sum-top"><div class="fg-big"><small>' + E(L('Ekran vaqti', 'Screen time', 'Экранное время')) + '</small><b>' + E(fmt(tot)).replace(/\d+/g, '<i>$&</i>') + '</b></div></div><div class="fg-cmps"><div class="fg-cmp down"><b>▼ 18%</b><span>' + E(L('kechaga nisbatan', 'vs yesterday', 'ко вчера')) + '</span></div><div class="fg-cmp up"><b>▲ 6%</b><span>' + E(L('7 kunlik o\'rtachaga nisbatan', 'vs 7-day average', 'к среднему за 7 дн.')) + '</span></div></div></section>' +
-      '<section class="fg-pn"><div class="fg-chart">' + hours.map(function (v) { return '<div class="fg-col' + (v ? '' : ' z') + '"><span class="fg-stk" style="height:' + (v / mx * 100) + '%"><i style="flex-grow:1"></i></span></div>'; }).join('') + '</div></section>',
+      '<div class="fg-band today"><section class="fg-pn fg-sum"><div class="fg-sum-top"><div class="fg-big"><small>' + E(L('Ekran vaqti', 'Screen time', 'Экранное время')) + '</small><b>' + E(fmt(tot)).replace(/\d+/g, '<i>$&</i>') + '</b></div></div><div class="fg-cmps"><div class="fg-cmp down"><b>▼ 18%</b><span>' + E(L('kechaga nisbatan', 'vs yesterday', 'ко вчера')) + '</span></div><div class="fg-cmp up"><b>▲ 6%</b><span>' + E(L('7 kunlik o\'rtachaga nisbatan', 'vs 7-day average', 'к среднему за 7 дн.')) + '</span></div></div></section>' +
+      '<section class="fg-pn fg-chart-card"><div class="fg-chart">' + hours.map(function (v) { return '<div class="fg-col' + (v ? '' : ' z') + '"><span class="fg-stk" style="height:' + (v / mx * 100) + '%"><i style="flex-grow:1"></i></span></div>'; }).join('') + '</div></section></div>' +
       pn(L('Ilova va saytlar', 'Apps and websites', 'Приложения и сайты'), null, '', null, '<div class="fg-list">' + sample.map(function (x) {
         return '<div class="fg-row fg-app">' + tile({ id: x[0], n: x[1], c: color(x[0]) }) + '<span class="fg-row-m"><span class="fg-row-n"><b>' + E(x[1]) + '</b></span><span class="fg-prog"><i style="width:' + (x[2] / tot * 100).toFixed(1) + '%"></i></span></span><span class="fg-row-r"><b>' + E(fmt(x[2])) + '</b><small>' + E(T(CATS[x[3]])) + '</small></span></div>';
-      }).join('') + '</div>')) + '</div>';
+      }).join('') + '</div>') + '</div>';
   }
   // 🙈 Statistikadan yashirish / 🔗 boshqa ilova bilan birlashtirish (cfg.hideApps, cfg.merge)
   function hideApp(id, on) {
@@ -928,7 +928,7 @@
     if (list.length > 9) rows += '<button type="button" class="fg-more" data-fg-morelist>' + E(many ? L('Yana ' + (list.length - 8) + ' ta', (list.length - 8) + ' more', 'Ещё ' + (list.length - 8)) : L('Kamroq ko\'rsatish', 'Show less', 'Свернуть')) + '</button>';
     var ttl = UI.kind === 'apps' ? L('Ilovalar', 'Apps', 'Приложения') : UI.kind === 'sites' ? L('Saytlar', 'Websites', 'Сайты') : L('Ilova va saytlar', 'Apps and websites', 'Приложения и сайты');
     return setupCard() + '<div class="fg-tools">' + filterBar(dm) + freshLine() + '</div>' +
-      cols(sm[0] + chartCard(dm) + pn(ttl, list.length, '', null, '<div class="fg-list">' + rows + '</div>'), catBar(dm.apps) + sm[1] + timelineCard() + historyCard() + '<section class="fg-pn">' + allAppsBtn() + '</section>');
+      '<div class="fg-band today">' + sm[0] + chartCard(dm) + '</div><div class="fg-three"><div>' + pn(ttl, list.length, '', null, '<div class="fg-list">' + rows + '</div>') + '</div><div>' + catBar(dm.apps) + sm[1] + '</div><div>' + timelineCard() + historyCard() + '<section class="fg-pn">' + allAppsBtn() + '</section></div></div>';
   }
 
   // 🗂 Kategoriyalar bo'yicha taqsimot (bosilsa — filtr)
@@ -1036,20 +1036,22 @@
     var soon = rules.map(function (r, i) { return [r, i]; }).filter(function (x) { var st = x[0].on && x[0].kind === 'daily' && ruleState(x[0]); return st && st.pct >= 75 && !st.over; });
     if (soon.length) h += '<div class="fg-card fg-soon"><b>⚠️ ' + E(L('Tugashiga oz qoldi', 'Running out', 'Скоро закончится')) + '</b>' + soon.map(function (x) { var r = x[0], lm = ruleMin(r, 0), u = usedMin(r.app, 0); return '<button type="button" class="fg-tl-a" data-fg-edit="' + x[1] + '">' + tileFor(r.app, 'sm') + '<span>' + E(r.label || labelOf(r.app)) + '</span><b>' + E(fmt(Math.max(0, lm - u))) + '</b></button>'; }).join('') + '</div>';
     if (rules.length > 6) h += '<input class="fg-in fg-lsearch" type="search" data-fg-lsearch placeholder="🔍 ' + E(L('Limitlardan qidirish…', 'Search limits…', 'Поиск по лимитам…')) + '">';
+    var gr = '';
     G.forEach(function (g) {
       var rows = []; rules.forEach(function (r, i) { if ((r.kind || 'always') === g[0]) rows.push(ruleRow(r, i)); });
-      if (rows.length) h += pn(g[1], rows.length, '', null, '<div class="fg-list" data-sort="' + g[0] + '">' + rows.join('') + '</div>');
+      if (rows.length) gr += pn(g[1], rows.length, '', null, '<div class="fg-list" data-sort="' + g[0] + '">' + rows.join('') + '</div>');
     });
+    if (gr) h += '<div class="fg-groups">' + gr + '</div>';
     if (!rules.length) h += '<section class="fg-pn fg-none"><h2>' + E(L('Hali limit yo\'q', 'No limits yet', 'Лимитов пока нет')) + '</h2><p>' + E(L('Ilova yoki saytni tanlang va kuniga qancha ishlatishni belgilang. Vaqt tugasa, FocusGate uni yopadi. Tez boshlash uchun tayyor shablondan foydalaning.', 'Pick an app or site and decide how long you want to use it each day. When time is up, FocusGate closes it. A template is the quickest start.', 'Выберите приложение или сайт и задайте время на день. Когда оно закончится, FocusGate всё закроет. Быстрее всего начать с шаблона.')) + '</p><button type="button" class="fg-btn" data-fg-addlimit>' + E(L('Limit qo\'shish', 'Add limit', 'Добавить лимит')) + '</button></section>';
     if (rules.length > 1) h += '<div class="fg-hint">↕️ ' + E(L('Tartibni o\'zgartirish uchun qatorni bosib turib suring.', 'Press and hold a row, then drag to reorder.', 'Зажмите строку и перетащите, чтобы изменить порядок.')) + '</div>';
     if (c.strict && real()) h += '<div class="fg-hint">🔐 ' + E(L('Qat\'iy rejim: yoqilgan limitlarni o\'chirib yoki kamaytirib bo\'lmaydi.', 'Strict mode: active limits can\'t be turned off or loosened.', 'Строгий режим: активные лимиты нельзя выключить или ослабить.')) + '</div>';
-    // O'ng ustun: umumiy limit, shablonlar, tarix
-    var tot = +c.totalMin || 0, tu = tot ? sumArr(dayModel(0, 'all', true).apps.map(function (a) { return a.m; })) : 0;
-    var side = pn(L('Umumiy ekran vaqti', 'Total screen time', 'Общее время экрана'), null, '', null, (tot ? '<div class="fg-tot"><b>' + E(fmt(tu)) + '</b> / ' + E(fmt(tot)) + '</div><span class="fg-prog' + (tu >= tot ? ' red' : tu / tot > 0.75 ? ' warn' : '') + '"><i style="width:' + Math.min(100, tu / tot * 100).toFixed(1) + '%"></i></span>' : '') +
-      '<p class="fg-pn-p">' + E(L('Limit oshsa, ijtimoiy tarmoq, o\'yin va video bloklanadi.', 'When it runs out, social, games and video get blocked.', 'При превышении блокируются соцсети, игры и видео.')) + '</p><button type="button" class="fg-btn sm ghost" data-fg-total>' + E(tot ? L('O\'zgartirish', 'Edit', 'Изменить') : L('Limit qo\'yish', 'Set a limit', 'Задать лимит')) + '</button>') +
-      pn(L('Tayyor shablonlar', 'Templates', 'Шаблоны'), null, '', null, TPL.map(function (t, k) { return '<button type="button" class="fg-link-r" data-fg-tpl="' + k + '"><b>' + E(T(t[1])) + '</b>' + ico('plus') + '</button>'; }).join('')) +
-      '<section class="fg-pn">' + linkRow('data-fg-rlog', 'history', L('O\'zgarishlar tarixi', 'Change history', 'История изменений')) + allAppsBtn() + '</section>';
-    return cols(h, side);
+    // Tepada umumiy vaqt tasmasi, ostida limit plitkalari va shablonlar
+    var tot = +c.totalMin || 0, tu = sumArr(dayModel(0, 'all', true).apps.map(function (a) { return a.m; }));
+    return '<div class="fg-band lim"><div><h2>' + E(L('Bugungi umumiy ekran vaqti', 'Total screen time today', 'Общее время экрана сегодня')) + '</h2><div class="fg-tot"><b>' + E(fmt(tu)) + '</b>' + (tot ? ' / ' + E(fmt(tot)) : '') + '</div></div>' +
+      '<div>' + (tot ? '<span class="fg-prog' + (tu >= tot ? ' red' : '') + '"><i style="width:' + Math.min(100, tu / tot * 100).toFixed(1) + '%"></i></span>' : '') + '<p>' + E(tot ? L('Limit oshsa, ijtimoiy tarmoq, o\'yin va video bloklanadi.', 'When it runs out, social, games and video get blocked.', 'При превышении блокируются соцсети, игры и видео.') : L('Umumiy limit qo\'ysangiz, vaqt tugaganda ijtimoiy tarmoq, o\'yin va video bloklanadi.', 'Set a total limit and social, games and video get blocked when it runs out.', 'Задайте общий лимит, и по его окончании соцсети, игры и видео заблокируются.')) + '</p></div>' +
+      '<button type="button" class="fg-btn ghost" data-fg-total>' + E(tot ? L('O\'zgartirish', 'Edit', 'Изменить') : L('Limit qo\'yish', 'Set a limit', 'Задать лимит')) + '</button></div>' +
+      '<div class="fg-tiles">' + h + pn(L('Tayyor shablonlar', 'Templates', 'Шаблоны'), null, L('Bosing, darhol qo\'shiladi', 'Tap to add', 'Нажмите, чтобы добавить'), null, '<div class="fg-tpls">' + TPL.map(function (t, k) { return '<button type="button" class="fg-link-r" data-fg-tpl="' + k + '"><b>' + E(T(t[1])) + '</b>' + ico('plus') + '</button>'; }).join('') + '</div>') +
+      '<div class="fg-links">' + linkRow('data-fg-rlog', 'history', L('O\'zgarishlar tarixi', 'Change history', 'История изменений')) + allAppsBtn() + '</div></div>';
   }
   // 🌐 Umumiy kunlik ekran vaqti limiti (cfg.totalMin; server barcha qurilmalar bo'yicha hisoblaydi)
   function openTotalSheet() {
@@ -1066,7 +1068,7 @@
   function focusLeft() { return Math.max(0, (cfg().focusUntil || 0) - Date.now()); }
   function mmss(ms) { var s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   function pageBlock() {
-    var c = cfg(), left = focusLeft(), pz = pauseHtml(), h = pauseLeft() > 0 ? pz : '', strictF = !!(c.strict && left > 0 && real());
+    var c = cfg(), left = focusLeft(), pz = pauseHtml(), h = '', strictF = !!(c.strict && left > 0 && real());
     if (left > 0) {
       h += '<div class="fg-card fg-focus on"><div class="fg-focus-l"><span class="fg-focus-k">🎯 ' + E(L('Fokus davom etmoqda', 'Focus in progress', 'Идёт фокус')) + '</span><b class="fg-timer" data-fg-live>' + mmss(left) + '</b>' +
         '<small class="fg-focus-n">' + E(c.allowOnly ? L('Faqat ruxsat etilgan ilova va saytlar ishlaydi.', 'Only allowed apps and sites work.', 'Работают только разрешённые приложения и сайты.') : L('Ro\'yxatdagi dasturlar ochilsa — darhol yopiladi.', 'Listed apps are closed as soon as they open.', 'Приложения из списка закрываются сразу.')) + '</small></div>' +
@@ -1080,6 +1082,7 @@
         '</div></div>';
     }
     // Fokus turi: ro'yxatni bloklash yoki faqat ruxsat etilganlar (oq ro'yxat)
+    var band = '<div class="fg-band foc' + (pz ? '' : ' one') + '">' + h + pz + '</div>'; h = '';
     var seg = '<div class="fg-seg wide" data-anchor="focus"><button type="button" class="' + (c.allowOnly ? '' : 'on') + '" data-fg-allowmode="0">🚫 ' + E(L('Ro\'yxatni bloklash', 'Block a list', 'Блокировать список')) + '</button><button type="button" class="' + (c.allowOnly ? 'on' : '') + '" data-fg-allowmode="1">✅ ' + E(L('Faqat ruxsat etilganlar', 'Allow only', 'Только разрешённые')) + '</button></div>';
     function frow(f, i, attr, del) {
       return '<div class="fg-row fg-sortable' + (f.on === false ? ' dim' : '') + '" data-app="' + E(f.app) + '"><span class="fg-grip" aria-hidden="true">⋮⋮</span>' + tileFor(f.app) + '<span class="fg-row-m"><span class="fg-row-n"><b>' + E(f.app.indexOf('cat:') === 0 ? T(catInfo(f.app.slice(4))[2]) : (f.label || labelOf(f.app))) + '</b><small>' + E(f.app.indexOf('cat:') === 0 ? L('kategoriya', 'category', 'категория') : niceExe(f.app)) + '</small></span></span>' +
@@ -1111,7 +1114,7 @@
     h += '</div>' + (more > 0 ? '<button type="button" class="fg-more" data-fg-moresites>' + E(UI.allSites ? L('Kamroq ko\'rsatish', 'Show less', 'Свернуть') + ' ⌃' : L('Yana ' + more + ' ta mashhur sayt', more + ' more popular sites', 'Ещё ' + more + ' популярных сайтов') + ' ⌄') + '</button>' : '') +
       '</section>' + inSiteHtml();
     var ex = blockExtrasHtml();
-    return ex[0] + cols(h, (pauseLeft() > 0 ? '' : pz) + modesHtml() + mindfulHtml() + ex[2] + ex[1]);
+    return ex[0] + band + '<div class="fg-half"><div>' + h + '</div><div>' + modesHtml() + mindfulHtml() + ex[2] + ex[1] + '</div></div>';
   }
 
   // 🧩 Block sahifasi: ogohlantirishlar, kalit so'zlar, kattalar/xavfsiz qidiruv, takrorlanadigan fokus, fokus statistikasi
@@ -1515,7 +1518,7 @@
     h += '</div>';
     var friends = h; h = worldH;
     // 🤝 Hozir fokusda
-    return bar + cols(friends + challengesHtml() + h, leagueHtml() + focusingHtml(true) + recordsHtml() + badgesHtml());
+    return bar + '<div class="fg-band">' + leagueHtml() + '</div>' + cols(friends + challengesHtml() + h, focusingHtml(true) + recordsHtml() + badgesHtml());
   }
   // ↕️ Do'stlar reytingida o'rin o'zgarishi (kecha ko'rilgan o'rin bilan)
   function rankDelta(mode, idx) {

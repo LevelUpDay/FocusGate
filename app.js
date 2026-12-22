@@ -358,7 +358,7 @@ var FGApp = (function () {
     var light = document.documentElement.dataset.theme === 'light', th = $('theme');
     th.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (light ? '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>') + '</svg>'; th.title = light ? L('Qorong\'i mavzu', 'Dark theme', 'Тёмная тема') : L('Yorug\' mavzu', 'Light theme', 'Светлая тема'); th.setAttribute('aria-label', th.title);
     document.body.classList.toggle('light', light); // focusgate.css shu klassga qaraydi
-    document.querySelector('meta[name=theme-color]').content = light ? '#EDF1EE' : '#0B1512';
+    document.querySelector('meta[name=theme-color]').content = light ? '#FFFFFF' : '#17110D';
     if (!ready) return;
     var a = $('account'), on = !!S.cloudUserId, ph = on && me && photo(me.photo);
     a.hidden = false; a.classList.toggle('primary', !on);
@@ -389,7 +389,7 @@ var FGApp = (function () {
   function boot() {
     draw(); loadHas();
     $('lang').onchange = function () { LANG = this.value; lsSet('fgLang', LANG); draw(); window.LUFocusgate.setLang(LANG); };
-    $('theme').onclick = function () { var t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; lsSet('fgTheme', t); draw(); };
+    $('theme').onclick = function () { var t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; lsSet('fgTheme2', t); draw(); };
     $('account').onclick = function () { if (S.cloudUserId) openMenu(); else openAuth(); };
     // Qayta yo'naltirishdagi xato (masalan, eskirgan havola) jim qolib ketmasin
     var he = /error_description=([^&]+)/.exec(location.hash + location.search);
