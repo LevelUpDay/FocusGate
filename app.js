@@ -271,21 +271,84 @@ var FGApp = (function () {
   }
 
   // ---------- Mehmon sahifasi ----------
+  // Darvoza: 24 ta panjara = 24 soat. Yopiq soatda panjara to'liq tushadi. Bosib yoki sudrab o'zgartiriladi (namuna, saqlanmaydi).
+  var GATE = { app: 0, sets: [[[9, 18]], [[8, 12], [13, 19]], [[0, 17], [21, 24]]], on: null, timer: 0 };
+  function gateFill(i) { GATE.app = i; GATE.on = []; for (var h = 0; h < 24; h++) GATE.on[h] = GATE.sets[i].some(function (r) { return h >= r[0] && h < r[1]; }); }
+  function gateApps() { return ['Instagram', 'YouTube', L('O\'yinlar', 'Games', 'Игры')]; }
+  function hh(h) { return ('0' + (h % 24)).slice(-2) + ':00'; }
+  function gateText() {
+    var d = new Date(), h = d.getHours(), on = GATE.on, n = gateApps()[GATE.app], t = ('0' + h).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), k = 1;
+    var total = on.filter(Boolean).length, pl = GATE.app === 2; // "O'yinlar" — ko'plik (ru/en)
+    if (total === 24) return [t, L(n + ' kun bo\'yi yopiq.', n + (pl ? ' are' : ' is') + ' closed all day.', pl ? 'Игры закрыты весь день.' : n + ' закрыт весь день.')];
+    if (!total) return [t, L(n + ' kun bo\'yi ochiq.', n + (pl ? ' are' : ' is') + ' open all day.', pl ? 'Игры открыты весь день.' : n + ' открыт весь день.')];
+    while (on[(h + k) % 24] === on[h]) k++;
+    var at = hh(h + k);
+    return [t, on[h] ? L(n + ' yopiq. ' + at + ' da ochiladi.', n + (pl ? ' are' : ' is') + ' closed. ' + (pl ? 'Open' : 'Opens') + ' at ' + at + '.', (pl ? 'Игры закрыты. Откроются в ' : n + ' закрыт. Откроется в ') + at + '.')
+      : L(n + ' ochiq. ' + at + ' da yopiladi.', n + (pl ? ' are' : ' is') + ' open. ' + (pl ? 'Close' : 'Closes') + ' at ' + at + '.', (pl ? 'Игры открыты. Закроются в ' : n + ' открыт. Закроется в ') + at + '.')];
+  }
+  function gateDraw() {
+    var g = $('gate'); if (!g) return clearInterval(GATE.timer);
+    var d = new Date(), h = d.getHours(), x = gateText();
+    g.querySelectorAll('[data-h]').forEach(function (b, i) { b.setAttribute('aria-pressed', GATE.on[i]); b.classList.toggle('now', i === h); });
+    g.querySelectorAll('[data-gapp]').forEach(function (b, i) { b.setAttribute('aria-pressed', i === GATE.app); });
+    $('gate-now').textContent = x[0]; $('gate-st').textContent = x[1];
+    g.style.setProperty('--now', (h + d.getMinutes() / 60) / 24);
+  }
+  function gateBind() {
+    var g = $('gate'), bars = g.querySelector('.gate-bars'), paint = null;
+    var at = function (e) { var r = bars.getBoundingClientRect(); return Math.max(0, Math.min(23, Math.floor((e.clientX - r.left) / r.width * 24))); };
+    bars.addEventListener('pointerdown', function (e) { if (e.button) return; paint = !GATE.on[at(e)]; GATE.on[at(e)] = paint; bars.setPointerCapture(e.pointerId); gateDraw(); });
+    bars.addEventListener('pointermove', function (e) { if (paint === null || GATE.on[at(e)] === paint) return; GATE.on[at(e)] = paint; gateDraw(); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { bars.addEventListener(n, function () { paint = null; }); });
+    // Klaviatura: ←/→ soatni tanlaydi, Enter yoki probel yopadi/ochadi
+    bars.addEventListener('click', function (e) { if (e.detail === 0) { var b = e.target.closest('[data-h]'); if (b) { GATE.on[+b.dataset.h] = !GATE.on[+b.dataset.h]; gateDraw(); } } });
+    bars.addEventListener('keydown', function (e) {
+      var k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, b = e.target.closest('[data-h]'); if (!k || !b) return;
+      e.preventDefault(); var n = bars.children[(+b.dataset.h + k + 24) % 24]; b.tabIndex = -1; n.tabIndex = 0; n.focus();
+    });
+    g.querySelectorAll('[data-gapp]').forEach(function (b) { b.onclick = function () { gateFill(+b.dataset.gapp); gateDraw(); }; });
+    clearInterval(GATE.timer); GATE.timer = setInterval(gateDraw, 20000);
+    gateDraw();
+  }
   function landing() {
-    var v = window.LUFocusgate ? window.LUFocusgate.version : '';
-    var f = function (a, b) { return '<div><b>' + E(a) + '</b><span>' + E(b) + '</span></div>'; };
-    $('landing').innerHTML = '<div class="land"><div class="land-hero"><h1>' + E(L('Chalg\'ituvchi ilova va saytlarni bloklang', 'Block the apps and sites that distract you', 'Блокируйте отвлекающие приложения и сайты')) + '</h1>' +
-      '<p>' + E(L('Kunlik limit qo\'ying, fokus sessiyasini boshlang va vaqtingiz qayerga ketayotganini ko\'ring.', 'Set daily limits, start a focus session and see where your time goes.', 'Ставьте дневные лимиты, запускайте фокус и смотрите, куда уходит время.')) + '</p>' +
-      '<div class="land-cta"><button type="button" class="btn primary" data-go="register">' + E(L('Bepul boshlash', 'Start for free', 'Начать бесплатно')) + '</button><button type="button" class="btn" data-go="login">' + E(L('Kirish', 'Sign in', 'Войти')) + '</button></div></div>' +
-      '<div class="land-feats">' +
-      f(L('Limit va jadval', 'Limits and schedules', 'Лимиты и расписание'), L('YouTube\'ga kuniga 30 daqiqa yoki o\'yinlar faqat 18:00 dan keyin.', '30 minutes of YouTube a day, or games only after 18:00.', 'YouTube — 30 минут в день, игры — только после 18:00.')) +
-      f(L('Shorts va Reels\'siz', 'No Shorts or Reels', 'Без Shorts и Reels'), L('Saytning o\'zi ishlaydi, faqat chalg\'ituvchi bo\'limlar yopiladi.', 'The site keeps working; only the distracting parts are blocked.', 'Сайт работает, блокируются только отвлекающие разделы.')) +
-      f(L('Aniq statistika', 'Real statistics', 'Точная статистика'), L('Har bir ilova va saytda o\'tgan vaqt — kun, hafta va soat bo\'yicha.', 'Time in every app and site, by day, week and hour.', 'Время в каждом приложении и на сайте: по дням, неделям и часам.')) + '</div>' +
-      '<div><h2>' + E(L('Qurilmaga o\'rnating', 'Install on your device', 'Установите на устройство')) + '</h2><div class="land-dl">' +
-      '<div><span><b>Windows 10/11</b><small>' + E(L('Ilovalarni kuzatadi va bloklaydi', 'Tracks and blocks apps', 'Отслеживает и блокирует приложения')) + '</small></span><a class="btn" href="downloads/FocusGate.exe?v=' + E(v) + '" download="FocusGate.exe">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
-      '<div><span><b>Linux</b><small>Ubuntu, Mint, Fedora, Debian, Arch</small></span><button type="button" class="btn" data-fg-linuxsheet>' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>' +
-      '<div><span><b>' + E(L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера')) + '</b><small>Chrome, Edge, Brave, Opera, Yandex, Firefox</small></span><button type="button" class="btn" data-fg-extinstall>' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div></div></div></div>';
+    var fg = window.LUFocusgate || {}, v = fg.version || '', ua = navigator.userAgent || '';
+    if (!GATE.on) gateFill(0);
+    var bars = '';
+    for (var h = 0; h < 24; h++) bars += '<button type="button" data-h="' + h + '" tabindex="' + (h ? -1 : 0) + '" aria-label="' + hh(h) + '–' + hh(h + 1) + '" style="--i:' + h + '"></button>';
+    var row = function (t, d, demo) { return '<article><h3>' + E(t) + '</h3><p>' + E(d) + '</p><div class="demo">' + demo + '</div></article>'; };
+    var pair = function (site, ok, no) { return '<li><b>' + site + '</b><span>' + E(ok) + ' <em class="is-open">' + E(L('ochiq', 'open', 'открыто')) + '</em></span><span>' + no + ' <em class="is-shut">' + E(L('yopiq', 'closed', 'закрыто')) + '</em></span></li>'; };
+    var hm = function (h, m) { return (h ? h + ' ' + L('soat', 'h', 'ч') + ' ' : '') + m + ' ' + L('daq', 'min', 'мин'); };
+    var use = function (c, n, t, w) { return { bar: '<i class="' + c + '" style="flex:' + w + '"></i>', li: '<li><i class="' + c + '"></i><b>' + n + '</b><span>' + t + '</span></li>' }; };
+    var us = [use('u1', 'VS Code', hm(2, 10), 130), use('u2', 'Chrome', hm(1, 5), 65), use('u3', 'YouTube', hm(0, 40), 40), use('u4', 'Telegram', hm(0, 25), 25)];
+    var ins = E(L('O\'rnatish', 'Install', 'Установить'));
+    var dl = [
+      ['win', 'Windows', '10 / 11', '<a class="btn" href="downloads/FocusGate.exe?v=' + E(v) + '" download="FocusGate.exe">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a>'],
+      ['linux', 'Linux', 'Ubuntu, Mint, Fedora, Debian, Arch', '<button type="button" class="btn" data-fg-linuxsheet>' + ins + '</button>'],
+      ['ext', L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера'), 'Chrome, Edge, Brave, Opera, Yandex, Firefox', '<button type="button" class="btn" data-fg-extinstall>' + ins + '</button>']];
+    if (fg.mac) dl.splice(1, 0, ['mac', 'Mac', 'macOS 11+, Intel, Apple Silicon', '<button type="button" class="btn" data-fg-macsheet>' + ins + '</button>']);
+    var mine = /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : '';
+    dl.sort(function (a, b) { return (b[0] === mine) - (a[0] === mine); });
+    $('landing').innerHTML = '<div class="land">' +
+      '<div class="land-hero"><h1>' + E(L('Siz ishlayotganda chalg\'ituvchi narsa yopiq turadi', 'Distractions stay closed while you work', 'Пока вы работаете, отвлекающее закрыто')) + '</h1>' +
+      '<div class="land-side"><p>' + E(L('FocusGate ilova va saytlarni siz belgilagan soatda yopadi va o\'zi qayta ochadi. Har birida qancha vaqt o\'tganini ham ko\'rsatadi.', 'FocusGate closes apps and sites at the hours you set, then opens them again. It also shows how long you spent in each one.', 'FocusGate закрывает приложения и сайты в заданные вами часы и сам открывает их снова. И показывает, сколько времени ушло на каждое.')) + '</p>' +
+      '<div class="land-cta"><button type="button" class="btn primary" data-go="register">' + E(L('Bepul boshlash', 'Start for free', 'Начать бесплатно')) + '</button><button type="button" class="btn" data-go="login">' + E(L('Kirish', 'Sign in', 'Войти')) + '</button></div></div></div>' +
+      '<section class="gate" id="gate" aria-label="' + E(L('Bir kunlik jadval namunasi', 'Sample one-day schedule', 'Пример расписания на день')) + '">' +
+      '<div class="gate-h"><p><time id="gate-now"></time><span id="gate-st" aria-live="polite"></span></p><div class="gate-apps">' + gateApps().map(function (n, i) { return '<button type="button" data-gapp="' + i + '">' + E(n) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="gate-box"><div class="gate-bars">' + bars + '</div><i class="gate-line"></i></div>' +
+      '<div class="gate-scale" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>' +
+      '<p class="gate-tip">' + E(L('Har bir panjara — bir soat. Yopish yoki ochish uchun bosing yoki sudrang.', 'Each bar is one hour. Click or drag to close or open it.', 'Каждый прут — один час. Нажмите или проведите, чтобы закрыть или открыть.')) + '</p></section>' +
+      '<section class="land-feats">' +
+      row(L('Kunlik limit', 'Daily limit', 'Дневной лимит'), L('YouTube\'ga kuniga 30 daqiqa bering. Vaqt tugasa, ertagacha yopiladi.', 'Give YouTube 30 minutes a day. When they run out, it closes until tomorrow.', 'Дайте YouTube 30 минут в день. Когда они закончатся, он закроется до завтра.'),
+        '<div class="d-lim"><b>YouTube</b><span>22 / 30 ' + E(L('daq', 'min', 'мин')) + '</span><i><u style="width:73%"></u></i></div>') +
+      row(L('Shorts va Reels\'siz', 'No Shorts, no Reels', 'Без Shorts и Reels'), L('Saytning o\'zi ishlayveradi. Faqat cheksiz lenta yopiladi.', 'The site itself keeps working. Only the endless feed is closed.', 'Сам сайт работает. Закрыта только бесконечная лента.'),
+        '<ul class="d-pair">' + pair('YouTube', L('Videolar', 'Videos', 'Видео'), 'Shorts') + pair('Instagram', L('Xabarlar', 'Messages', 'Сообщения'), 'Reels') + '</ul>') +
+      row(L('Vaqt hisobi', 'Time record', 'Учёт времени'), L('Kun oxirida vaqt qayerga ketganini ko\'rasiz: kun, hafta va soat bo\'yicha.', 'At the end of the day you see where it went: by day, week and hour.', 'В конце дня видно, куда ушло время: по дням, неделям и часам.'),
+        '<div class="d-use"><div>' + us.map(function (u) { return u.bar; }).join('') + '</div><ul>' + us.map(function (u) { return u.li; }).join('') + '</ul></div>') +
+      '</section>' +
+      '<section class="land-get"><h2>' + E(L('Qurilmaga o\'rnating', 'Install on your device', 'Установите на устройство')) + '</h2><div class="land-dl">' +
+      dl.map(function (d) { return '<div' + (d[0] === mine ? ' class="mine"' : '') + '><b>' + E(d[1]) + '</b><small>' + E(d[2]) + '</small>' + d[3] + '</div>'; }).join('') + '</div></section></div>';
     $('landing').querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { openAuth(b.dataset.go); }; });
+    gateBind();
   }
 
   // ---------- Chizish ----------
@@ -293,14 +356,14 @@ var FGApp = (function () {
     document.documentElement.lang = LANG; $('lang').value = LANG;
     document.title = 'FocusGate — ' + L('ilova va sayt blokeri', 'app and site blocker', 'блокировщик приложений и сайтов');
     var light = document.documentElement.dataset.theme === 'light', th = $('theme');
-    th.textContent = light ? '🌙' : '☀️'; th.title = light ? L('Qorong\'i mavzu', 'Dark theme', 'Тёмная тема') : L('Yorug\' mavzu', 'Light theme', 'Светлая тема'); th.setAttribute('aria-label', th.title);
+    th.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (light ? '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>') + '</svg>'; th.title = light ? L('Qorong\'i mavzu', 'Dark theme', 'Тёмная тема') : L('Yorug\' mavzu', 'Light theme', 'Светлая тема'); th.setAttribute('aria-label', th.title);
     document.body.classList.toggle('light', light); // focusgate.css shu klassga qaraydi
-    document.querySelector('meta[name=theme-color]').content = light ? '#F4F3FF' : '#0E0E12';
+    document.querySelector('meta[name=theme-color]').content = light ? '#EDF1EE' : '#0B1512';
     if (!ready) return;
     var a = $('account'), on = !!S.cloudUserId, ph = on && me && photo(me.photo);
     a.hidden = false; a.classList.toggle('primary', !on);
     a.innerHTML = on ? (ph ? '<img src="' + E(ph) + '" alt="">' : '👤') + '<span>' + E((me && me.name) || L('Akkaunt', 'Account', 'Аккаунт')) + '</span>' : '<span>' + E(L('Kirish', 'Sign in', 'Войти')) + '</span>';
-    $('landing').hidden = on; $('view-blocker').hidden = !on;
+    $('landing').hidden = on; document.body.classList.toggle('guest', !on); $('view-blocker').hidden = !on;
     if (!on) landing();
   }
 

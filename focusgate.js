@@ -17,6 +17,10 @@
   // 🐧 Linux: bir qatorli o'rnatish (arxitekturani o'zi tanlaydi, sha256 ni tekshiradi) yoki to'g'ridan-to'g'ri fayl
   var LINUX_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-linux.sh | sh';
   var LINUX_URL = 'downloads/focusgate-linux-amd64?v=' + AGENT_VERSION;
+  // 🍎 macOS: faqat terminal orqali — brauzerdan yuklangan imzosiz ilovani macOS ochmaydi
+  var MAC_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-mac.sh | sh';
+  var MAC_READY = false; // downloads/FocusGate-mac.zip CI'da sinovdan o'tgach — true
+  var IS_MAC = MAC_READY && /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouchPoints > 1); // iPad ham o'zini Mac deydi
   var IS_LINUX = /Linux/.test(navigator.userAgent || '') && !/Android|CrOS/.test(navigator.userAgent || '');
   // Mashhur saytlar (agent bilan bir xil kalitlar)
   var SITES = [['site:youtube', 'YouTube', '#FF0033'], ['site:instagram', 'Instagram', '#E1306C'], ['site:tiktok', 'TikTok', '#25F4EE'],
@@ -420,7 +424,7 @@
   }
 
   // ---------- Shapka ----------
-  var SHIELD = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.5 4.5 5.4v6.1c0 4.7 3.2 8.6 7.5 10 4.3-1.4 7.5-5.3 7.5-10V5.4L12 2.5Z" fill="rgba(255,255,255,.22)" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.6 12.2 2.4 2.4 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var SHIELD = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5.5 5v14M12 5v4.5M18.5 5v14" stroke="#D9AE52" stroke-width="3.2"/><path d="M3 4h18M3 20h18" stroke="#F0D597" stroke-width="2.4"/></svg>';
   function hero() {
     // Today sahifasida — tanlangan kun va qurilma bo'yicha (boshqa sahifalarda — bugun, hamma qurilmalar)
     var off = UI.tab === 'today' ? UI.day : 0, dev = UI.tab === 'today' ? UI.dev : 'all';
@@ -453,8 +457,8 @@
     location.hash = '#fgpair=' + v.slice(0, 4) + '-' + v.slice(4);
   }
   function osTabs() {
-    var os = UI.os || (IS_LINUX ? 'linux' : 'win');
-    return '<div class="fg-ostabs">' + [['win', '🪟 Windows'], ['linux', '🐧 Linux']].map(function (o) { return '<button type="button" class="' + (os === o[0] ? 'on' : '') + '" data-fg-os="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    var os = UI.os || (IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win');
+    return '<div class="fg-ostabs">' + [['win', '🪟 Windows'], ['mac', '🍎 Mac'], ['linux', '🐧 Linux']].filter(function (o) { return o[0] !== 'mac' || MAC_READY; }).map(function (o) { return '<button type="button" class="' + (os === o[0] ? 'on' : '') + '" data-fg-os="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
   }
   function linuxSteps(signed) {
     return '<ol class="fg-steps">' +
@@ -465,9 +469,19 @@
       '<li><b>Ubuntu, Mint, Fedora, Debian, Arch…</b><small>' + E(L('Vaqtni hisoblash uchun Xorg (X11) sessiyasi kerak. Wayland\'da dasturlarni bloklash ishlaydi, saytlar vaqtini esa kengaytma hisoblaydi.', 'Time tracking needs an Xorg (X11) session. On Wayland, app blocking works and site time is tracked by the extension.', 'Для учёта времени нужна сессия Xorg (X11). В Wayland блокировка программ работает, а время на сайтах считает расширение.')) + '</small></li></ol>' +
       '<a class="fg-btn big fg-dl" href="' + LINUX_URL + '" download="focusgate-linux-amd64" rel="noopener">⬇ ' + E(L('Linux uchun yuklab olish', 'Download for Linux', 'Скачать для Linux')) + '</a>';
   }
+  function macSteps(signed) {
+    return '<ol class="fg-steps">' +
+      '<li><b>' + E(L('Terminal ilovasini oching (⌘+Probel, "Terminal" deb yozing) va shu buyruqni qo\'ying', 'Open the Terminal app (⌘+Space, type "Terminal") and paste this command', 'Откройте Терминал (⌘+Пробел, введите «Терминал») и вставьте команду')) + '</b>' +
+      '<span class="fg-cmd"><code>' + E(MAC_CMD) + '</code><button type="button" class="fg-btn sm" data-fg-copycmd="mac">📋 ' + E(L('Nusxa', 'Copy', 'Копировать')) + '</button></span>' +
+      '<small>' + E(L('Parol so\'ramaydi. macOS 11 va yangiroq, Intel va Apple Silicon (M1–M5).', 'No password needed. macOS 11 or newer, Intel and Apple Silicon (M1–M5).', 'Пароль не нужен. macOS 11 и новее, Intel и Apple Silicon (M1–M5).')) + '</small></li>' +
+      '<li><b>' + E(L('Brauzer o\'zi ochiladi — "Ulash" ni bosing', 'Your browser opens — press "Connect"', 'Откроется браузер — нажмите «Подключить»')) + '</b>' + (signed ? '' : '<small class="red">' + E(L('Avval akkauntga kiring (o\'ng yuqorida «Kirish»).', 'Sign in first (top right).', 'Сначала войдите в аккаунт (справа вверху).')) + '</small>') + '</li>' +
+      '<li><b>' + E(L('Ruxsat bering: System Settings → Privacy & Security → Accessibility → FocusGate', 'Grant permission: System Settings → Privacy & Security → Accessibility → FocusGate', 'Дайте разрешение: Системные настройки → Конфиденциальность и безопасность → Универсальный доступ → FocusGate')) + '</b><small>' + E(L('Bu qaysi sayt ochiqligini bilish uchun kerak. Ruxsatsiz ham ilovalar bloklanadi va hisoblanadi. Dastur yangilanganda Mac ruxsatni qayta so\'raydi.', 'Needed to see which site is open. Apps are tracked and blocked even without it. After an app update, macOS asks for it again.', 'Нужно, чтобы видеть открытый сайт. Приложения учитываются и блокируются и без него. После обновления программы Mac спросит снова.')) + '</small></li></ol>';
+  }
   function connectCard() {
     if (real()) return '';
-    var signed = sbOk(), os = UI.os || (IS_LINUX ? 'linux' : 'win');
+    var signed = sbOk(), os = UI.os || (IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win');
+    if (os === 'mac') return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>🍎</span><div><b>' + E(L('Kompyuteringizni ulang', 'Connect your computer', 'Подключите компьютер')) + '</b><small>' + E('macOS 11+ · ' + L('bepul', 'free', 'бесплатно') + ' · v' + AGENT_VERSION) + '</small></div></div>' +
+      osTabs() + macSteps(signed) + (signed ? codeFormHtml() : '') + '</div>';
     if (os === 'linux') return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>🐧</span><div><b>' + E(L('Kompyuteringizni ulang', 'Connect your computer', 'Подключите компьютер')) + '</b><small>' + E(L('Linux · bepul · 10 MB · v' + AGENT_VERSION, 'Linux · free · 10 MB · v' + AGENT_VERSION, 'Linux · бесплатно · 10 МБ · v' + AGENT_VERSION)) + '</small></div></div>' +
       osTabs() + linuxSteps(signed) + (signed ? codeFormHtml() : '') + '</div>';
     return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>💻</span><div><b>' + E(L('Kompyuteringizni ulang', 'Connect your computer', 'Подключите компьютер')) + '</b><small>' + E(L('Windows 10/11 · bepul · 8 MB · v' + AGENT_VERSION, 'Windows 10/11 · free · 8 MB · v' + AGENT_VERSION, 'Windows 10/11 · бесплатно · 8 МБ · v' + AGENT_VERSION)) + '</small></div></div>' +
@@ -1273,7 +1287,7 @@
     var c = cfg();
     var rows = [
       ['track', '👁', ['Foydalanish vaqtini kuzatish', 'Track usage time', 'Отслеживать время'], ['Dastur va saytlarda o\'tkazilgan vaqt hisoblanadi', 'Counts time spent in apps and sites', 'Считает время в приложениях и на сайтах'], c.track !== false],
-      ['notif', '🔔', ['Windows bildirishnomalari', 'Windows notifications', 'Уведомления Windows'], ['Limit tugashiga 5 daqiqa qolganda va bloklanganda', '5 minutes before a limit ends and when blocking', 'За 5 минут до лимита и при блокировке'], c.notif !== false],
+      ['notif', '🔔', ['Kompyuter bildirishnomalari', 'Desktop notifications', 'Уведомления на компьютере'], ['Limit tugashiga 5 daqiqa qolganda va bloklanganda', '5 minutes before a limit ends and when blocking', 'За 5 минут до лимита и при блокировке'], c.notif !== false],
       ['strict', '🔐', ['Qat\'iy rejim', 'Strict mode', 'Строгий режим'], c.strictOffAt ? ['⏳ O\'chadi: ' + new Date(c.strictOffAt).toLocaleString(), '⏳ Turns off: ' + new Date(c.strictOffAt).toLocaleString(), '⏳ Выключится: ' + new Date(c.strictOffAt).toLocaleString()] : ['Limitlarni o\'chirib, pauza qilib va fokusni to\'xtatib bo\'lmaydi', 'No turning off limits, pausing or stopping focus', 'Нельзя отключить лимиты, поставить паузу или остановить фокус'], !!c.strict],
       ['share', '👥', ['Do\'stlarim ko\'rsin', 'Visible to friends', 'Видно друзьям'], ['Fokus va ekran vaqti do\'stlar reytingida chiqadi (dasturlar ko\'rinmaydi)', 'Focus and screen time appear in the friends board (apps stay private)', 'Фокус и экранное время видны в рейтинге друзей (приложения скрыты)'], c.share !== false],
       ['tg', '✈️', ['Telegram\'ga xabar', 'Telegram alerts', 'Сообщения в Telegram'], [FG.tg ? 'Dastur bloklansa yoki limit tugasa — botdan xabar' : 'Telegram ulanmagan — yuqoridagi akkaunt menyusi → Telegram', FG.tg ? 'Message from the bot when something is blocked or a limit ends' : 'Telegram not connected — account menu at the top → Telegram', FG.tg ? 'Сообщение от бота при блокировке или исчерпании лимита' : 'Telegram не подключён — меню аккаунта вверху → Telegram'], !!(FG.tg && FG.tg.enabled && !(FG.tg.prefs && FG.tg.prefs.fg === false))],
@@ -1319,7 +1333,7 @@
       '<div class="fg-hint">' + E(L('Har bir kompyuterda FocusGate dasturi va brauzer kengaytmasi birga ishlaydi: dastur — ilovalarni, kengaytma — saytlarni boshqaradi.', 'On each computer the FocusGate app and the browser extension work together: the app handles programs, the extension handles websites.', 'На каждом компьютере работают вместе программа FocusGate и расширение: программа — приложения, расширение — сайты.')) + '</div><div class="fg-list">';
     pcs.forEach(function (d) {
       var k = kids[d.id] || [];
-      h += '<div class="fg-devc"><div class="fg-row"><span class="fg-tile" style="--tc:' + (/^Linux/.test(d.name || '') ? '#f59e0b">🐧' : '#3b82f6">🪟') + '</span><span class="fg-row-m">' + nm(d, devName(d)) + devStatus(d).replace('</small>', (Array.isArray(d.apps) ? ' · ' + d.apps.length + ' ' + E(L('dastur', 'apps', 'прогр.')) : '') + '</small>') + '</span>' + unpairBtn(d) + '</div>' +
+      h += '<div class="fg-devc"><div class="fg-row"><span class="fg-tile" style="--tc:' + (/^macOS/.test(d.name || '') ? '#8e8e93">🍎' : /^Linux/.test(d.name || '') ? '#f59e0b">🐧' : '#3b82f6">🪟') + '</span><span class="fg-row-m">' + nm(d, devName(d)) + devStatus(d).replace('</small>', (Array.isArray(d.apps) ? ' · ' + d.apps.length + ' ' + E(L('dastur', 'apps', 'прогр.')) : '') + '</small>') + '</span>' + unpairBtn(d) + '</div>' +
         (k.length ? k.map(extLine).join('') :
           '<div class="fg-subrow off"><span class="fg-sub-ic">🧩</span><span class="fg-row-m"><b>' + E(L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера')) + '</b><small class="fg-no">❌ ' + E(L('Ulanmagan — saytlar va Shorts/Reels bloklanmaydi', 'Not connected — sites and Shorts/Reels aren\'t blocked', 'Не подключено — сайты и Shorts/Reels не блокируются')) + '</small></span>' +
           '<button type="button" class="fg-btn sm" data-fg-extinstall>' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button>' + '</div>') + '</div>';
@@ -1341,6 +1355,7 @@
   function getCards() {
     return '<div class="fg-get">' +
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🪟</span><b>' + E(L('Windows uchun FocusGate', 'FocusGate for Windows', 'FocusGate для Windows')) + '</b><span>' + E(L('Dasturlarni kuzatadi va bloklaydi. Soat yonida (tray) ishlaydi.', 'Tracks and blocks programs. Lives in the system tray.', 'Отслеживает и блокирует программы. Работает в трее.')) + '</span><a class="fg-btn" href="' + DOWNLOAD_URL + '" download="FocusGate.exe" rel="noopener">⬇ ' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
+      (!MAC_READY ? '' : '<div class="fg-card fg-get-c"><span class="fg-get-ic">🍎</span><b>' + E(L('Mac uchun FocusGate', 'FocusGate for Mac', 'FocusGate для Mac')) + '</b><span>' + E(L('MacBook, iMac, Mac mini. Terminalda bitta buyruq bilan o\'rnatiladi.', 'MacBook, iMac, Mac mini. Installs with one Terminal command.', 'MacBook, iMac, Mac mini. Ставится одной командой в Терминале.')) + '</span><button type="button" class="fg-btn" data-fg-macsheet>🍎 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>') +
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🐧</span><b>' + E(L('Linux uchun FocusGate', 'FocusGate for Linux', 'FocusGate для Linux')) + '</b><span>' + E(L('Ubuntu, Mint, Fedora va boshqalar. Terminalda bitta buyruq bilan o\'rnatiladi.', 'Ubuntu, Mint, Fedora and more. Installs with one terminal command.', 'Ubuntu, Mint, Fedora и др. Ставится одной командой в терминале.')) + '</span><button type="button" class="fg-btn" data-fg-linuxsheet>🐧 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>' +
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🧩</span><b>' + E(L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера')) + '</b><span>' + E(L('Shorts, Reels va sayt ichidagi bo\'limlarni bloklash.', 'Blocks Shorts, Reels and in-site sections.', 'Блокирует Shorts, Reels и разделы сайтов.')) + '</span><button type="button" class="fg-btn" data-fg-extinstall>⬇ ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div></div>';
   }
@@ -1775,7 +1790,7 @@
     }
     var q = function (ru, en) { return '<span class="fg-ui">' + E(ru) + '</span> / <span class="fg-ui">' + E(en) + '</span>'; };
     openSheet('<h3>🧩 ' + E(L('Kengaytmani o\'rnatish', 'Install the extension', 'Установка расширения')) + '</h3>' +
-      '<p class="fg-p">' + E(L('5 daqiqalik ish. Chrome, Edge, Brave, Opera va Yandex brauzerlarida (Windows va Linux) ishlaydi. Faqat kompyuterda.', 'Takes 5 minutes. Works in Chrome, Edge, Brave, Opera and Yandex (Windows and Linux). Computer only.', 'Займёт 5 минут. Работает в Chrome, Edge, Brave, Opera и Яндекс. Только на компьютере.')) + '</p>' +
+      '<p class="fg-p">' + E(L('5 daqiqalik ish. Chrome, Edge, Brave, Opera va Yandex brauzerlarida (Windows, Mac va Linux) ishlaydi. Faqat kompyuterda.', 'Takes 5 minutes. Works in Chrome, Edge, Brave, Opera and Yandex (Windows, Mac and Linux). Computer only.', 'Займёт 5 минут. Работает в Chrome, Edge, Brave, Opera и Яндекс. Только на компьютере.')) + '</p>' +
       '<div class="fg-guide">' +
       step(1, E(L('ZIP faylni yuklab oling', 'Download the ZIP', 'Скачайте ZIP')), '<a class="fg-btn sm" href="' + EXT_URL + '" download="focusgate-extension.zip">⬇ focusgate-extension.zip</a>') +
       step(2, E(L('ZIP ni oching (papkaga chiqaring)', 'Extract the ZIP', 'Распакуйте ZIP')),
@@ -2665,7 +2680,8 @@
     if ((b = t.closest('[data-fg-allapps]'))) { openAllApps(); return; }
     if ((b = t.closest('[data-fg-extinstall]'))) { openExtInstall(); return; }
     if ((b = t.closest('[data-fg-os]'))) { UI.os = b.dataset.fgOs; render(); return; }
-    if ((b = t.closest('[data-fg-copycmd]'))) { try { navigator.clipboard.writeText(LINUX_CMD); toast('📋 ' + L('Nusxa olindi — terminalga qo\'ying (Ctrl+Shift+V)', 'Copied — paste into the terminal (Ctrl+Shift+V)', 'Скопировано — вставьте в терминал (Ctrl+Shift+V)')); } catch (e) {} return; }
+    if ((b = t.closest('[data-fg-copycmd]'))) { var mc = b.dataset.fgCopycmd === 'mac', ky = mc ? '⌘V' : 'Ctrl+Shift+V'; try { navigator.clipboard.writeText(mc ? MAC_CMD : LINUX_CMD); toast('📋 ' + L('Nusxa olindi — terminalga qo\'ying (' + ky + ')', 'Copied — paste into the terminal (' + ky + ')', 'Скопировано — вставьте в терминал (' + ky + ')')); } catch (e) {} return; }
+    if ((b = t.closest('[data-fg-macsheet]'))) { openSheet('<h3>🍎 ' + E(L('Mac uchun FocusGate', 'FocusGate for Mac', 'FocusGate для Mac')) + '</h3><div class="fg-connect in">' + macSteps(sbOk()) + '</div>'); return; }
     if ((b = t.closest('[data-fg-linuxsheet]'))) { openSheet('<h3>🐧 ' + E(L('Linux uchun FocusGate', 'FocusGate for Linux', 'FocusGate для Linux')) + '</h3><div class="fg-connect in">' + linuxSteps(sbOk()) + '</div>'); return; }
     if ((b = t.closest('[data-fg-addsite]'))) { openSitePicker(); return; }
     if ((b = t.closest('[data-fg-signin]'))) { closeSheet(); window.FGApp.openAuth(); return; }
@@ -2866,7 +2882,7 @@
   window.xRenderBlocker = function () { render(); if (sbOk()) load(); };
   window.xOpenBlocker = function (tab) { if (tab) UI.tab = tab; render(); };
   window.LUFocusgate = {
-    open: window.xOpenBlocker, render: render, exportCsv: exportCsv, resetStats: resetStats, version: AGENT_VERSION,
+    open: window.xOpenBlocker, render: render, exportCsv: exportCsv, resetStats: resetStats, version: AGENT_VERSION, mac: MAC_READY,
     // Til almashdi: sayt qayta chiziladi, agent va kengaytma ham shu tilga o'tadi
     setLang: function (l) { if (real() && !cfg().langOverride && cfg().lang !== l) { cfg().lang = l; saveCfg(); } render(); },
     // Akkaunt almashdi / chiqildi: xotiradagi ma'lumot boshqa foydalanuvchiga ko'rinmasin
