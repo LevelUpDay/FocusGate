@@ -1,4 +1,4 @@
-# 🛡 FocusGate — kompyuter agenti (Windows va Linux)
+# 🛡 FocusGate — kompyuter agenti (Windows, macOS va Linux)
 
 Soat yonida (tray) ishlaydigan kichik dastur:
 
@@ -46,6 +46,14 @@ for a in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$a go build -trimpath -
   (cd ../downloads && sha256sum focusgate-linux-$a > focusgate-linux-$a.sha256); done
 ```
 So'ng `downloads/version.json` → `linux.<arch>.version/sha256` ni yangilang.
+
+## 🍎 macOS (11+)
+Tizimga xos qismlar: `plat_darwin.go`, `desktop_darwin.go`, `mac_darwin.m` (Cocoa, Accessibility, UserNotifications).
+
+- O'rnatish: `curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-mac.sh | sh` → `~/Applications/FocusGate.app`, avtoishga tushish — LaunchAgent.
+- Yig'ish faqat Mac'da: `bash agent/build-mac.sh`. GitHub Actions (`.github/workflows/mac.yml`) buni har o'zgarishda qiladi, o'rnatib sinaydi va `mac` artefaktini beradi. Yangi versiya o'tsa, zip va `version.json` → `mac` ni o'zi commit qiladi.
+- Accessibility ruxsati sayt nomini o'qish va ⌘W uchun kerak; ilovalar ruxsatsiz ham hisoblanadi va bloklanadi.
+- Imzo — ad-hoc (Apple Developer hisobi yo'q): brauzerdan yuklangan `.zip` ni macOS ochmaydi, har yangilanishda Accessibility qayta so'raladi.
 
 ## LevelUpDay agenti bilan birga
 Bu alohida dastur: o'z o'rnatish papkasi, holati, qulfi va portlari bor. LevelUpDay agenti ham o'rnatilgan bo'lsa, ikkalasi mustaqil ishlaydi.

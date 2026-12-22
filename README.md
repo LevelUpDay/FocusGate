@@ -4,7 +4,7 @@ Chalg'ituvchi ilova va saytlarni bloklaydi, kunlik limit qo'yadi va ekran vaqtin
 
 **Sayt:** https://levelupday.github.io/FocusGate/
 
-Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Linux dasturi va brauzer kengaytmasi bor. LevelUpDay bilan akkaunt ham, ma'lumot ham umumiy emas.
+Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Mac/Linux dasturi va brauzer kengaytmasi bor. LevelUpDay bilan akkaunt ham, ma'lumot ham umumiy emas.
 
 ## Tuzilishi
 
@@ -14,7 +14,7 @@ Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Linux dasturi va brauzer 
 | `focusgate.js`, `focusgate.css` | Asosiy qism: statistika, limitlar, bloklash, fokus, reyting, sozlamalar |
 | `fg-icons.js`, `vendor/` | Ilova ikonkalari, Supabase va Sortable kutubxonalari |
 | `sw.js`, `manifest.json` | Ilova sifatida o'rnatish va oflayn ochilish |
-| `agent/` | Windows va Linux dasturi (Go) |
+| `agent/` | Windows, macOS va Linux dasturi (Go) |
 | `extension/` | Brauzer kengaytmasi (Chrome, Edge, Brave, Opera, Yandex, Firefox) |
 | `supabase/` | Baza sxemasi va server funksiyalari |
 | `downloads/` | Tayyor fayllar va `version.json` (avtoyangilanish) |

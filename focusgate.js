@@ -19,7 +19,7 @@
   var LINUX_URL = 'downloads/focusgate-linux-amd64?v=' + AGENT_VERSION;
   // 🍎 macOS: faqat terminal orqali — brauzerdan yuklangan imzosiz ilovani macOS ochmaydi
   var MAC_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-mac.sh | sh';
-  var MAC_READY = false; // downloads/FocusGate-mac.zip CI'da sinovdan o'tgach — true
+  var MAC_READY = true; // downloads/FocusGate-mac.zip (CI chiqaradi: .github/workflows/mac.yml)
   var IS_MAC = MAC_READY && /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouchPoints > 1); // iPad ham o'zini Mac deydi
   var IS_LINUX = /Linux/.test(navigator.userAgent || '') && !/Android|CrOS/.test(navigator.userAgent || '');
   // Mashhur saytlar (agent bilan bir xil kalitlar)
