@@ -25,7 +25,9 @@ func TestMacSiteTab(t *testing.T) {
 		ok = fg.Exe == "safari.exe" && is && s.Key == "site:youtube"
 	}
 	if !ok {
-		t.Fatalf("sayt aniqlanmadi: %+v", fg)
+		ps, _ := exec.Command("pgrep", "-lf", "Safari").CombinedOutput()
+		front, _ := exec.Command("lsappinfo", "front").CombinedOutput()
+		t.Fatalf("sayt aniqlanmadi: %+v\nfront: %s\n%s", fg, front, ps)
 	}
 	CloseTab()
 	time.Sleep(2 * time.Second)

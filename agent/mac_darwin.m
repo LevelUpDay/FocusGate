@@ -12,7 +12,20 @@ static NSString *S(const char *c) { return [NSString stringWithUTF8String:c] ?: 
 
 char *fgFront(int32_t *pid) {
   @autoreleasepool {
-    NSRunningApplication *a = NSWorkspace.sharedWorkspace.frontmostApplication;
+    // NSWorkspace qiymati faqat asosiy oqim sikli aylanganda yangilanadi, Accessibility esa doim hozirgi holatni beradi
+    NSRunningApplication *a = nil;
+    AXUIElementRef sys = AXUIElementCreateSystemWide();
+    CFTypeRef app = NULL;
+    pid_t p = 0;
+    if (sys) {
+      AXUIElementSetMessagingTimeout(sys, 0.5);
+      if (AXUIElementCopyAttributeValue(sys, kAXFocusedApplicationAttribute, &app) == kAXErrorSuccess && app) {
+        if (AXUIElementGetPid((AXUIElementRef)app, &p) == kAXErrorSuccess) a = [NSRunningApplication runningApplicationWithProcessIdentifier:p];
+        CFRelease(app);
+      }
+      CFRelease(sys);
+    }
+    if (!a) a = NSWorkspace.sharedWorkspace.frontmostApplication;
     *pid = a ? a.processIdentifier : 0;
     return cstr([NSString stringWithFormat:@"%@\t%@", a.bundleIdentifier ?: @"", a.bundleURL.path ?: a.executableURL.path ?: @""]);
   }
