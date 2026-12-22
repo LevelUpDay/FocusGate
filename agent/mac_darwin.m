@@ -100,14 +100,52 @@ int fgTrusted(int prompt) {
   }
 }
 
+static CFTypeRef axCopy(CFTypeRef el, CFStringRef attr) {
+  CFTypeRef v = NULL;
+  return AXUIElementCopyAttributeValue((AXUIElementRef)el, attr, &v) == kAXErrorSuccess ? v : NULL;
+}
+
+// ⌘W ga bog'langan menyu bandini (Close Tab) bosadi. Menyu tiliga ham, klaviatura tartibiga ham bog'liq emas.
+static BOOL pressCmdW(int32_t pid) {
+  BOOL done = NO;
+  AXUIElementRef app = AXUIElementCreateApplication(pid);
+  if (!app) return NO;
+  AXUIElementSetMessagingTimeout(app, 0.5);
+  CFTypeRef bar = axCopy(app, kAXMenuBarAttribute), tops = bar ? axCopy(bar, kAXChildrenAttribute) : NULL;
+  CFIndex n = tops ? CFArrayGetCount((CFArrayRef)tops) : 0;
+  for (CFIndex i = 0; i < n && !done; i++) {
+    CFTypeRef menus = axCopy(CFArrayGetValueAtIndex((CFArrayRef)tops, i), kAXChildrenAttribute);
+    CFTypeRef items = menus && CFArrayGetCount((CFArrayRef)menus) ? axCopy(CFArrayGetValueAtIndex((CFArrayRef)menus, 0), kAXChildrenAttribute) : NULL;
+    CFIndex m = items ? CFArrayGetCount((CFArrayRef)items) : 0;
+    for (CFIndex k = 0; k < m && !done; k++) {
+      CFTypeRef it = CFArrayGetValueAtIndex((CFArrayRef)items, k);
+      CFTypeRef ch = axCopy(it, kAXMenuItemCmdCharAttribute);
+      if (ch && CFGetTypeID(ch) == CFStringGetTypeID() && CFStringCompare((CFStringRef)ch, CFSTR("W"), kCFCompareCaseInsensitive) == kCFCompareEqualTo) {
+        int mods = -1; // 0 — faqat ⌘ (⇧⌘W butun oynani yopadi, unga tegilmaydi)
+        CFTypeRef mv = axCopy(it, kAXMenuItemCmdModifiersAttribute);
+        if (mv) { CFNumberGetValue((CFNumberRef)mv, kCFNumberIntType, &mods); CFRelease(mv); }
+        if (mods == 0) done = AXUIElementPerformAction((AXUIElementRef)it, kAXPressAction) == kAXErrorSuccess;
+      }
+      if (ch) CFRelease(ch);
+    }
+    if (items) CFRelease(items);
+    if (menus) CFRelease(menus);
+  }
+  if (tops) CFRelease(tops);
+  if (bar) CFRelease(bar);
+  CFRelease(app);
+  return done;
+}
+
 void fgCmdW(int32_t pid) {
-  UniChar w = 'w'; // klaviatura tartibidan qat'i nazar aynan "w"
+  if (pressCmdW(pid)) return;
+  UniChar w = 'w'; // menyudan topilmasa — klavish; brauzer hozir oldinda turibdi
   for (int down = 1; down >= 0; down--) {
     CGEventRef e = CGEventCreateKeyboardEvent(NULL, 13, down);
     if (!e) return;
     CGEventKeyboardSetUnicodeString(e, 1, &w);
     CGEventSetFlags(e, kCGEventFlagMaskCommand);
-    CGEventPostToPid(pid, e);
+    CGEventPost(kCGHIDEventTap, e);
     CFRelease(e);
   }
 }
