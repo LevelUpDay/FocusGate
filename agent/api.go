@@ -13,10 +13,12 @@ import (
 	"time"
 )
 
-const (
+const Version = "0.11.0"
+
+// O'zgaruvchi: sinovda -ldflags "-X main.AppURL=…" bilan mahalliy manzilga almashtiriladi
+var (
 	FunctionURL = "https://fhfffabubxoqfwerawom.supabase.co/functions/v1/focusgate"
 	AppURL      = "https://levelupday.github.io/FocusGate/"
-	Version     = "0.10.0"
 )
 
 var ErrUnauthorized = errors.New("unauthorized")

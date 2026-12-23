@@ -2,7 +2,7 @@
 # FocusGate.app (Intel + Apple Silicon) → downloads/FocusGate-mac.zip. Faqat macOS'da ishlaydi (CI: .github/workflows/mac.yml).
 set -euo pipefail
 cd "$(dirname "$0")"
-V=$(sed -n 's/.*Version *= *"\([0-9.]*\)".*/\1/p' api.go | head -1)
+V=$(sed -n 's/^const Version = "\([0-9.]*\)".*/\1/p' api.go)
 OUT=$(mktemp -d); APP="$OUT/FocusGate.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$OUT/i.iconset"
 export MACOSX_DEPLOYMENT_TARGET=11.0
@@ -34,4 +34,8 @@ codesign --verify --strict "$APP"
 Z=../downloads/FocusGate-mac.zip; rm -f "$Z"
 ditto -c -k --norsrc --keepParent "$APP" "$Z"
 (cd ../downloads && shasum -a 256 FocusGate-mac.zip > FocusGate-mac.zip.sha256)
+# DMG: ochiladi, belgini Applications papkasiga tortiladi
+M="$OUT/dmg"; mkdir "$M"; ditto "$APP" "$M/FocusGate.app"; ln -s /Applications "$M/Applications"
+for i in 1 2 3 4; do hdiutil create -volname FocusGate -srcfolder "$M" -format UDZO -ov ../downloads/FocusGate.dmg && break; sleep 5; done
+ls ../downloads/FocusGate.dmg
 echo "v$V"; ls -l "$Z"

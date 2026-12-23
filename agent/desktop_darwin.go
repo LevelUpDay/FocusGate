@@ -141,6 +141,8 @@ func swapApp(from, to string) error {
 		_ = os.Rename(old, to) // eski nusxa joyiga qaytadi
 		return err
 	}
+	// Yuklab olingan nusxadagi "karantin" belgisi: foydalanuvchi dasturni ochishga o'zi ruxsat berdi, o'rnatilgani qayta so'ramasin
+	_ = exec.Command("/usr/bin/xattr", "-dr", "com.apple.quarantine", to).Run()
 	return os.RemoveAll(old)
 }
 
@@ -156,10 +158,9 @@ func cleanupOld() {
 
 // ---------- Panel, menyu, o'chirish ----------
 func openPair(code string) { openURL(PairURL(code)) }
-func openApp(hash string)  { openURL(AppURL + "?src=desktop" + hash) }
 
 //export goReopen
-func goReopen() { go openApp("#focusgate") }
+func goReopen() { go openApp("") }
 
 func setTrayTitle() {} // menyu qatorida faqat belgi (yozuv joy egallaydi)
 
@@ -267,3 +268,5 @@ func CheckUpdate() bool {
 	}
 	return launch(exePath, "--background", "--updated") == nil
 }
+
+func debGone() bool { return false }

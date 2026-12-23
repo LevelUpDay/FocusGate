@@ -4,10 +4,13 @@ import json
 import re
 import sys
 
-v = re.search(r'Version\s*=\s*"([\d.]+)"', open('agent/api.go', encoding='utf-8').read()).group(1)
+v = re.search(r'const Version = "([\d.]+)"', open('agent/api.go', encoding='utf-8').read()).group(1)
 j = json.load(open('downloads/version.json', encoding='utf-8'))
 if j.get('mac', {}).get('version') == v:
     print('v' + v + ' allaqachon chiqarilgan')
+    sys.exit()
+if j['version'] != v:  # Windows/Linux hali chiqarilmagan — sayt bilan birga chiqadi
+    print('v' + v + ' hali chiqarilmagan')
     sys.exit()
 j['mac'] = {'version': v, 'sha256': hashlib.sha256(open('downloads/FocusGate-mac.zip', 'rb').read()).hexdigest(),
             'url': 'https://levelupday.github.io/FocusGate/downloads/FocusGate-mac.zip'}

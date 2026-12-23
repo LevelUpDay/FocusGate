@@ -142,7 +142,7 @@ type Pomo struct {
 	Start  int64 `json:"start"` // ms
 	Work   int   `json:"work"`  // daqiqa
 	Brk    int   `json:"brk"`
-	Long   int   `json:"long"`  // har Every raunddan keyingi uzun tanaffus
+	Long   int   `json:"long"` // har Every raunddan keyingi uzun tanaffus
 	Every  int   `json:"every"`
 	Rounds int   `json:"rounds"`
 }

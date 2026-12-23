@@ -17,4 +17,9 @@ int fgOnConsole(void);
 void fgOpen(const char *url);
 void fgNotify(const char *title, const char *body);
 void fgSetup(void);                          // App Nap o'chadi, ilova qayta bosilganda panel ochiladi
+// Dastur oynasi (WKWebView)
+void fgWindow(const char *url, const char *init, const char *offline);
+void fgWinEval(const char *js);
+int fgWinOpen(void);
+char *fgBrowserURL(int32_t pid);             // faol brauzer tabining manzili (Accessibility)
 #endif

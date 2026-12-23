@@ -334,3 +334,4 @@ func SetAutostart(on bool, exe string) error {
 		"Exec=\"" + exe + "\" --background\nIcon=" + filepath.Join(installDir(), "focusgate.png") + "\nTerminal=false\nX-GNOME-Autostart-enabled=true\nX-GNOME-Autostart-Delay=5\n"
 	return os.WriteFile(f, []byte(body), 0o644)
 }
+func platformAsk() {}

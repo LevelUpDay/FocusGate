@@ -39,7 +39,8 @@ function toast(msg) {
 }
 
 // ---------- Supabase ----------
-var supabase = window.supabase.createClient(SB_URL, SB_KEY, { global: { fetch: function (url, opts) {
+var sbCreate = window.supabase.createClient; // pastda window.supabase klientning o'zi bo'ladi
+var supabase = sbCreate(SB_URL, SB_KEY, { global: { fetch: function (url, opts) {
   // FocusGate paroli: ishonchli qurilma tokeni (server triggerlari tekshiradi)
   if (S.cloudUserId && /\/rest\/v1\/(fg_|rpc\/fg_)/.test(String(url))) {
     var tok = lsGet('fgDev_' + S.cloudUserId);
@@ -105,6 +106,7 @@ var FGApp = (function () {
       '<div class="dlg-links"><button type="button" class="link" data-a="swap">' + E(reg ? L('Akkauntim bor — kirish', 'I have an account — sign in', 'Уже есть аккаунт — войти') : L('Yangi akkaunt ochish', 'Create an account', 'Создать аккаунт')) + '</button>' +
       (reg ? '' : '<button type="button" class="link" data-a="forgot">' + E(L('Parolni unutdim', 'Forgot password', 'Забыли пароль?')) + '</button>') + '</div>');
     if (HAS.google) d.querySelector('[data-a=google]').onclick = async function () {
+      if (window.FGDeskUI) { FGDeskUI.google(); return; }
       var b = this; b.disabled = true; keepPair();
       var r = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: HERE, queryParams: { prompt: 'select_account' } } });
       if (r.error) { b.disabled = false; toast(errText(r.error)); }
@@ -298,8 +300,8 @@ var FGApp = (function () {
 
   // ---------- Bosh sahifa ↔ ilova ----------
   // Akkauntga kirgan odam ham logotip orqali bosh sahifani ko'ra oladi (#home)
-  function home() { return location.hash === '#home'; }
-  function goHome() { if (S.cloudUserId && !home()) location.hash = 'home'; window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  function home() { return location.hash === '#home' && !window.FGDeskUI; }
+  function goHome() { if (window.FGDeskUI) { goApp('today'); return; } if (S.cloudUserId && !home()) location.hash = 'home'; window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   function goApp(tab) { if (home()) history.pushState(null, '', location.pathname); draw(); window.scrollTo(0, 0); if (tab) window.xOpenBlocker(tab); }
 
   // ---------- Chizish ----------
@@ -316,7 +318,7 @@ var FGApp = (function () {
     a.innerHTML = on ? (ph ? '<img src="' + E(ph) + '" alt="">' : '👤') + '<span>' + E((me && me.name) || L('Akkaunt', 'Account', 'Аккаунт')) + '</span>' : '<span>' + E(L('Kirish', 'Sign in', 'Войти')) + '</span>';
     var land = !on || home();
     $('landing').hidden = !land; document.body.classList.toggle('guest', land); $('view-blocker').hidden = land;
-    if (land) FGLand.draw(on ? { name: (me && me.name) || '' } : null); else FGLand.stop();
+    if (land && window.FGDeskUI) FGDeskUI.login($('landing')); else if (land) FGLand.draw(on ? { name: (me && me.name) || '' } : null); else FGLand.stop();
     FGPlus.drawNews();
   }
 
@@ -330,14 +332,15 @@ var FGApp = (function () {
     loadState(); draw();
     window.LUFocusgate.session(); FGPlus.session();
     if (!uid) return;
+    if (window.FGDeskUI) FGDeskUI.check();
     syncFriends().catch(function () {});
     var p = await supabase.from('profiles').select('name,photo').eq('id', uid).maybeSingle();
     if (p.data && uid === S.cloudUserId) { me.name = p.data.name || me.name; me.photo = p.data.photo; draw(); }
   }
   // Serverda yoqilgan kirish usullari (javob kelguncha faqat email ko'rinadi)
   function loadHas() {
-    fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then(function (r) { return r.json(); }).then(function (j) { HAS.google = !!(j.external && j.external.google); }).catch(function () {});
-    supabase.functions.invoke('telegram', { body: { action: 'info' } }).then(function (r) { if (r.data && r.data.ok) HAS.tg = r.data; }).catch(function () {});
+    fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then(function (r) { return r.json(); }).then(function (j) { HAS.google = !!(j.external && j.external.google); if (window.FGDeskUI && ready && !S.cloudUserId) draw(); }).catch(function () {});
+    supabase.functions.invoke('telegram', { body: { action: 'info' } }).then(function (r) { if (r.data && r.data.ok && !window.FGDeskUI) HAS.tg = r.data; }).catch(function () {});
   }
   function boot() {
     draw(); loadHas();

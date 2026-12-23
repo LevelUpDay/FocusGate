@@ -14,15 +14,15 @@ import (
 
 // ---------- Sayt'dan keladigan sozlamalar (fg_config.config) ----------
 type Rule struct {
-	ID      string `json:"id"`
-	App     string `json:"app"`   // "discord.exe" yoki "site:youtube"
-	Label   string `json:"label"` // ko'rinadigan nom
-	Kind    string `json:"kind"`  // daily | always | schedule | session
-	Minutes int    `json:"minutes"`
-	Days    []int  `json:"days"` // 1=Du ... 7=Ya (schedule uchun; bo'sh — har kuni)
-	From    string `json:"from"` // "09:00"
-	To      string `json:"to"`   // "18:00"
-	On      bool   `json:"on"`
+	ID      string         `json:"id"`
+	App     string         `json:"app"`   // "discord.exe" yoki "site:youtube"
+	Label   string         `json:"label"` // ko'rinadigan nom
+	Kind    string         `json:"kind"`  // daily | always | schedule | session
+	Minutes int            `json:"minutes"`
+	Days    []int          `json:"days"` // 1=Du ... 7=Ya (schedule uchun; bo'sh — har kuni)
+	From    string         `json:"from"` // "09:00"
+	To      string         `json:"to"`   // "18:00"
+	On      bool           `json:"on"`
 	PerDay  map[string]int `json:"perDay"` // kunlik limit hafta kuni bo'yicha: "1".."7" → daqiqa (yo'q — Minutes)
 	Devs    []string       `json:"devs"`   // qaysi qurilmalarda (fg_devices.id); bo'sh — hammasida
 	Ranges  []Win          `json:"ranges"` // jadval: qo'shimcha vaqt oraliqlari (09–12 va 14–18)
@@ -107,35 +107,35 @@ type FocusApp struct {
 }
 
 type Config struct {
-	Track      *bool      `json:"track"`
-	Strict     bool       `json:"strict"`
-	Notif      *bool      `json:"notif"`
-	Rules      []Rule     `json:"rules"`
-	FocusApps  []FocusApp `json:"focusApps"`
-	FocusUntil int64      `json:"focusUntil"` // ms
-	PauseUntil int64      `json:"pauseUntil"` // ms
-	Cats       map[string]string `json:"cats"`
-	Modes      []Mode            `json:"modes"`
-	AllowOnly  bool              `json:"allowOnly"`  // fokus paytida faqat AllowApps ishlaydi
-	AllowApps  []FocusApp        `json:"allowApps"`
-	Mindful    []FocusApp        `json:"mindful"`    // ochishdan oldin "rostdan kerakmi?" so'raladi
-	MindfulMin int               `json:"mindfulMin"` // "Ha" desa — necha daqiqa ruxsat (standart 15)
-	MindfulSec int               `json:"mindfulSec"` // savoldan oldin kutish (standart 10 s)
-	WarnAt     []int             `json:"warnAt"`     // qo'shimcha ogohlantirish: limitning 50%, 80% ...
-	StatsResetAt int64           `json:"statsResetAt"` // saytda "statistikani tozalash" bosilgan vaqt (ms)
-	DayStart   int               `json:"dayStart"`   // limitlar shu soatda yangilanadi (0–6; 0 — yarim tunda)
-	Over       []Over            `json:"over"`       // serverdan
-	Keywords   []string          `json:"keywords"`   // sarlavha/manzilda shu so'z bo'lsa — tab yopiladi
-	FocusPlans []Plan            `json:"focusPlans"` // takrorlanadigan fokus
-	Eye        bool              `json:"eye"`        // 20-20-20 eslatmasi
-	Quiet      *Win              `json:"quiet"`      // tungi jim rejim: shu oraliqda bildirishnoma chiqmaydi
-	NotifBlock *bool             `json:"notifBlock"` // bloklanganda xabar (standart — ha)
-	NotifWarn  *bool             `json:"notifWarn"`  // limit ogohlantirishi (standart — ha)
-	Grace      *int              `json:"grace"`      // yopishdan oldin "ishingizni saqlang" muhlati (soniya; standart 30, 0 — darhol)
-	Pomo       *Pomo             `json:"pomo"`       // 🍅 ish/tanaffus navbati
-	CalEvents  []CalEvent        `json:"calEvents"`  // 📅 serverdan: kalendardagi yaqin tadbirlar
-	Cmd        *Cmd              `json:"cmd"`        // saytdan buyruq: update | restart
-	Lang       string            `json:"lang"` // FocusGate'da tanlangan til: uz | en | ru // foydalanuvchi o'zgartirgan kategoriyalar: ilova → kategoriya
+	Track        *bool             `json:"track"`
+	Strict       bool              `json:"strict"`
+	Notif        *bool             `json:"notif"`
+	Rules        []Rule            `json:"rules"`
+	FocusApps    []FocusApp        `json:"focusApps"`
+	FocusUntil   int64             `json:"focusUntil"` // ms
+	PauseUntil   int64             `json:"pauseUntil"` // ms
+	Cats         map[string]string `json:"cats"`
+	Modes        []Mode            `json:"modes"`
+	AllowOnly    bool              `json:"allowOnly"` // fokus paytida faqat AllowApps ishlaydi
+	AllowApps    []FocusApp        `json:"allowApps"`
+	Mindful      []FocusApp        `json:"mindful"`      // ochishdan oldin "rostdan kerakmi?" so'raladi
+	MindfulMin   int               `json:"mindfulMin"`   // "Ha" desa — necha daqiqa ruxsat (standart 15)
+	MindfulSec   int               `json:"mindfulSec"`   // savoldan oldin kutish (standart 10 s)
+	WarnAt       []int             `json:"warnAt"`       // qo'shimcha ogohlantirish: limitning 50%, 80% ...
+	StatsResetAt int64             `json:"statsResetAt"` // saytda "statistikani tozalash" bosilgan vaqt (ms)
+	DayStart     int               `json:"dayStart"`     // limitlar shu soatda yangilanadi (0–6; 0 — yarim tunda)
+	Over         []Over            `json:"over"`         // serverdan
+	Keywords     []string          `json:"keywords"`     // sarlavha/manzilda shu so'z bo'lsa — tab yopiladi
+	FocusPlans   []Plan            `json:"focusPlans"`   // takrorlanadigan fokus
+	Eye          bool              `json:"eye"`          // 20-20-20 eslatmasi
+	Quiet        *Win              `json:"quiet"`        // tungi jim rejim: shu oraliqda bildirishnoma chiqmaydi
+	NotifBlock   *bool             `json:"notifBlock"`   // bloklanganda xabar (standart — ha)
+	NotifWarn    *bool             `json:"notifWarn"`    // limit ogohlantirishi (standart — ha)
+	Grace        *int              `json:"grace"`        // yopishdan oldin "ishingizni saqlang" muhlati (soniya; standart 30, 0 — darhol)
+	Pomo         *Pomo             `json:"pomo"`         // 🍅 ish/tanaffus navbati
+	CalEvents    []CalEvent        `json:"calEvents"`    // 📅 serverdan: kalendardagi yaqin tadbirlar
+	Cmd          *Cmd              `json:"cmd"`          // saytdan buyruq: update | restart
+	Lang         string            `json:"lang"`         // FocusGate'da tanlangan til: uz | en | ru // foydalanuvchi o'zgartirgan kategoriyalar: ilova → kategoriya
 }
 
 func (c *Config) TrackOn() bool { return c.Track == nil || *c.Track }
@@ -156,7 +156,7 @@ type State struct {
 	DeviceName string                          `json:"deviceName"`
 	Usage      map[string]map[string]*AppUsage `json:"usage"` // kun → ilova → hisob
 	Config     Config                          `json:"config"`
-	Warned     map[string]bool                 `json:"warned"` // "kun|qoida" — ogohlantirish yuborilgan
+	Warned     map[string]bool                 `json:"warned"`     // "kun|qoida" — ogohlantirish yuborilgan
 	AppsSentAt int64                           `json:"appsSentAt"` // dasturlar ro'yxati oxirgi marta yuborilgan (unix s)
 	Events     []Event                         `json:"events"`     // serverga hali yuborilmagan hodisalar
 	AppCats    map[string]string               `json:"appCats"`    // skanerda aniqlangan kategoriyalar (o'rnatilgan papka bo'yicha)
@@ -168,7 +168,9 @@ type State struct {
 	mu         sync.Mutex
 }
 
-func NewState() *State { return &State{Usage: map[string]map[string]*AppUsage{}, Warned: map[string]bool{}} }
+func NewState() *State {
+	return &State{Usage: map[string]map[string]*AppUsage{}, Warned: map[string]bool{}}
+}
 
 func DayKey(t time.Time) string { return t.Format("2006-01-02") }
 
@@ -266,9 +268,9 @@ func (s *State) Prune(t time.Time) {
 }
 
 type UsageRow struct {
-	Day     string `json:"day"`
-	App     string `json:"app"`
-	Label   string `json:"label"`
+	Day       string `json:"day"`
+	App       string `json:"app"`
+	Label     string `json:"label"`
 	Seconds   int    `json:"seconds"`
 	Hours     []int  `json:"hours"`
 	Opens     int    `json:"opens"`
@@ -346,24 +348,27 @@ var Browsers = map[string]bool{
 	"opera_gx.exe": true, "vivaldi.exe": true, "browser.exe": true, "arc.exe": true, "yandex.exe": true,
 }
 
-type Site struct{ Key, Label, Match string }
+type Site struct {
+	Key, Label, Match string
+	Other             bool // mashhur ham, qoidada ham yo'q sayt (faqat manzildan aniqlanadi)
+}
 
 // KnownSites — sarlavhada qidiriladigan so'zlar (kichik harf).
 var KnownSites = []Site{
-	{"site:youtube", "YouTube", "youtube"},
-	{"site:instagram", "Instagram", "instagram"},
-	{"site:tiktok", "TikTok", "tiktok"},
-	{"site:facebook", "Facebook", "facebook"},
-	{"site:x", "X (Twitter)", " / x"},
-	{"site:twitter", "Twitter", "twitter"},
-	{"site:reddit", "Reddit", "reddit"},
-	{"site:twitch", "Twitch", "twitch"},
-	{"site:netflix", "Netflix", "netflix"},
-	{"site:vk", "VK", "вконтакте"},
-	{"site:telegram", "Telegram Web", "telegram web"},
-	{"site:discord", "Discord (web)", "discord"},
-	{"site:pinterest", "Pinterest", "pinterest"},
-	{"site:kinopoisk", "Кинопоиск", "кинопоиск"},
+	{Key: "site:youtube", Label: "YouTube", Match: "youtube"},
+	{Key: "site:instagram", Label: "Instagram", Match: "instagram"},
+	{Key: "site:tiktok", Label: "TikTok", Match: "tiktok"},
+	{Key: "site:facebook", Label: "Facebook", Match: "facebook"},
+	{Key: "site:x", Label: "X (Twitter)", Match: " / x"},
+	{Key: "site:twitter", Label: "Twitter", Match: "twitter"},
+	{Key: "site:reddit", Label: "Reddit", Match: "reddit"},
+	{Key: "site:twitch", Label: "Twitch", Match: "twitch"},
+	{Key: "site:netflix", Label: "Netflix", Match: "netflix"},
+	{Key: "site:vk", Label: "VK", Match: "вконтакте"},
+	{Key: "site:telegram", Label: "Telegram Web", Match: "telegram web"},
+	{Key: "site:discord", Label: "Discord (web)", Match: "discord"},
+	{Key: "site:pinterest", Label: "Pinterest", Match: "pinterest"},
+	{Key: "site:kinopoisk", Label: "Кинопоиск", Match: "кинопоиск"},
 }
 
 // SiteOf — brauzer sarlavhasi qaysi saytga tegishli (qo'shimcha: foydalanuvchi qo'shgan "site:..." qoidalari).
@@ -379,7 +384,7 @@ func SiteOf(title string, extra []Rule) (Site, bool) {
 			// Sarlavhada odatda domen emas, sayt nomi bo'ladi ("Kun.uz — …", "… · GitHub") — nom bo'yicha ham qidiriladi
 			name := strings.ToLower(strings.TrimSpace(r.Label))
 			if kw != "" && (strings.Contains(t, kw) || (strings.Contains(kw, ".") && len([]rune(name)) >= 4 && strings.Contains(t, name))) {
-				return Site{r.App, lbl, kw}, true
+				return Site{Key: r.App, Label: lbl, Match: kw}, true
 			}
 		}
 	}
@@ -784,6 +789,11 @@ var videoSites = map[string]bool{
 // ActiveUse — shu soniya hisoblanadimi: odatda 2 daqiqa harakatsizlikdan keyin to'xtaydi; video pleyer va video saytda — 3 soatgacha,
 // o'yinlarda (geympad bilan o'ynalganda klaviatura ishlamaydi) — 30 daqiqagacha.
 func ActiveUse(idle uint32, exe, title string, rules []Rule, cats map[string]string) bool {
+	s, _ := SiteOf(title, rules)
+	return activeUse(idle, exe, s.Key, cats)
+}
+
+func activeUse(idle uint32, exe, site string, cats map[string]string) bool {
 	if idle < 120 {
 		return true
 	}
@@ -791,7 +801,7 @@ func ActiveUse(idle uint32, exe, title string, rules []Rule, cats map[string]str
 		return idle < 3*3600
 	}
 	if Browsers[exe] {
-		if s, ok := SiteOf(title, rules); ok && videoSites[s.Key] {
+		if videoSites[site] {
 			return idle < 3*3600
 		}
 		return false

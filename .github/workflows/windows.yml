@@ -1,0 +1,41 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    paths: ['agent/**', 'desk.js', 'app.js', '.github/workflows/windows.yml']
+  workflow_dispatch:
+concurrency:
+  group: windows
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2022, windows-2025] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: agent/go.mod, cache-dependency-path: agent/go.sum }
+      - run: go test ./...
+        working-directory: agent
+      - name: Oyna, kirish, ulanish
+        run: ./agent/ci-win.ps1
+      - name: Manzil qatorini o'qish (Edge, Chrome, Firefox)
+        if: always()
+        working-directory: agent
+        run: |
+          $bad = 0
+          foreach ($b in 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', 'C:\Program Files\Google\Chrome\Application\chrome.exe', 'C:\Program Files\Mozilla Firefox\firefox.exe') {
+            if (-not (Test-Path $b)) { "yo'q: $b"; continue }
+            $env:FOCUSGATE_BROWSER = $b; $env:FOCUSGATE_FF = if ($b -match 'firefox') { '1' } else { '' }
+            go test -count=1 -v -run TestBrowserURL . ; if ($LASTEXITCODE) { $bad = 1 }
+          }
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        if: always()
+        with: { name: 'ekran-${{ matrix.os }}', path: '*.png' }

@@ -34,17 +34,6 @@ func findBrowser() string {
 
 func openPair(code string) { openURL(PairURL(code)) }
 
-func openApp(hash string) {
-	u := AppURL + "?src=desktop" + hash
-	if b := findBrowser(); b != "" {
-		if cmd := exec.Command(b, "--app="+u); cmd.Start() == nil {
-			go func() { _ = cmd.Wait() }()
-			return
-		}
-	}
-	openURL(u)
-}
-
 func menuFile() string {
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, ".local", "share", "applications", "focusgate.desktop")
@@ -71,6 +60,25 @@ func ensureDesktop() {
 	}
 }
 
+const debPath = "/opt/focusgate/focusgate"
+
+// debGone — .deb orqali o'rnatilganini belgilaydi; paket "Ilovalar" dan o'chirilsa, nusxa ham o'zini tozalaydi.
+func debGone() bool {
+	mark := filepath.Join(installDir(), "from-deb")
+	if _, err := os.Stat(debPath); err == nil {
+		_ = os.WriteFile(mark, nil, 0o644)
+		return false
+	}
+	if _, err := os.Stat(mark); err != nil {
+		return false
+	}
+	_ = SetAutostart(false, "")
+	_ = os.Remove(menuFile())
+	gnomeRemove()
+	_ = os.RemoveAll(installDir())
+	return true
+}
+
 func uninstall() {
 	s := LoadState()
 	SetLang(s.Config.Lang)
@@ -86,6 +94,9 @@ func uninstall() {
 	_ = os.Remove(menuFile())
 	gnomeRemove()
 	_ = os.RemoveAll(filepath.Dir(statePath()))
+	if home, err := os.UserHomeDir(); err == nil {
+		_ = os.RemoveAll(filepath.Join(home, ".local", "share", "focusgate-web"))
+	}
 	_ = os.RemoveAll(installDir()) // Linux'da ishlab turgan faylni ham o'chirish mumkin
 	MessageBox("FocusGate", Tr("uninst_done"), 0x40)
 }

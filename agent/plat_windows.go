@@ -55,3 +55,4 @@ func toast(title, body string) {
 
 // platformNote — ishga tushganda bir marta ko'rsatiladigan ogohlantirish (Windows'da yo'q).
 func platformNote() string { return "" }
+func platformAsk()         {}

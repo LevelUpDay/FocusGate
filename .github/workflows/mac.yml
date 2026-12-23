@@ -2,7 +2,7 @@ name: macOS
 on:
   push:
     branches: [main]
-    paths: ['agent/**', 'downloads/install-mac.sh', '.github/workflows/mac.yml']
+    paths: ['agent/**', 'downloads/install-mac.sh', 'downloads/version.json', '.github/workflows/mac.yml']
   workflow_dispatch:
 concurrency:
   group: mac
@@ -25,7 +25,7 @@ jobs:
       - run: bash agent/build-mac.sh
       - uses: actions/upload-artifact@v4
         continue-on-error: true # faqat ko'rish uchun: GitHub ombori javob bermasa ham chiqarish davom etsin
-        with: { name: 'mac-${{ matrix.os }}', path: downloads/FocusGate-mac.zip*, if-no-files-found: error }
+        with: { name: 'mac-${{ matrix.os }}', path: downloads/FocusGate*mac.zip*, if-no-files-found: error }
       - name: O'rnatish va bloklash (haqiqiy ishga tushirish)
         run: bash agent/ci-mac.sh
       - uses: actions/upload-artifact@v4
@@ -35,7 +35,7 @@ jobs:
       - name: Ekran (kichik nusxasi jurnalda)
         if: always()
         run: |
-          for f in shot1 shot2; do
+          for f in shot1 shot2 shot3; do
             [ -f $f.png ] || continue
             sips -s format jpeg -s formatOptions 45 -Z 900 $f.png --out $f.jpg >/dev/null
             echo "$f $(base64 -i $f.jpg | tr -d '\n')"
@@ -47,7 +47,7 @@ jobs:
           [ -f publish ] || exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add downloads/FocusGate-mac.zip downloads/FocusGate-mac.zip.sha256 downloads/version.json
+          git add downloads/FocusGate-mac.zip downloads/FocusGate-mac.zip.sha256 downloads/FocusGate.dmg downloads/version.json
           git commit -m "Mac dasturi v$(cat publish) (avtomatik yig'ildi va sinaldi)"
           git pull --rebase origin main
           git push origin HEAD:main

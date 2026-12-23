@@ -1,10 +1,10 @@
 //go:build windows || linux || darwin
 
 // FocusGate — kompyuter agenti (Windows va Linux; tizimga xos qismlar plat_*.go va win.go / x11_linux.go da).
-//  • Har soniyada faol oynani o'qiydi va vaqtni hisoblaydi (bo'sh turilganda hisoblanmaydi)
-//  • Har 2 soniyada qoidalarni tekshiradi: limit/jadval/doimiy/fokus — dastur yopiladi, sayt tabi yopiladi
-//  • Har 45 soniyada FocusGate bilan sinxronlanadi (foydalanish → server, sozlamalar ← server)
-//  • Tray menyusi: holat, bugungi vaqt, panelni ochish, avtoishga tushish, pauza, chiqish
+//   - Har soniyada faol oynani o'qiydi va vaqtni hisoblaydi (bo'sh turilganda hisoblanmaydi)
+//   - Har 2 soniyada qoidalarni tekshiradi: limit/jadval/doimiy/fokus — dastur yopiladi, sayt tabi yopiladi
+//   - Har 45 soniyada FocusGate bilan sinxronlanadi (foydalanish → server, sozlamalar ← server)
+//   - Tray menyusi: holat, bugungi vaqt, panelni ochish, avtoishga tushish, pauza, chiqish
 package main
 
 import (
@@ -19,19 +19,21 @@ import (
 )
 
 var (
-	st       *State
-	exePath  string
-	pairCode string
-	pairMu   sync.Mutex
-	status   = ""
-	sessions = map[uint32]time.Time{} // session limiti: PID → birinchi ko'rilgan vaqt
-	lastNote = map[string]time.Time{} // xabarlarni tez-tez chiqarmaslik uchun
-	noteMu   sync.Mutex
+	st          *State
+	exePath     string
+	pairCode    string
+	pairBusy    bool // oynadagi ulash davom etmoqda
+	openAtStart bool
+	pairMu      sync.Mutex
+	status      = ""
+	sessions    = map[uint32]time.Time{} // session limiti: PID → birinchi ko'rilgan vaqt
+	lastNote    = map[string]time.Time{} // xabarlarni tez-tez chiqarmaslik uchun
+	noteMu      sync.Mutex
 )
 
 func main() {
 	exePath, _ = os.Executable()
-	appMode := false // "FocusGate" yorlig'i: ilova oynasini ochadi (agent ishlamayotgan bo'lsa — uni ham ishga tushiradi)
+	appMode := len(os.Args) == 1 // argumentsiz (ikki marta bosilgan) yoki "FocusGate" yorlig'i: ilova oynasini ochadi (agent ishlamayotgan bo'lsa — uni ham ishga tushiradi)
 	for _, a := range os.Args[1:] {
 		switch a {
 		case "--uninstall":
@@ -39,6 +41,14 @@ func main() {
 			return
 		case "--app":
 			appMode = true
+		case "--window": // oyna jarayoni (agent o'zi ishga tushiradi)
+			for _, b := range os.Args[1:] {
+				if strings.HasPrefix(b, "--lang=") {
+					SetLang(strings.TrimPrefix(b, "--lang="))
+				}
+			}
+			runWindow()
+			return
 		}
 	}
 	waitLock := false // yangi o'rnatilgan / yangilangan nusxa: eski jarayon yopilishini kutadi
@@ -57,21 +67,10 @@ func main() {
 		time.Sleep(500 * time.Millisecond)
 		ok = SingleInstance()
 	}
-	if appMode {
-		openApp("")
-		if !ok {
-			return // agent allaqachon ishlayapti
-		}
-	}
 	if !ok {
-		// Ishlab turgan nusxa bor: "Ha" — uni to'xtatib qayta ishga tushirish, "Yo'q" — saytni ochish
-		r := MessageBox("FocusGate v"+Version, Tr("running"), 0x03|0x40)
-		switch r {
-		case 6: // Ha
-			restartFresh()
-		case 7: // Yo'q
-			openApp("#focusgate")
-			time.Sleep(2 * time.Second)
+		// Dastur ishlab turibdi — hech narsa so'ramaymiz, oynasini ko'rsatamiz (Telegram kabi)
+		if !showRunning() {
+			restartFresh() // javob bermadi: eski versiya yoki qotib qolgan
 		}
 		return
 	}
@@ -83,6 +82,7 @@ func main() {
 	if waitLock {
 		st.AppsSentAt = 0 // yangi versiya — ro'yxatni qayta yuboramiz
 	}
+	openAtStart = appMode
 	systray.Run(onReady, func() { _ = st.Save() })
 }
 
@@ -229,8 +229,8 @@ func onReady() {
 	go localServer()
 	go updateLoop()
 	go ensureDesktop()
-	if st.Token == "" {
-		go startPairing()
+	if st.Token != "" {
+		mPair.Hide()
 	}
 	go func() {
 		time.Sleep(8 * time.Second)
@@ -238,14 +238,12 @@ func onReady() {
 			notify("!platform", "FocusGate", n)
 		}
 	}()
+	first := false
 	for _, a := range os.Args[1:] {
-		if a == "--first-run" {
-			if st.Token != "" {
-				openApp("")
-				notify("!hello", Tr("hello_title"), Tr("hello_body"))
-			}
-			// Token yo'q — ulash kodi bilan bildirishnoma startPairing() da chiqadi
-		}
+		first = first || a == "--first-run"
+	}
+	if first || openAtStart { // kompyuter yoqilganda (--background) oyna ochilmaydi va hech narsa so'ralmaydi
+		openApp("")
 	}
 }
 
@@ -253,15 +251,15 @@ func menuLoop() {
 	for {
 		select {
 		case <-mOpen.ClickedCh:
-			openApp("#focusgate")
+			openApp("")
 		case <-mPair.ClickedCh:
 			pairMu.Lock()
 			c := pairCode
 			pairMu.Unlock()
-			if c != "" {
+			if c != "" && !windowOpen() {
 				openPair(c)
 			} else {
-				go startPairing()
+				openApp("")
 			}
 		case <-mAuto.ClickedCh:
 			on := !mAuto.Checked()
@@ -286,11 +284,9 @@ func menuLoop() {
 				go MessageBox("FocusGate", Tr("strict_quit"), 0x30)
 				continue
 			}
-			if MessageBox("FocusGate", Tr("quit_confirm"), 0x04|0x20) == 6 {
-				_ = st.Save()
-				systray.Quit()
-				return
-			}
+			_ = st.Save()
+			systray.Quit()
+			return
 		}
 	}
 }
@@ -302,9 +298,23 @@ func setStatus(s string) {
 	}
 }
 
+// savePaired — olingan token saqlanadi: kompyuter akkauntga ulandi.
+func savePaired(tok, name string) {
+	st.mu.Lock()
+	st.Token = tok
+	st.DeviceID = ""
+	st.DeviceName = name
+	st.ResetSeen = Now().UnixMilli() // yangi ulangan qurilma eski tozalashlarni qo'llamaydi
+	st.mu.Unlock()
+	_ = st.Save()
+	mPair.Hide()
+	setStatus(Tr("paired_st", name))
+}
+
+// startPairing — brauzer orqali ulash (dastur oynasi ochilmaydigan tizimlarda).
 func startPairing() {
 	pairMu.Lock()
-	if pairCode != "" {
+	if pairCode != "" || pairBusy {
 		pairMu.Unlock()
 		return
 	}
@@ -331,18 +341,10 @@ func startPairing() {
 			break
 		}
 		if tok != "" {
-			st.mu.Lock()
-			st.Token = tok
-			st.DeviceID = ""
-			st.DeviceName = name
-			st.ResetSeen = Now().UnixMilli() // yangi ulangan qurilma eski tozalashlarni qo'llamaydi
-			st.mu.Unlock()
-			_ = st.Save()
 			pairMu.Lock()
 			pairCode = ""
 			pairMu.Unlock()
-			mPair.SetTitle(Tr("repair"))
-			setStatus(Tr("paired_st", name))
+			savePaired(tok, name)
 			notify("!paired", Tr("paired_title"), Tr("paired_body"))
 			go doSync()
 			return
@@ -368,11 +370,11 @@ func trackLoop() {
 		st.mu.Unlock()
 		if !cfg.TrackOn() {
 			lastApp = ""
-		} else if fg, ok := GetForeground(); ok && ActiveUse(IdleSeconds(), fg.Exe, fg.Title, cfg.Rules, cats) {
+		} else if fg, ok := GetForeground(); ok && activeNow(fg, cfg.Rules, cats) {
 			if !noTrack[fg.Exe] && !strings.HasPrefix(fg.Exe, "focusgate") {
 				app, label := fg.Exe, FileDescription(fg.Path)
 				if Browsers[fg.Exe] {
-					if s, ok := SiteOf(fg.Title, cfg.Rules); ok {
+					if s, ok := siteNow(fg, cfg.Rules); ok && (!s.Other || !hasRule(&cfg, fg.Exe, cats)) {
 						app, label = s.Key, s.Label
 					}
 				}
@@ -493,7 +495,7 @@ func enforceLoop() {
 		}
 		// 🔤 Taqiqlangan so'z sarlavhada (kalit so'z bloki) — tab yopiladi
 		if fg, ok := GetForeground(); ok && Browsers[fg.Exe] && (cfg.Strict || cfg.PauseUntil <= now.UnixMilli()) {
-			if k := KeywordHit(&cfg, fg.Title); k != "" {
+			if k := KeywordHit(&cfg, fg.Title+" "+browserURL(fg)); k != "" {
 				CloseTab()
 				notify("kw:"+k, Tr("closed", "«"+k+"»"), Tr("r_keyword"))
 				event(now, "site_block", "kw:"+k, k, "keyword")
@@ -502,7 +504,7 @@ func enforceLoop() {
 		}
 		// Saytlar: faol brauzer tabi bloklangan saytda bo'lsa — tab yopiladi
 		if fg, ok := GetForeground(); ok && Browsers[fg.Exe] {
-			if s, ok := SiteOf(fg.Title, cfg.Rules); ok {
+			if s, ok := siteNow(fg, cfg.Rules); ok {
 				if v := Check(&cfg, st, s.Key, now); v.Blocked {
 					CloseTab()
 					notify("site:"+s.Key, Tr("closed", s.Label), reasonText(v))
@@ -595,7 +597,7 @@ func allowEnforce(cfg *Config, fg Foreground, now time.Time) {
 				sitesAllowed = true
 			}
 		}
-		if s, ok := SiteOf(fg.Title, cfg.Rules); ok && !Allowed(cfg, st, s.Key) && (sitesAllowed || !Allowed(cfg, st, fg.Exe)) {
+		if s, ok := siteNow(fg, cfg.Rules); ok && !Allowed(cfg, st, s.Key) && (sitesAllowed || !Allowed(cfg, st, fg.Exe)) {
 			CloseTab()
 			notify("allow:"+s.Key, Tr("closed", s.Label), Tr("r_allow"))
 			event(now, "site_block", s.Key, s.Label, "allow")
@@ -725,6 +727,8 @@ func doSync() bool {
 		_ = st.Save()
 		setStatus(Tr("unpaired"))
 		mPair.SetTitle(Tr("pair"))
+		mPair.Show()
+		deskState()
 		return true
 	}
 	if err != nil {
@@ -808,7 +812,7 @@ func syncLoop() {
 func updateLoop() {
 	time.Sleep(time.Minute)
 	for {
-		if CheckUpdate() {
+		if debGone() || (!windowOpen() && CheckUpdate()) { // oyna ochiq turganda uni yopib yubormaymiz
 			systray.Quit()
 			return
 		}

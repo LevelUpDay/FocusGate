@@ -135,8 +135,8 @@ func TestLnkTarget(t *testing.T) {
 	b[0] = 0x4C
 	b[0x14] = 0x02 // HasLinkInfo
 	li := make([]byte, 0x1C)
-	li[4] = 0x1C // header size
-	li[8] = 0x01 // VolumeIDAndLocalBasePath
+	li[4] = 0x1C    // header size
+	li[8] = 0x01    // VolumeIDAndLocalBasePath
 	li[0x10] = 0x1C // LocalBasePathOffset
 	li = append(li, append([]byte(path), 0)...)
 	li = append(li, 0) // CommonPathSuffix ""
@@ -177,7 +177,13 @@ func TestLnkSquirrel(t *testing.T) {
 
 // IDList + RELATIVE_PATH (LinkInfo yo'q) va EnvironmentVariableDataBlock
 func TestLnkRelativeAndEnv(t *testing.T) {
-	str := func(s string) []byte { b := []byte{byte(len(s)), 0}; for _, c := range s { b = append(b, byte(c), 0) }; return b }
+	str := func(s string) []byte {
+		b := []byte{byte(len(s)), 0}
+		for _, c := range s {
+			b = append(b, byte(c), 0)
+		}
+		return b
+	}
 	b := make([]byte, 0x4C)
 	b[0] = 0x4C
 	b[0x14] = 0x01 | 0x08 | 0x80 // IDList + RelativePath + Unicode
@@ -284,19 +290,6 @@ func TestSiteOfByLabel(t *testing.T) {
 	if s, ok := SiteOf("LevelUpDay/LevelUpDay · GitHub - Google Chrome", rules); !ok || s.Key != "site:github.com" {
 		t.Fatalf("github: %v %v", s, ok)
 	}
-}
-
-func TestChromeAppID(t *testing.T) {
-	id := ChromeAppID(AppURL)
-	if len(id) != 32 {
-		t.Fatal(id)
-	}
-	for _, c := range id {
-		if c < 'a' || c > 'p' {
-			t.Fatal(id)
-		}
-	}
-	t.Log("FocusGate app id:", id)
 }
 
 func TestPerDayModesAllowWarnOpens(t *testing.T) {

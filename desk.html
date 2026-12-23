@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>FocusGate</title>
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#2C1D12;font:18px system-ui,sans-serif;text-align:center}main{padding:24px;max-width:30em}a{color:#85552F;font-weight:700}</style>
+</head>
+<body><main><img src="icons/logo.svg" alt="" width="64" height="64"><p id="m"></p></main>
+<script>
+/* Google'dan qaytish: bir martalik kod shu kompyuterdagi FocusGate dasturiga uzatiladi (agent/local.go) */
+(function () {
+  var q = new URLSearchParams(location.search), p = +q.get('p'), code = q.get('code') || '', m = document.getElementById('m');
+  var l = (navigator.language || '').slice(0, 2), T = function (uz, en, ru) { return l === 'ru' ? ru : l === 'en' ? en : uz; };
+  history.replaceState(null, '', location.pathname);
+  if (p < 47623 || p > 47627 || !/^[\w-]{8,200}$/.test(code)) { m.textContent = T('Kirish tugallanmadi. FocusGate oynasida qaytadan urinib ko\'ring.', 'Sign-in was not completed. Try again in the FocusGate window.', 'Вход не завершён. Попробуйте ещё раз в окне FocusGate.'); return; }
+  var u = 'http://127.0.0.1:' + p + '/focusgate/login?code=' + encodeURIComponent(code), a = document.createElement('a');
+  a.href = u; a.textContent = T('FocusGate oynasiga qaytish', 'Return to the FocusGate window', 'Вернуться в окно FocusGate'); m.appendChild(a);
+  location.replace(u);
+})();
+</script>
+</body>
+</html>

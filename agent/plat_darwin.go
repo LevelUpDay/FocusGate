@@ -4,7 +4,7 @@ package main
 
 /*
 #cgo CFLAGS: -fobjc-arc -mmacosx-version-min=11.0
-#cgo LDFLAGS: -framework Cocoa -framework ApplicationServices -framework UserNotifications -mmacosx-version-min=11.0
+#cgo LDFLAGS: -framework Cocoa -framework ApplicationServices -framework UserNotifications -framework WebKit -mmacosx-version-min=11.0
 #include <stdlib.h>
 #include "mac_darwin.h"
 */
