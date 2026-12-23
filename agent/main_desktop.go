@@ -75,6 +75,7 @@ func main() {
 		}
 		return
 	}
+	lastCrash = watchCrash()
 	st = LoadState()
 	clock.start(time.Now().UnixMilli(), st.LastNow, bootMs())
 	SetLang(st.Config.Lang)
@@ -684,6 +685,8 @@ var syncMu sync.Mutex
 
 // doSync — true: sinxronlash muvaffaqiyatli (yoki hali ulanmagan — qilinadigan ish yo'q).
 // false: tarmoq/server xatosi — syncLoop buni ko'rib, keyingi odatdagi 30s o'rniga tezroq qayta urinadi.
+var lastCrash *Crash // oldingi yiqilish; faqat bir marta yuboriladi
+
 func doSync() bool {
 	syncMu.Lock()
 	defer syncMu.Unlock()
@@ -706,9 +709,11 @@ func doSync() bool {
 	seen := st.ResetSeen
 	st.mu.Unlock()
 	sent := bootMs()
-	res, err := Sync(tok, deviceName(), seen, st.Rows(Now()), apps, events)
+	res, err := Sync(tok, deviceName(), seen, st.Rows(Now()), apps, events, lastCrash)
 	if err != nil {
 		st.ReturnEvents(events)
+	} else {
+		lastCrash = nil
 	}
 	if err == ErrUnauthorized {
 		// Saytda "Uzish" bosildi (yoki qurilma o'chirildi) — eski qoidalar bilan bloklashda davom etmaymiz

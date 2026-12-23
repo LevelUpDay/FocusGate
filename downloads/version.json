@@ -1,18 +1,18 @@
 {
-  "version": "0.9.0",
-  "sha256": "24736e3e5eae630dd3e10b84a2a1d36240e0fd7dd6721e7cb659c6fc186aea85",
+  "version": "0.10.0",
+  "sha256": "40e16a74ba9c58f1c1d39c489f6b6dc7a8df4f032a6ae2bd708f7bb8104afa45",
   "url": "https://levelupday.github.io/FocusGate/downloads/FocusGate.exe",
-  "notes": "Pomodoro, saqlab olishga vaqt, kalendar bo'yicha fokus, Wayland",
-  "ext": "0.9.0",
+  "notes": "Ota-ona nazorati, xato hisoboti",
+  "ext": "0.10.0",
   "linux": {
     "amd64": {
-      "version": "0.9.0",
-      "sha256": "26cd1937e6f102fdf855b52c1b268a7e0684b8e163ed5e44c60c1e37c303ba06",
+      "version": "0.10.0",
+      "sha256": "736406a95cc2c811a0b5288fa50c61aa35163d10263339d286d33d7f2f15b0a6",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-amd64"
     },
     "arm64": {
-      "version": "0.9.0",
-      "sha256": "cd29600439a34e6d5552ac243ee15cdf50fd99900b0ab9d3be0dd004845327ef",
+      "version": "0.10.0",
+      "sha256": "0920c9e93f66d2fbd2bd756e458761be4957fc76c8a8dfe5279ae91639125006",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-arm64"
     }
   },

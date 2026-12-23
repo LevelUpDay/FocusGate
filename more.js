@@ -251,7 +251,7 @@ var FGMore = (function () {
     return { html: h, title: r.t, total: tot, avg: avg, bars: bars, focus: focus, empty: !n, top: top.map(function (x) { return [x[1] || X().labelOf(x[0]), x[2] / 60]; }), more: !d.first || ymd(r.a) > d.first };
   }
   async function report(kind, off) {
-    off = off || 0;
+    off = off || 0; FGPlus.link().catch(function () {});
     var K = [['week', L('Hafta', 'Week', 'Неделя')], ['month', L('Oy', 'Month', 'Месяц')], ['year', L('Yil', 'Year', 'Год')]], pre = document.querySelector('.fg-ov .fgm-rep'), o;
     var head = '<h3>' + E(L('Hisobot', 'Report', 'Отчёт')) + '</h3><div class="fg-seg wide">' + K.map(function (k) { return '<button type="button" class="' + (k[0] === kind ? 'on' : '') + '" data-rk="' + k[0] + '">' + E(k[1]) + '</button>'; }).join('') + '</div>' + (kind === 'week' ? '' : '<div class="fg-day fgm-per"><button type="button" data-ro="-1" aria-label="‹">‹</button><b>' + E(range(kind, off).t) + '</b><button type="button" data-ro="1" aria-label="›"' + (off >= 0 ? ' disabled' : '') + '>›</button></div>');
     var wrap = function (b) { return '<div class="fgm-rep">' + head + b + '<div class="fg-acts"><button type="button" class="fg-btn ghost" data-fg-close>' + E(L('Yopish', 'Close', 'Закрыть')) + '</button><button type="button" class="fg-btn" data-rs disabled>' + E(L('Rasm qilib ulashish', 'Share as image', 'Поделиться картинкой')) + '</button></div></div>'; };
@@ -289,7 +289,7 @@ var FGMore = (function () {
     try { await Promise.all(['800 60px "FG Display"', '500 30px "FG Text"', '700 30px "FG Text"'].map(function (f) { return document.fonts.load(f); })); } catch (e) {}
     drawCard(d).toBlob(function (bl) {
       var f = new File([bl], 'focusgate.png', { type: 'image/png' });
-      if (/Android|iPhone|iPad/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], text: 'FocusGate' }).catch(function () {}); return; }
+      if (/Android|iPhone|iPad/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], text: 'FocusGate ' + FGPlus.linkNow() }).catch(function () {}); return; }
       var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'focusgate-' + d.title.replace(/\s+/g, '-') + '.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
       toast('🖼 ' + L('Rasm yuklandi', 'Image downloaded', 'Картинка скачана'));
     }, 'image/png');
@@ -407,7 +407,8 @@ var FGMore = (function () {
   return {
     oldDev: oldDev, focusTabs: focusTabs, pomoCard: pomoCard, soundHtml: soundHtml, earnHtml: earnHtml, calHtml: calHtml, tipsHtml: tipsHtml, notifRow: notifRow, graceRow: graceRow, report: report, earn: earn, tick: tick, drawCard: drawCard,
     focusStart: function () { var p = sndPref(); if (p.auto && p.k && !AU.src) { sndPlay(p.k); X().rerender(); } },
-    focusEnd: function (s) { if (AU.src) sndStop(); if (s) push('done', L('Fokus yakunlandi', 'Focus complete', 'Фокус завершён'), min(s.min)); },
+    push: function (a, b, c) { if (ntOn()) push(a, b, c); },
+    focusEnd: function (s) { if (!s) FGPlus.roomEnd(); if (AU.src) sndStop(); if (s) push('done', L('Fokus yakunlandi', 'Focus complete', 'Фокус завершён'), min(s.min)); },
     loaded: function () { FGLand.mine(); calLoad(); checkReqs(); setTimeout(onboard, 400); },
     reset: function () { CAL = { at: 0, row: null }; NT = { pomo: null, warned: {}, reqs: null, at: 0 }; TIPC.key = ''; sndStop(); }
   };

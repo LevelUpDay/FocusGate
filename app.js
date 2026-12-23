@@ -82,7 +82,7 @@ var FGApp = (function () {
     f.onsubmit = async function (ev) {
       ev.preventDefault(); er.textContent = '';
       var b = f.querySelector('[type=submit]'), v = {};
-      f.querySelectorAll('input').forEach(function (i) { v[i.name] = i.type === 'password' ? i.value : i.value.trim(); });
+      f.querySelectorAll('input, textarea').forEach(function (i) { v[i.name] = i.type === 'password' ? i.value : i.value.trim(); });
       b.disabled = true;
       try { var m = await fn(v); if (m) er.textContent = m; } catch (e) { er.textContent = errText(e); }
       b.disabled = false;
@@ -190,6 +190,8 @@ var FGApp = (function () {
     var d = dialog((me && me.name) || L('Akkaunt', 'Account', 'Аккаунт'), (me && me.email ? '<p>' + E(me.email) + '</p>' : '') + '<div class="menu">' +
       '<button type="button" data-m="friends"><span>👥</span><span>' + E(L('Do\'stlar', 'Friends', 'Друзья')) + '</span></button>' +
       (HAS.tg ? '<button type="button" data-m="tg"><span>✈️</span><span>Telegram<small data-tg>…</small></span></button>' : '') +
+      '<button type="button" data-m="family"><span>👪</span><span>' + E(L('Ota-ona nazorati', 'Parental control', 'Родительский контроль')) + '</span></button>' +
+      '<button type="button" data-m="feedback"><span>💬</span><span>' + E(L('Fikr yuborish', 'Send feedback', 'Отправить отзыв')) + '</span></button>' +
       '<button type="button" data-m="csv"><span>📄</span><span>' + E(L('Statistikani yuklab olish (CSV)', 'Download statistics (CSV)', 'Скачать статистику (CSV)')) + '</span></button>' +
       '<button type="button" data-m="reset"><span>🧹</span><span>' + E(L('Statistikani tozalash', 'Clear statistics', 'Очистить статистику')) + '</span></button>' +
       '<a href="admin.html" data-adm hidden><span>📊</span><span>' + E(L('Admin panel', 'Admin panel', 'Панель администратора')) + '</span></a>' +
@@ -204,6 +206,8 @@ var FGApp = (function () {
     d.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () {
       var m = b.dataset.m;
       if (m === 'friends') openFriends();
+      else if (m === 'family') { d.close(); FGPlus.family(); }
+      else if (m === 'feedback') FGPlus.feedback();
       else if (m === 'tg') tgLink(d, tgs);
       else if (m === 'csv') { d.close(); window.LUFocusgate.exportCsv(); }
       else if (m === 'reset') askReset();
@@ -211,13 +215,16 @@ var FGApp = (function () {
       else if (m === 'out') { d.close(); supabase.auth.signOut({ scope: 'local' }); }
     }; });
   }
+  function famNo() { if (!FGPlus.parented()) return false; toast(L('Ota-ona nazorati yoqilgan paytda mumkin emas', 'Not available under parental control', 'Недоступно при родительском контроле')); return true; }
   function askReset() {
+    if (famNo()) return;
     var d = dialog(L('Statistika tozalansinmi?', 'Clear statistics?', 'Очистить статистику?'), '<p>' + E(L('Ekran vaqti, bloklash tarixi va fokus sessiyalari o\'chadi. Limitlar va qurilmalar qoladi. Buni qaytarib bo\'lmaydi.', 'Screen time, block history and focus sessions will be deleted. Limits and devices stay. This can\'t be undone.', 'Экранное время, история блокировок и сессии фокуса удалятся. Лимиты и устройства останутся. Отменить нельзя.')) + '</p><form>' +
       '<div class="dlg-err" role="alert"></div><button class="btn danger" type="submit">' + E(L('Tozalash', 'Clear statistics', 'Очистить')) + '</button></form>');
     onSubmit(d, async function () { await window.LUFocusgate.resetStats(); d.close(); toast(L('Statistika tozalandi', 'Statistics cleared', 'Статистика очищена')); });
   }
   // Akkauntni o'chirish: so'z yozib tasdiqlanadi; server barcha ma'lumotni o'chiradi (delete_account)
   function askDelete() {
+    if (famNo()) return;
     var word = L('ochirish', 'delete', 'удалить'), uid = S.cloudUserId;
     var d = dialog(L('Akkaunt o\'chirilsinmi?', 'Delete your account?', 'Удалить аккаунт?'), '<p>' + E(L('Limitlar, statistika, qurilmalar, do\'stlar va kalendar butunlay o\'chadi. Qurilmalardagi FocusGate bloklashni to\'xtatadi. Buni qaytarib bo\'lmaydi.', 'Your limits, statistics, devices, friends and calendar are deleted for good. FocusGate on your devices stops blocking. This can\'t be undone.', 'Лимиты, статистика, устройства, друзья и календарь удалятся навсегда. FocusGate на устройствах перестанет блокировать. Это нельзя отменить.')) + '</p><form novalidate>' +
       field(L('Tasdiqlash uchun «' + word + '» deb yozing', 'Type “' + word + '” to confirm', 'Для подтверждения введите «' + word + '»'), 'name="w" autocomplete="off" autocapitalize="off"') + '<div class="dlg-err" role="alert"></div><button class="btn danger" type="submit">' + E(L('Butunlay o\'chirish', 'Delete for good', 'Удалить навсегда')) + '</button></form>');
@@ -265,7 +272,7 @@ var FGApp = (function () {
       list.innerHTML = (F.incoming.length ? '<div class="ppl-t">' + E(L('Kelgan so\'rovlar', 'Requests', 'Заявки')) + '</div><div class="ppl">' + F.incoming.map(function (p) { return person(p, btn('no', p.request_id, L('Rad etish', 'Decline', 'Отклонить')) + btn('yes', p.request_id, L('Qabul', 'Accept', 'Принять'), 1)); }).join('') + '</div>' : '') +
         '<div class="ppl-t">' + E(L('Do\'stlarim', 'My friends', 'Мои друзья')) + ' · ' + F.list.length + '</div>' +
         (F.list.length ? '<div class="ppl">' + F.list.map(function (p) { return person(p); }).join('') + '</div>' : '<p>' + E(L('Hali do\'st yo\'q. Yuqorida qidirib, so\'rov yuboring.', 'No friends yet. Search above and send a request.', 'Друзей пока нет. Найдите их выше и отправьте заявку.')) + '</p>') +
-        (F.code ? '<p style="margin:10px 0 0">' + E(L('Sizning kodingiz: ', 'Your code: ', 'Ваш код: ')) + '<b style="user-select:all;color:var(--text)">' + E(F.code) + '</b></p>' : '');
+        (F.code ? '<p style="margin:10px 0 0">' + E(L('Sizning kodingiz: ', 'Your code: ', 'Ваш код: ')) + '<b style="user-select:all;color:var(--text)">' + E(F.code) + '</b></p>' : '') + '<button type="button" class="btn" data-inv style="margin-top:12px">' + E(L('Taklif havolasini yuborish', 'Send an invite link', 'Отправить ссылку-приглашение')) + '</button>';
     }
     onSubmit(d, async function (v) {
       if (v.q.length < 2) return L('Kamida 2 belgi yozing', 'Type at least 2 characters', 'Введите минимум 2 символа');
@@ -277,6 +284,7 @@ var FGApp = (function () {
       found.innerHTML = '<div class="ppl" style="margin-top:10px">' + rows.map(function (p) { return person(p, known[p.id] === 1 ? '✓' : known[p.id] === 2 ? '⏳' : btn('add', p.id, L('Qo\'shish', 'Add', 'Добавить'), 1)); }).join('') + '</div>';
     });
     d.addEventListener('click', async function (e) {
+      if (e.target.closest('[data-inv]')) { FGPlus.invite(); return; }
       var b = e.target.closest('[data-add],[data-yes],[data-no]'); if (!b) return;
       b.disabled = true;
       var r = b.dataset.add ? await supabase.rpc('send_friend_request', { target_id: b.dataset.add })
@@ -309,6 +317,7 @@ var FGApp = (function () {
     var land = !on || home();
     $('landing').hidden = !land; document.body.classList.toggle('guest', land); $('view-blocker').hidden = land;
     if (land) FGLand.draw(on ? { name: (me && me.name) || '' } : null); else FGLand.stop();
+    FGPlus.drawNews();
   }
 
   // ---------- Sessiya ----------
@@ -319,7 +328,7 @@ var FGApp = (function () {
     S.cloudUserId = uid; S.cloudLinked = !!uid; S.friends = null;
     me = u ? { name: (u.user_metadata && (u.user_metadata.name || u.user_metadata.full_name)) || (u.email || '').split('@')[0], photo: '', email: u.email || '' } : null;
     loadState(); draw();
-    window.LUFocusgate.session();
+    window.LUFocusgate.session(); FGPlus.session();
     if (!uid) return;
     syncFriends().catch(function () {});
     var p = await supabase.from('profiles').select('name,photo').eq('id', uid).maybeSingle();
@@ -349,5 +358,5 @@ var FGApp = (function () {
     });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
-  return { boot: boot, openAuth: openAuth, openFriends: openFriends, syncFriends: syncFriends, goApp: goApp };
+  return { boot: boot, openAuth: openAuth, openFriends: openFriends, syncFriends: syncFriends, goApp: goApp, dialog: dialog, onSubmit: onSubmit, submit: submit };
 })();

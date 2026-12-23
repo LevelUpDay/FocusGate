@@ -16,7 +16,7 @@ import (
 const (
 	FunctionURL = "https://fhfffabubxoqfwerawom.supabase.co/functions/v1/focusgate"
 	AppURL      = "https://levelupday.github.io/FocusGate/"
-	Version     = "0.9.0"
+	Version     = "0.10.0"
 )
 
 var ErrUnauthorized = errors.New("unauthorized")
@@ -88,7 +88,7 @@ type SyncResult struct {
 }
 
 // Sync — apps nil bo'lmasa, o'rnatilgan dasturlar ro'yxati ham yuboriladi.
-func Sync(token, name string, resetSeen int64, rows []UsageRow, apps []InstalledApp, events []Event) (*SyncResult, error) {
+func Sync(token, name string, resetSeen int64, rows []UsageRow, apps []InstalledApp, events []Event, crash *Crash) (*SyncResult, error) {
 	if rows == nil {
 		rows = []UsageRow{}
 	}
@@ -99,6 +99,9 @@ func Sync(token, name string, resetSeen int64, rows []UsageRow, apps []Installed
 	}
 	if len(events) > 0 {
 		body["events"] = events
+	}
+	if crash != nil {
+		body["crash"] = crash
 	}
 	var r SyncResult
 	if err := call(body, &r); err != nil {

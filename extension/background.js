@@ -15,6 +15,10 @@ const S = {
   async get(k) { const o = await chrome.storage.local.get(k); return o[k]; },
   async set(o) { await chrome.storage.local.set(o); },
 };
+// 🐞 Kengaytmaning o'z xatosi: keyingi sinxronlashda serverga boradi (sahifa manzili yoki matni emas, faqat xato nomi va kod qatori)
+function crash(m, st) { m = String(m || ''); if (!m || /unauthorized|expired|^http \d|fetch|network|No tab|No window|Extension context|cannot be (scripted|edited)|user gesture|Tabs cannot/i.test(m)) return; S.set({ crash: { msg: m.slice(0, 300), stack: String(st || '').slice(0, 2000) } }).catch(() => {}); }
+self.addEventListener('error', (e) => crash(e.message, e.error && e.error.stack));
+self.addEventListener('unhandledrejection', (e) => crash((e.reason && e.reason.message) || e.reason, e.reason && e.reason.stack));
 async function cfgOf() { const c = (await S.get('cfg')) || {}; clock.off = +c._off || 0; return c; }
 
 async function api(body) {
@@ -299,14 +303,15 @@ async function sync() {
     const resetSeen = (await S.get('resetSeen')) || 0;
     const pcId = await findAgent().catch(() => null);
     let incog = null; try { incog = await chrome.extension.isAllowedIncognitoAccess(); } catch (e) {}
-    const t0 = Date.now();
-    try { r = await api({ action: 'sync', token, version: VERSION, usage: rows, events, today: dayKey(), reset_seen: resetSeen, pc_id: pcId, incognito: incog }); }
+    const t0 = Date.now(), cr = await S.get('crash');
+    try { r = await api({ crash: cr || undefined, action: 'sync', token, version: VERSION, usage: rows, events, today: dayKey(), reset_seen: resetSeen, pc_id: pcId, incognito: incog }); }
     catch (e) {
       const back = (await S.get('events')) || []; await S.set({ events: events.concat(back).slice(-200) });
       // Saytda uzildi — eski qoidalar bilan bloklashda davom etmaymiz
       if (e.code === 401) { await S.set({ token: null, cfg: {}, device: null }); await enforceAll().catch(() => {}); notifyPopup(); }
       throw e;
     }
+    if (cr) await S.set({ crash: null });
     // Saytda statistika tozalangan — bu brauzerdagi hisob ham noldan
     const ra = Number((r.config || {}).statsResetAt) || 0;
     if (ra > resetSeen) { usageQ = usageQ.then(() => S.set({ usage: {}, warned: {}, events: [], resetSeen: ra })); await usageQ; }
