@@ -33,8 +33,8 @@ Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool 
 $h = [W.U]::FindWindow('FocusGateWindow', [NullString]::Value); $r = New-Object int[] 4; [void][W.U]::GetWindowRect($h, $r); "oyna: $r"
 Check ($h -ne [IntPtr]::Zero) 'oyna bor'
 $env:PY = '1'
-# Google tugmasi oynaning o'rtasidan ~55 px pastda
-$x = [int](($r[0] + $r[2]) / 2); $y = [int](($r[1] + $r[3]) / 2 + 85)
+# Google tugmasi oynaning o'rtasidan ~65 px pastda
+$x = [int](($r[0] + $r[2]) / 2); $y = [int](($r[1] + $r[3]) / 2 + 65)
 [void][W.U]::SetCursorPos($x, $y); Start-Sleep 1; [W.U]::mouse_event(2, 0, 0, 0, 0); [W.U]::mouse_event(4, 0, 0, 0, 0)
 Start-Sleep 4
 Shot 'win2'

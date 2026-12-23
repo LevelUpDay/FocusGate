@@ -35,6 +35,7 @@ const (
 	uiaControlType = 30003
 	uiaHasFocus    = 30008
 	uiaValue       = 30045
+	ctCombo        = 50003
 	ctEdit         = 50004
 	ctDocument     = 50030
 )
@@ -160,6 +161,14 @@ func findBar(w, el *comObj, depth int, n *int) *comObj {
 		switch t & 0xffffffff {
 		case ctEdit:
 			return c
+		case ctCombo: // Firefox: manzil qatori — ComboBox
+			if _, _, v := c.prop(uiaValue); urlHost(v) != "" {
+				return c
+			}
+			if r := findBar(w, c, depth+1, n); r != nil {
+				c.release()
+				return r
+			}
 		case ctDocument:
 		default:
 			if r := findBar(w, c, depth+1, n); r != nil {
