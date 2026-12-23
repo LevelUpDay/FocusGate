@@ -546,8 +546,16 @@ revoke all on public.fg_admins from anon, authenticated;
 create function public._fg_admin() returns boolean language sql stable security definer set search_path = 'public' as $$
   select exists (select 1 from fg_admins a join auth.users u on u.id = a.user_id where a.user_id = auth.uid() and lower(u.email) = a.email) $$;
 
-create function public.fg_admin_me() returns text language sql stable security definer set search_path = 'public' as $$
-  select case when _fg_admin() then 'ok' when exists (select 1 from fg_admins a join auth.users u on lower(u.email) = a.email where u.id = auth.uid()) then 'pending' else 'none' end $$;
+-- Google bilan kirilgan bo'lsa, email egasi tasdiqlangan: bo'sh o'rin o'zi bog'lanadi (parolli akkaunt uchun mavjud admin tasdiqlaydi).
+create function public.fg_admin_me() returns text language plpgsql volatile security definer set search_path = 'public' as $$
+begin
+  if auth.uid() is null then return 'none'; end if;
+  update fg_admins a set user_id = u.id, approved_at = now() from auth.users u
+    where u.id = auth.uid() and a.user_id is null and lower(u.email) = a.email and coalesce(u.encrypted_password, '') = ''
+      and exists (select 1 from auth.identities i where i.user_id = u.id and i.provider = 'google' and lower(i.identity_data->>'email') = a.email and i.identity_data->>'email_verified' = 'true')
+      and not exists (select 1 from auth.identities i where i.user_id = u.id and i.provider <> 'google');
+  return case when _fg_admin() then 'ok' when exists (select 1 from fg_admins a join auth.users u on lower(u.email) = a.email where u.id = auth.uid()) then 'pending' else 'none' end;
+end $$;
 
 create function public.fg_admin_stats(p_days int default 30) returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
 declare n int := greatest(7, least(coalesce(p_days, 30), 90)); t date := (now() at time zone 'Asia/Tashkent')::date; r jsonb;
