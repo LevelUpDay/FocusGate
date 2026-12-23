@@ -24,7 +24,7 @@ android {
                 minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') // chiqadigan ilova ham shunday siqiladi: birga sinaladi
             }
         }
-        // Imzo shu yerda emas: kalit omborda turmaydi, tayyor fayl alohida imzolanadi (README)
+        // Imzo shu yerda emas: kalit omborda turmaydi, tayyor fayl alohida imzolanadi (store/PLAY.md)
         release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') }
     }
     lint { abortOnError true; disable 'OldTargetApi', 'GradleDependency', 'DataExtractionRules', 'UnusedAttribute', 'StaticFieldLeak', 'SetTextI18n' }

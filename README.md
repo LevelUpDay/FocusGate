@@ -4,7 +4,7 @@ Chalg'ituvchi ilova va saytlarni bloklaydi, kunlik limit qo'yadi va ekran vaqtin
 
 **Sayt:** https://levelupday.github.io/FocusGate/
 
-Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Mac/Linux dasturi va brauzer kengaytmasi bor. LevelUpDay bilan akkaunt ham, ma'lumot ham umumiy emas.
+Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Mac/Linux dasturi, Android ilovasi va brauzer kengaytmasi bor. LevelUpDay bilan akkaunt ham, ma'lumot ham umumiy emas.
 
 ## Tuzilishi
 
@@ -17,10 +17,12 @@ Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Mac/Linux dasturi va brau
 | `desk.js`, `desk.html` | Kompyuter dasturi oynasi ichida: kirish, o'zi ulanish, fayl saqlash, Google'dan qaytish |
 | `more.js` | Pomodoro, fokus ovozi, vaqt ishlab olish, kalendar, maslahatlar, hisobotlar, bildirishnoma, tanishuv |
 | `privacy.html` | Maxfiylik siyosati (uz/en/ru) |
-| `store/` | Chrome Web Store va Firefox uchun matn va rasmlar |
+| `store/` | Chrome Web Store, Firefox va Play Market (`PLAY.md`) uchun matn va rasmlar |
+| `stop.html` | Telefonda bloklangan sayt o'rnida ochiladigan sahifa |
 | `fg-icons.js`, `vendor/` | Ilova ikonkalari, Supabase va Sortable kutubxonalari |
 | `sw.js`, `manifest.json` | Ilova sifatida o'rnatish va oflayn ochilish |
 | `agent/` | Windows, macOS va Linux dasturi (Go) |
+| `android/` | Android ilovasi (Java, kutubxonasiz): vaqt hisobi, ilova va sayt bloki, vidjet. Oynasida sayt ochiladi. Sinov: `tests/android_e2e.mjs` |
 | `extension/` | Brauzer kengaytmasi (Chrome, Edge, Brave, Opera, Yandex, Firefox) |
 | `supabase/` | Baza sxemasi va server funksiyalari |
 | `downloads/` | Tayyor fayllar va `version.json` (avtoyangilanish) |
@@ -52,4 +54,5 @@ Supabase boshqaruv panelida sozlanadi:
 
 - **Sayt:** `main` ga push qilish yetarli. Fayl ro'yxati o'zgarsa, `sw.js` dagi `SHELL` va `CACHE` ni yangilang.
 - **Dastur:** [`agent/README.md`](agent/README.md)
+- **Android:** [`store/PLAY.md`](store/PLAY.md). Imzo kaliti repoda emas.
 - **Kengaytma:** [`extension/README.md`](extension/README.md)

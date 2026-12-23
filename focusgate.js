@@ -19,7 +19,7 @@
   var LINUX_URL = 'downloads/FocusGate-linux.deb?v=' + AGENT_VERSION, MAC_URL = 'downloads/FocusGate.dmg?v=' + AGENT_VERSION;
   // 🍎 macOS: faqat terminal orqali — brauzerdan yuklangan imzosiz ilovani macOS ochmaydi
   var MAC_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-mac.sh | sh';
-  var APK_READY = false, APK_URL = 'downloads/Timelatch.apk?v=1.0.0', IS_ANDROID = /Android/.test(navigator.userAgent || ''); // APK_READY — imzolangan fayl downloads/ ga qo'yilganda true
+  var APK_READY = true, APK_URL = 'downloads/Timelatch.apk?v=1.0.0', IS_ANDROID = /Android/.test(navigator.userAgent || ''); // APK_READY — imzolangan fayl downloads/ ga qo'yilganda true
   var MAC_READY = true; // downloads/FocusGate-mac.zip (CI chiqaradi: .github/workflows/mac.yml)
   var IS_MAC = MAC_READY && /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouchPoints > 1); // iPad ham o'zini Mac deydi
   var IS_LINUX = /Linux/.test(navigator.userAgent || '') && !/Android|CrOS/.test(navigator.userAgent || '');
@@ -524,7 +524,7 @@
   function connectCard() {
     if (real()) return '';
     if (window.FGDeskUI) return FGDeskUI.card(FG.devices);
-    var os = UI.os || (IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win'), i = { android: ['📱', 'Android 9+', androidSteps], mac: ['🍎', 'macOS 11+', macSteps], linux: ['🐧', 'Linux', linuxSteps], win: ['💻', 'Windows 10/11', winSteps] }[os];
+    var os = UI.os || (IS_ANDROID && APK_READY ? 'android' : IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win'), i = { android: ['📱', 'Android 9+', androidSteps], mac: ['🍎', 'macOS 11+', macSteps], linux: ['🐧', 'Linux', linuxSteps], win: ['💻', 'Windows 10/11', winSteps] }[os];
     return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>' + i[0] + '</span><div><b>' + E(os === 'android' ? L('Timelatch\'ni telefonga o\'rnating', 'Install Timelatch on your phone', 'Установите Timelatch на телефон') : L('Timelatch\'ni kompyuterga o\'rnating', 'Install Timelatch on your computer', 'Установите Timelatch на компьютер')) + '</b><small>' + E(i[1] + ' · ' + L('bepul', 'free', 'бесплатно') + (os === 'android' ? '' : ' · v' + AGENT_VERSION)) + '</small></div></div>' +
       osTabs() + i[2]() + (sbOk() ? codeFormHtml() : '') + '</div>';
   }
@@ -1370,6 +1370,7 @@
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🪟</span><b>' + E(L('Windows uchun Timelatch', 'Timelatch for Windows', 'Timelatch для Windows')) + '</b><span>' + E(L('Dasturlarni kuzatadi va bloklaydi. Soat yonida (tray) ishlaydi.', 'Tracks and blocks programs. Lives in the system tray.', 'Отслеживает и блокирует программы. Работает в трее.')) + '</span><a class="fg-btn" href="' + DOWNLOAD_URL + '" download="Timelatch-Setup.exe" rel="noopener">⬇ ' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
       (!MAC_READY ? '' : '<div class="fg-card fg-get-c"><span class="fg-get-ic">🍎</span><b>' + E(L('Mac uchun Timelatch', 'Timelatch for Mac', 'Timelatch для Mac')) + '</b><span>' + E(L('MacBook, iMac, Mac mini. macOS 11 va yangiroq.', 'MacBook, iMac, Mac mini. macOS 11 or newer.', 'MacBook, iMac, Mac mini. macOS 11 и новее.')) + '</span><button type="button" class="fg-btn" data-fg-macsheet>🍎 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>') +
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🐧</span><b>' + E(L('Linux uchun Timelatch', 'Timelatch for Linux', 'Timelatch для Linux')) + '</b><span>' + E(L('Ubuntu, Debian, Mint, Fedora, Arch va boshqalar.', 'Ubuntu, Debian, Mint, Fedora, Arch and more.', 'Ubuntu, Debian, Mint, Fedora, Arch и др.')) + '</span><button type="button" class="fg-btn" data-fg-linuxsheet>🐧 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>' +
+      (!APK_READY ? '' : '<div class="fg-card fg-get-c"><span class="fg-get-ic">📱</span><b>' + E(L('Android uchun Timelatch', 'Timelatch for Android', 'Timelatch для Android')) + '</b><span>' + E(L('Telefondagi vaqt va limitlar shu akkauntga qo\'shiladi.', 'Phone time and limits join this account.', 'Время и лимиты телефона добавятся в этот аккаунт.')) + '</span><a class="fg-btn" href="' + APK_URL + '" download="Timelatch.apk">⬇ ' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>') +
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🧩</span><b>' + E(L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера')) + '</b><span>' + E(L('Shorts, Reels va sayt ichidagi bo\'limlarni bloklash.', 'Blocks Shorts, Reels and in-site sections.', 'Блокирует Shorts, Reels и разделы сайтов.')) + '</span><button type="button" class="fg-btn" data-fg-extinstall>⬇ ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div></div>';
   }
   // ⏳ Qo'shimcha ogohlantirishlar va 🔑 PIN-kod
