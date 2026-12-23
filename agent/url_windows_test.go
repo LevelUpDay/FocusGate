@@ -20,7 +20,8 @@ func TestBrowserURL(t *testing.T) {
 	}
 	cmd := exec.Command(b, "--no-first-run", "--no-default-browser-check", "--user-data-dir="+t.TempDir(), "https://example.com/")
 	if os.Getenv("FOCUSGATE_FF") != "" {
-		d := t.TempDir() // birinchi ochilishdagi tanishuv oynasi butun asboblar panelini to'sib qo'yadi
+		d, _ := os.MkdirTemp("", "ff") // brauzer yopilayotganda fayllari band bo'ladi: t.TempDir bunga chidamaydi
+		// birinchi ochilishdagi tanishuv oynasi butun asboblar panelini to'sib qo'yadi
 		_ = os.WriteFile(filepath.Join(d, "user.js"), []byte(`user_pref("browser.preonboarding.enabled", false);
 user_pref("browser.aboutwelcome.enabled", false);
 user_pref("termsofuse.bypassNotification", true);
