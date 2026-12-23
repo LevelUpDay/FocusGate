@@ -24,10 +24,12 @@ jobs:
       - run: cd agent && go vet . && go test -v ./...
       - run: bash agent/build-mac.sh
       - uses: actions/upload-artifact@v4
+        continue-on-error: true # faqat ko'rish uchun: GitHub ombori javob bermasa ham chiqarish davom etsin
         with: { name: 'mac-${{ matrix.os }}', path: downloads/FocusGate-mac.zip*, if-no-files-found: error }
       - name: O'rnatish va bloklash (haqiqiy ishga tushirish)
         run: bash agent/ci-mac.sh
       - uses: actions/upload-artifact@v4
+        continue-on-error: true # faqat ko'rish uchun: GitHub ombori javob bermasa ham chiqarish davom etsin
         if: always()
         with: { name: 'ekran-${{ matrix.os }}', path: shot*.png }
       - name: Ekran (kichik nusxasi jurnalda)
