@@ -11,12 +11,12 @@
   function L(uz, en, ru) { try { if (typeof _cl === 'function') return _cl(uz, en, ru); } catch (e) {} return uz; }
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function T(a) { return L(a[0], a[1], a[2]); }
-  var AGENT_VERSION = '0.10.0'; // downloads/version.json bilan bir xil bo'lsin
+  var AGENT_VERSION = '0.11.0'; // downloads/version.json bilan bir xil bo'lsin
   var AGENT_MIN = '0.8.0', EXT_MIN = '0.10.1'; // shundan eskisi "eskirgan" deb ko'rsatiladi
   var DOWNLOAD_URL = 'downloads/FocusGate.exe?v=' + AGENT_VERSION;
   // 🐧 Linux: bir qatorli o'rnatish (arxitekturani o'zi tanlaydi, sha256 ni tekshiradi) yoki to'g'ridan-to'g'ri fayl
   var LINUX_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-linux.sh | sh';
-  var LINUX_URL = 'downloads/focusgate-linux-amd64?v=' + AGENT_VERSION;
+  var LINUX_URL = 'downloads/FocusGate-linux.deb?v=' + AGENT_VERSION, MAC_URL = 'downloads/FocusGate.dmg?v=' + AGENT_VERSION;
   // 🍎 macOS: faqat terminal orqali — brauzerdan yuklangan imzosiz ilovani macOS ochmaydi
   var MAC_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-mac.sh | sh';
   var MAC_READY = true; // downloads/FocusGate-mac.zip (CI chiqaradi: .github/workflows/mac.yml)
@@ -429,7 +429,8 @@
     return '';
   }
   function demoNote() {
-    return '<div class="fg-demo fg-nodev">💻 ' + E(L('Hali hech qanday qurilma ulanmagan — shuning uchun statistika bo\'sh. Kompyuterga FocusGate.exe ni yoki brauzerga kengaytmani o\'rnating: haqiqiy vaqtlaringiz shu yerda paydo bo\'ladi.', 'No device is connected yet, so there are no stats. Install FocusGate.exe on your computer or the browser extension — your real time will show up here.', 'Ни одно устройство не подключено, поэтому статистики нет. Установите FocusGate.exe на компьютер или расширение в браузер — здесь появится ваше реальное время.')) + '</div>';
+    if (window.FGDeskUI) return '';
+    return '<div class="fg-demo fg-nodev">💻 ' + E(L('Hali hech qanday qurilma ulanmagan — shuning uchun statistika bo\'sh. Kompyuterga FocusGate dasturini yoki brauzerga kengaytmani o\'rnating: haqiqiy vaqtlaringiz shu yerda paydo bo\'ladi.', 'No device is connected yet, so there are no stats. Install the FocusGate app on your computer or the browser extension — your real time will show up here.', 'Ни одно устройство не подключено, поэтому статистики нет. Установите программу FocusGate на компьютер или расширение в браузер — здесь появится ваше реальное время.')) + '</div>';
   }
 
   // ---------- Shapka ----------
@@ -458,7 +459,7 @@
   function cols(main, side) { return '<div class="fg-grid"><div class="fg-main">' + main + '</div><aside class="fg-side">' + side + '</aside></div>'; }
   // 🔢 Kod bilan ulash — brauzer o'zi ochilmasa (FocusGate bildirishnomasidagi / tray menyusidagi kod)
   function codeFormHtml() {
-    return '<div class="fg-codeform"><span>🔢 ' + E(L('Brauzer ochilmadimi? FocusGate ko\'rsatgan kodni yozing:', 'Browser didn\'t open? Type the code FocusGate shows:', 'Браузер не открылся? Введите код из FocusGate:')) + '</span>' +
+    return '<div class="fg-codeform"><span>🔢 ' + E(L('FocusGate kod ko\'rsatsa, shu yerga yozing:', 'If FocusGate shows a code, type it here:', 'Если FocusGate показывает код, введите его здесь:')) + '</span>' +
       '<div class="fg-codeform-r"><input class="fg-in" data-fg-codein maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EF23">' +
       '<button type="button" class="fg-btn" data-fg-codego>' + E(L('Ulash', 'Connect', 'Подключить')) + '</button></div></div>';
   }
@@ -473,36 +474,35 @@
     var os = UI.os || (IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win');
     return '<div class="fg-ostabs">' + [['win', '🪟 Windows'], ['mac', '🍎 Mac'], ['linux', '🐧 Linux']].filter(function (o) { return o[0] !== 'mac' || MAC_READY; }).map(function (o) { return '<button type="button" class="' + (os === o[0] ? 'on' : '') + '" data-fg-os="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
   }
-  function linuxSteps(signed) {
+  function dlBtn(url, name, label) { return '<a class="fg-btn big fg-dl" href="' + url + '" download="' + name + '" rel="noopener">⬇ ' + E(label) + '</a>'; }
+  function signStep() { return '<li><b>' + E(L('Ochilgan oynada akkauntga kiring. Kompyuter o\'zi ulanadi', 'Sign in in the window that opens. The computer connects by itself', 'Войдите в открывшемся окне. Компьютер подключится сам')) + '</b></li>'; }
+  function cmdBox(cmd, attr) { return '<span class="fg-cmd"><code>' + E(cmd) + '</code><button type="button" class="fg-btn sm" data-fg-copycmd' + attr + '>📋 ' + E(L('Nusxa', 'Copy', 'Копировать')) + '</button></span>'; }
+  function linuxSteps() {
     return '<ol class="fg-steps">' +
-      '<li><b>' + E(L('Terminalni oching (Ctrl+Alt+T) va shu buyruqni qo\'ying', 'Open a terminal (Ctrl+Alt+T) and paste this command', 'Откройте терминал (Ctrl+Alt+T) и вставьте команду')) + '</b>' +
-      '<span class="fg-cmd"><code>' + E(LINUX_CMD) + '</code><button type="button" class="fg-btn sm" data-fg-copycmd>📋 ' + E(L('Nusxa', 'Copy', 'Копировать')) + '</button></span>' +
-      '<small>' + E(L('Yoki faylni yuklab oling, so\'ng: chmod +x focusgate-linux-amd64 && ./focusgate-linux-amd64', 'Or download the file, then: chmod +x focusgate-linux-amd64 && ./focusgate-linux-amd64', 'Или скачайте файл и выполните: chmod +x focusgate-linux-amd64 && ./focusgate-linux-amd64')) + '</small></li>' +
-      '<li><b>' + E(L('Brauzer o\'zi ochiladi — "Ulash" ni bosing', 'Your browser opens — press "Connect"', 'Откроется браузер — нажмите «Подключить»')) + '</b>' + (signed ? '' : '<small class="red">' + E(L('Avval akkauntga kiring (o\'ng yuqorida «Kirish»).', 'Sign in first (top right).', 'Сначала войдите в аккаунт (справа вверху).')) + '</small>') + '</li>' +
-      '<li><b>Ubuntu, Mint, Fedora, Debian, Arch…</b><small>' + E(L('GNOME, KDE, Sway va Hyprland\'da ishlaydi (Wayland yoki Xorg). GNOME Wayland\'da kichik kengaytma so\'raladi: rozilik bering va tizimga qayta kiring.', 'Works in GNOME, KDE, Sway and Hyprland (Wayland or Xorg). GNOME on Wayland asks to add a small extension: agree, then log out and back in.', 'Работает в GNOME, KDE, Sway и Hyprland (Wayland или Xorg). В GNOME на Wayland попросит добавить небольшое расширение: согласитесь и войдите в систему заново.')) + '</small></li></ol>' +
-      '<a class="fg-btn big fg-dl" href="' + LINUX_URL + '" download="focusgate-linux-amd64" rel="noopener">⬇ ' + E(L('Linux uchun yuklab olish', 'Download for Linux', 'Скачать для Linux')) + '</a>';
+      '<li><b>' + E(L('Faylni yuklab oling', 'Download the file', 'Скачайте файл')) + '</b><small>Ubuntu, Debian, Mint (x86_64)</small></li>' +
+      '<li><b>' + E(L('Ikki marta bosing va «Install» ni tanlang, keyin menyudan FocusGate\'ni oching', 'Double-click it and choose “Install”, then open FocusGate from the menu', 'Дважды щёлкните и выберите «Установить», затем откройте FocusGate из меню')) + '</b></li>' + signStep() + '</ol>' +
+      dlBtn(LINUX_URL, 'FocusGate-linux.deb', L('Linux uchun yuklab olish', 'Download for Linux', 'Скачать для Linux')) +
+      '<details class="fg-p"><summary>' + E(L('Fedora, Arch, ARM va boshqalar: bitta buyruq', 'Fedora, Arch, ARM and others: one command', 'Fedora, Arch, ARM и другие: одна команда')) + '</summary>' + cmdBox(LINUX_CMD, '') + '</details>';
   }
-  function macSteps(signed) {
+  function macSteps() {
     return '<ol class="fg-steps">' +
-      '<li><b>' + E(L('Terminal ilovasini oching (⌘+Probel, "Terminal" deb yozing) va shu buyruqni qo\'ying', 'Open the Terminal app (⌘+Space, type "Terminal") and paste this command', 'Откройте Терминал (⌘+Пробел, введите «Терминал») и вставьте команду')) + '</b>' +
-      '<span class="fg-cmd"><code>' + E(MAC_CMD) + '</code><button type="button" class="fg-btn sm" data-fg-copycmd="mac">📋 ' + E(L('Nusxa', 'Copy', 'Копировать')) + '</button></span>' +
-      '<small>' + E(L('Parol so\'ramaydi. macOS 11 va yangiroq, Intel va Apple Silicon (M1–M5).', 'No password needed. macOS 11 or newer, Intel and Apple Silicon (M1–M5).', 'Пароль не нужен. macOS 11 и новее, Intel и Apple Silicon (M1–M5).')) + '</small></li>' +
-      '<li><b>' + E(L('Brauzer o\'zi ochiladi — "Ulash" ni bosing', 'Your browser opens — press "Connect"', 'Откроется браузер — нажмите «Подключить»')) + '</b>' + (signed ? '' : '<small class="red">' + E(L('Avval akkauntga kiring (o\'ng yuqorida «Kirish»).', 'Sign in first (top right).', 'Сначала войдите в аккаунт (справа вверху).')) + '</small>') + '</li>' +
-      '<li><b>' + E(L('Ruxsat bering: System Settings → Privacy & Security → Accessibility → FocusGate', 'Grant permission: System Settings → Privacy & Security → Accessibility → FocusGate', 'Дайте разрешение: Системные настройки → Конфиденциальность и безопасность → Универсальный доступ → FocusGate')) + '</b><small>' + E(L('Bu qaysi sayt ochiqligini bilish uchun kerak. Ruxsatsiz ham ilovalar bloklanadi va hisoblanadi. Dastur yangilanganda Mac ruxsatni qayta so\'raydi.', 'Needed to see which site is open. Apps are tracked and blocked even without it. After an app update, macOS asks for it again.', 'Нужно, чтобы видеть открытый сайт. Приложения учитываются и блокируются и без него. После обновления программы Mac спросит снова.')) + '</small></li></ol>';
+      '<li><b>' + E(L('Faylni yuklab oling va oching', 'Download and open the file', 'Скачайте и откройте файл')) + '</b><small>' + E(L('macOS 11 va yangiroq, Intel va Apple Silicon.', 'macOS 11 or newer, Intel and Apple Silicon.', 'macOS 11 и новее, Intel и Apple Silicon.')) + '</small></li>' +
+      '<li><b>' + E(L('FocusGate belgisini Applications papkasiga torting va oching', 'Drag FocusGate to Applications and open it', 'Перетащите FocusGate в Applications и откройте')) + '</b><small>' + E(L('Mac ochishga ruxsat bermasa: System Settings → Privacy & Security → pastda «Open Anyway». Bu bir marta kerak.', 'If macOS blocks it: System Settings → Privacy & Security → “Open Anyway” at the bottom. You do this once.', 'Если macOS не открывает: Системные настройки → Конфиденциальность и безопасность → внизу «Всё равно открыть». Это нужно один раз.')) + '</small></li>' + signStep() +
+      '<li><b>' + E(L('Saytlar uchun ruxsat bering: Privacy & Security → Accessibility → FocusGate', 'Allow it to see sites: Privacy & Security → Accessibility → FocusGate', 'Разрешите видеть сайты: Конфиденциальность и безопасность → Универсальный доступ → FocusGate')) + '</b><small>' + E(L('Ruxsatsiz ham ilovalar bloklanadi va hisoblanadi.', 'Apps are tracked and blocked even without it.', 'Приложения учитываются и блокируются и без него.')) + '</small></li></ol>' +
+      dlBtn(MAC_URL, 'FocusGate.dmg', L('Mac uchun yuklab olish', 'Download for Mac', 'Скачать для Mac')) +
+      '<details class="fg-p"><summary>' + E(L('«Open Anyway» siz: Terminalda bitta buyruq', 'Without “Open Anyway”: one Terminal command', 'Без «Всё равно открыть»: одна команда в Терминале')) + '</summary>' + cmdBox(MAC_CMD, '="mac"') + '</details>';
+  }
+  function winSteps() {
+    return '<ol class="fg-steps">' +
+      '<li><b>' + E(L('Faylni yuklab oling va oching', 'Download and open the file', 'Скачайте и откройте файл')) + '</b><small>' + E(L('O\'zi o\'rnatiladi, ish stolida belgisi chiqadi. Windows «Kompyuteringiz himoyalandi» desa: «More info / Подробнее» → «Run anyway».', 'It installs itself and adds a desktop icon. If Windows says “Windows protected your PC”: More info → Run anyway.', 'Установится сам, на рабочем столе появится значок. Если Windows пишет «Система защитила ваш ПК»: «Подробнее» → «Выполнить в любом случае».')) + '</small></li>' + signStep() + '</ol>' +
+      dlBtn(DOWNLOAD_URL, 'FocusGate-Setup.exe', L('Windows uchun yuklab olish', 'Download for Windows', 'Скачать для Windows'));
   }
   function connectCard() {
     if (real()) return '';
-    var signed = sbOk(), os = UI.os || (IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win');
-    if (os === 'mac') return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>🍎</span><div><b>' + E(L('Kompyuteringizni ulang', 'Connect your computer', 'Подключите компьютер')) + '</b><small>' + E('macOS 11+ · ' + L('bepul', 'free', 'бесплатно') + ' · v' + AGENT_VERSION) + '</small></div></div>' +
-      osTabs() + macSteps(signed) + (signed ? codeFormHtml() : '') + '</div>';
-    if (os === 'linux') return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>🐧</span><div><b>' + E(L('Kompyuteringizni ulang', 'Connect your computer', 'Подключите компьютер')) + '</b><small>' + E(L('Linux · bepul · 10 MB · v' + AGENT_VERSION, 'Linux · free · 10 MB · v' + AGENT_VERSION, 'Linux · бесплатно · 10 МБ · v' + AGENT_VERSION)) + '</small></div></div>' +
-      osTabs() + linuxSteps(signed) + (signed ? codeFormHtml() : '') + '</div>';
-    return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>💻</span><div><b>' + E(L('Kompyuteringizni ulang', 'Connect your computer', 'Подключите компьютер')) + '</b><small>' + E(L('Windows 10/11 · bepul · 8 MB · v' + AGENT_VERSION, 'Windows 10/11 · free · 8 MB · v' + AGENT_VERSION, 'Windows 10/11 · бесплатно · 8 МБ · v' + AGENT_VERSION)) + '</small></div></div>' +
-      osTabs() + '<ol class="fg-steps">' +
-      '<li><b>' + E(L('FocusGate.exe ni yuklab oling', 'Download FocusGate.exe', 'Скачайте FocusGate.exe')) + '</b></li>' +
-      '<li><b>' + E(L('Ishga tushiring', 'Run it', 'Запустите')) + '</b><small>' + E(L('Windows "Kompyuteringiz himoyalandi" desa: "Подробнее / More info" → "Run anyway".', 'If Windows says "Windows protected your PC": More info → Run anyway.', 'Если Windows пишет «Система защитила ваш ПК»: «Подробнее» → «Выполнить в любом случае».')) + '</small></li>' +
-      '<li><b>' + E(L('Brauzer o\'zi ochiladi — "Ulash" ni bosing', 'Your browser opens — press "Connect"', 'Откроется браузер — нажмите «Подключить»')) + '</b>' + (signed ? '' : '<small class="red">' + E(L('Avval akkauntga kiring (o\'ng yuqorida «Kirish»).', 'Sign in first (top right).', 'Сначала войдите в аккаунт (справа вверху).')) + '</small>') + '</li></ol>' +
-      '<a class="fg-btn big fg-dl" href="' + DOWNLOAD_URL + '" download="FocusGate.exe" rel="noopener">⬇ ' + E(L('Windows uchun yuklab olish', 'Download for Windows', 'Скачать для Windows')) + '</a>' + (signed ? codeFormHtml() : '') + '</div>';
+    if (window.FGDeskUI) return FGDeskUI.card(FG.devices);
+    var os = UI.os || (IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win'), i = { mac: ['🍎', 'macOS 11+', macSteps], linux: ['🐧', 'Linux', linuxSteps], win: ['💻', 'Windows 10/11', winSteps] }[os];
+    return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>' + i[0] + '</span><div><b>' + E(L('FocusGate\'ni kompyuterga o\'rnating', 'Install FocusGate on your computer', 'Установите FocusGate на компьютер')) + '</b><small>' + E(i[1] + ' · ' + L('bepul', 'free', 'бесплатно') + ' · v' + AGENT_VERSION) + '</small></div></div>' +
+      osTabs() + i[2]() + (sbOk() ? codeFormHtml() : '') + '</div>';
   }
   function nav() {
     return '<nav class="fg-nav">' + TABS.map(function (t) {
@@ -524,16 +524,16 @@
   function metricVal(a) { return UI.metric === 'opens' ? (a.o || 0) : a.m; }
   function metricFmt(v) { return UI.metric === 'opens' ? fmtN(v) : fmt(v); }
 
-  // 🧭 Sozlash bosqichlari: akkaunt → kompyuter (FocusGate.exe) → brauzer kengaytmasi
+  // 🧭 Sozlash bosqichlari: akkaunt → kompyuter dasturi
   function setupSteps() {
-    var pc = FG.devices.some(function (d) { return devKind(d) === 'pc'; }), ext = FG.devices.some(function (d) { return devKind(d) === 'ext'; });
+    var pc = FG.devices.some(function (d) { return devKind(d) === 'pc'; });
     return [
       ['acc', sbOk(), '🔐', ['Akkauntga kiring', 'Sign in to your account', 'Войдите в аккаунт'], ['O\'ng yuqoridagi «Kirish» tugmasi', 'The “Sign in” button, top right', 'Кнопка «Войти» справа вверху']],
-      ['pc', pc, '💻', ['Kompyuterga FocusGate.exe', 'FocusGate.exe on your computer', 'FocusGate.exe на компьютер'], ['Dasturlarni kuzatadi va bloklaydi', 'Tracks and blocks programs', 'Отслеживает и блокирует программы']],
-      ['ext', ext, '🧩', ['Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера'], ['Saytlar, Shorts va Reels', 'Sites, Shorts and Reels', 'Сайты, Shorts и Reels']]
+      ['pc', pc, '💻', ['Kompyuterga FocusGate dasturi', 'FocusGate app on your computer', 'Программа FocusGate на компьютер'], ['Dasturlarni kuzatadi va bloklaydi', 'Tracks and blocks programs', 'Отслеживает и блокирует программы']]
     ];
   }
   function setupCard() {
+    if (window.FGDeskUI) return real() ? FGDeskUI.card(FG.devices) : '';
     if (!real()) return ''; // ulanmagan bo'lsa — ulash kartasining o'zi yetarli
     var st = setupSteps(), done = st.filter(function (x) { return x[1]; }).length;
     if (done === st.length) return '';
@@ -1151,8 +1151,6 @@
     var c = cfg(), h = '';
     var noIncog = FG.devices.filter(function (d) { return devKind(d) === 'ext' && d.incognito === false; });
     if (noIncog.length) h += '<div class="fg-extnote"><span>🕶</span><div><b>' + E(L('Inkognito oynada kengaytma ishlamaydi', 'The extension is off in incognito', 'Расширение выключено в инкогнито')) + '</b><small>' + E(noIncog.map(devName).join(', ') + ' — ' + L('chrome://extensions → FocusGate → "Details" → "Allow in Incognito" ni yoqing, aks holda inkognitoda bloklar ishlamaydi.', 'chrome://extensions → FocusGate → Details → turn on "Allow in Incognito", otherwise blocks don\'t work there.', 'chrome://extensions → FocusGate → «Сведения» → включите «Разрешить в режиме инкогнито».')) + '</small></div></div>';
-    var pcs = FG.devices.filter(function (d) { return devKind(d) === 'pc' && !FG.devices.some(function (x) { return x.parent_id === d.id; }); });
-    if (pcs.length) h += '<div class="fg-extnote"><span>🧩</span><div><b>' + E(L('Kengaytmasiz kompyuter', 'Computer without the extension', 'Компьютер без расширения')) + ': ' + E(pcs.map(devName).join(', ')) + '</b><small>' + E(L('U yerda saytlar faqat oyna sarlavhasidan taniladi — mashhur saytlar bloklanadi, qolganlari o\'tib ketishi mumkin. Kengaytmani o\'rnating.', 'Sites there are only recognized by the window title — popular ones are blocked, others may slip through. Install the extension.', 'Там сайты узнаются только по заголовку окна — популярные блокируются, остальные могут пройти. Установите расширение.')) + '</small></div><button type="button" class="fg-btn sm" data-fg-extinstall>⬇</button></div>';
     // 🔤 Kalit so'zlar
     var kw = c.keywords || [], notes = h; h = '';
     h += '<section class="fg-pn"><div class="fg-pn-h"><h2>' + E(L('Kalit so\'zlar', 'Keywords', 'Ключевые слова')) + ' <em>' + kw.length + '</em></h2></div><div><div class="fg-chips fg-kw">' + kw.map(function (k, i) { return '<button type="button" data-fg-kwdel="' + i + '">' + E(k) + ' ✕</button>'; }).join('') + '</div>' +
@@ -1366,9 +1364,9 @@
   }
   function getCards() {
     return '<div class="fg-get">' +
-      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🪟</span><b>' + E(L('Windows uchun FocusGate', 'FocusGate for Windows', 'FocusGate для Windows')) + '</b><span>' + E(L('Dasturlarni kuzatadi va bloklaydi. Soat yonida (tray) ishlaydi.', 'Tracks and blocks programs. Lives in the system tray.', 'Отслеживает и блокирует программы. Работает в трее.')) + '</span><a class="fg-btn" href="' + DOWNLOAD_URL + '" download="FocusGate.exe" rel="noopener">⬇ ' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
-      (!MAC_READY ? '' : '<div class="fg-card fg-get-c"><span class="fg-get-ic">🍎</span><b>' + E(L('Mac uchun FocusGate', 'FocusGate for Mac', 'FocusGate для Mac')) + '</b><span>' + E(L('MacBook, iMac, Mac mini. Terminalda bitta buyruq bilan o\'rnatiladi.', 'MacBook, iMac, Mac mini. Installs with one Terminal command.', 'MacBook, iMac, Mac mini. Ставится одной командой в Терминале.')) + '</span><button type="button" class="fg-btn" data-fg-macsheet>🍎 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>') +
-      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🐧</span><b>' + E(L('Linux uchun FocusGate', 'FocusGate for Linux', 'FocusGate для Linux')) + '</b><span>' + E(L('Ubuntu, Mint, Fedora va boshqalar. Terminalda bitta buyruq bilan o\'rnatiladi.', 'Ubuntu, Mint, Fedora and more. Installs with one terminal command.', 'Ubuntu, Mint, Fedora и др. Ставится одной командой в терминале.')) + '</span><button type="button" class="fg-btn" data-fg-linuxsheet>🐧 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>' +
+      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🪟</span><b>' + E(L('Windows uchun FocusGate', 'FocusGate for Windows', 'FocusGate для Windows')) + '</b><span>' + E(L('Dasturlarni kuzatadi va bloklaydi. Soat yonida (tray) ishlaydi.', 'Tracks and blocks programs. Lives in the system tray.', 'Отслеживает и блокирует программы. Работает в трее.')) + '</span><a class="fg-btn" href="' + DOWNLOAD_URL + '" download="FocusGate-Setup.exe" rel="noopener">⬇ ' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
+      (!MAC_READY ? '' : '<div class="fg-card fg-get-c"><span class="fg-get-ic">🍎</span><b>' + E(L('Mac uchun FocusGate', 'FocusGate for Mac', 'FocusGate для Mac')) + '</b><span>' + E(L('MacBook, iMac, Mac mini. macOS 11 va yangiroq.', 'MacBook, iMac, Mac mini. macOS 11 or newer.', 'MacBook, iMac, Mac mini. macOS 11 и новее.')) + '</span><button type="button" class="fg-btn" data-fg-macsheet>🍎 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>') +
+      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🐧</span><b>' + E(L('Linux uchun FocusGate', 'FocusGate for Linux', 'FocusGate для Linux')) + '</b><span>' + E(L('Ubuntu, Debian, Mint, Fedora, Arch va boshqalar.', 'Ubuntu, Debian, Mint, Fedora, Arch and more.', 'Ubuntu, Debian, Mint, Fedora, Arch и др.')) + '</span><button type="button" class="fg-btn" data-fg-linuxsheet>🐧 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>' +
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🧩</span><b>' + E(L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера')) + '</b><span>' + E(L('Shorts, Reels va sayt ichidagi bo\'limlarni bloklash.', 'Blocks Shorts, Reels and in-site sections.', 'Блокирует Shorts, Reels и разделы сайтов.')) + '</span><button type="button" class="fg-btn" data-fg-extinstall>⬇ ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div></div>';
   }
   // ⏳ Qo'shimcha ogohlantirishlar va 🔑 PIN-kod
@@ -2707,8 +2705,8 @@
     if ((b = t.closest('[data-fg-extinstall]'))) { openExtInstall(); return; }
     if ((b = t.closest('[data-fg-os]'))) { UI.os = b.dataset.fgOs; render(); return; }
     if ((b = t.closest('[data-fg-copycmd]'))) { var mc = b.dataset.fgCopycmd === 'mac', ky = mc ? '⌘V' : 'Ctrl+Shift+V'; try { navigator.clipboard.writeText(mc ? MAC_CMD : LINUX_CMD); toast('📋 ' + L('Nusxa olindi — terminalga qo\'ying (' + ky + ')', 'Copied — paste into the terminal (' + ky + ')', 'Скопировано — вставьте в терминал (' + ky + ')')); } catch (e) {} return; }
-    if ((b = t.closest('[data-fg-macsheet]'))) { openSheet('<h3>🍎 ' + E(L('Mac uchun FocusGate', 'FocusGate for Mac', 'FocusGate для Mac')) + '</h3><div class="fg-connect in">' + macSteps(sbOk()) + '</div>'); return; }
-    if ((b = t.closest('[data-fg-linuxsheet]'))) { openSheet('<h3>🐧 ' + E(L('Linux uchun FocusGate', 'FocusGate for Linux', 'FocusGate для Linux')) + '</h3><div class="fg-connect in">' + linuxSteps(sbOk()) + '</div>'); return; }
+    if ((b = t.closest('[data-fg-macsheet]'))) { openSheet('<h3>🍎 ' + E(L('Mac uchun FocusGate', 'FocusGate for Mac', 'FocusGate для Mac')) + '</h3><div class="fg-connect in">' + macSteps() + '</div>'); return; }
+    if ((b = t.closest('[data-fg-linuxsheet]'))) { openSheet('<h3>🐧 ' + E(L('Linux uchun FocusGate', 'FocusGate for Linux', 'FocusGate для Linux')) + '</h3><div class="fg-connect in">' + linuxSteps() + '</div>'); return; }
     if ((b = t.closest('[data-fg-addsite]'))) { openSitePicker(); return; }
     if ((b = t.closest('[data-fg-signin]'))) { closeSheet(); window.FGApp.openAuth(); return; }
     if ((b = t.closest('[data-fg-codego]'))) { codeGo(b); return; }

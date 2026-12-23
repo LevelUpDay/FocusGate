@@ -172,10 +172,10 @@ var FGLand = (function () {
     var us = [use('u1', 'VS Code', hm(2, 10), 130), use('u2', 'Chrome', hm(1, 5), 65), use('u3', 'YouTube', hm(0, 40), 40), use('u4', 'Telegram', hm(0, 25), 25)];
     var ins = E(L('O\'rnatish', 'Install', 'Установить'));
     var dl = [
-      ['win', 'Windows', '10 / 11', '<a class="btn" href="downloads/FocusGate.exe?v=' + E(v) + '" download="FocusGate.exe">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a>'],
-      ['linux', 'Linux', 'Ubuntu, Mint, Fedora, Debian, Arch', '<button type="button" class="btn" data-fg-linuxsheet>' + ins + '</button>'],
-      ['ext', L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера'), 'Chrome, Edge, Brave, Opera, Yandex, Firefox', '<button type="button" class="btn" data-fg-extinstall>' + ins + '</button>']];
-    if (fg.mac) dl.splice(1, 0, ['mac', 'Mac', 'macOS 11+, Intel, Apple Silicon', '<button type="button" class="btn" data-fg-macsheet>' + ins + '</button>']);
+      ['win', 'Windows', '10 / 11', '<a class="btn" href="downloads/FocusGate.exe?v=' + E(v) + '" download="FocusGate-Setup.exe">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a>'],
+      ['linux', 'Linux', L('Ubuntu, Debian, Mint. Boshqalar uchun buyruq bor', 'Ubuntu, Debian, Mint. A command for the rest', 'Ubuntu, Debian, Mint. Для остальных есть команда'), '<button type="button" class="btn" data-fg-linuxsheet>' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</button>'],
+      ['ext', L('Brauzer kengaytmasi (ixtiyoriy)', 'Browser extension (optional)', 'Расширение браузера (необязательно)'), L('Shorts va Reels bo\'limlari uchun', 'For Shorts and Reels sections', 'Для разделов Shorts и Reels'), '<button type="button" class="btn" data-fg-extinstall>' + ins + '</button>']];
+    if (fg.mac) dl.splice(1, 0, ['mac', 'Mac', 'macOS 11+, Intel, Apple Silicon', '<button type="button" class="btn" data-fg-macsheet>' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</button>']);
     var mine = /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : '';
     dl.sort(function (a, b) { return (b[0] === mine) - (a[0] === mine); });
     var mini = '<span class="mini" aria-hidden="true">' + Array(13).join('<i></i>') + '</span>', cells = Array(366).join('<i></i>');
