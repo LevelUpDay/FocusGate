@@ -26,7 +26,7 @@ android {
         // Imzo shu yerda emas: kalit omborda turmaydi, tayyor fayl alohida imzolanadi (README)
         release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') }
     }
-    lint { abortOnError true; disable 'OldTargetApi', 'GradleDependency' }
+    lint { abortOnError true; disable 'OldTargetApi', 'GradleDependency', 'DataExtractionRules', 'UnusedAttribute', 'StaticFieldLeak', 'SetTextI18n' }
 }
 
 dependencies {

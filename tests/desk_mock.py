@@ -1,7 +1,7 @@
 # Sinov uchun soxta server: sayt + Supabase (kirish, ulash, sinxron). python tests/desk_mock.py <papka> <port>
 import http.server, json, os, sys, time, base64, secrets, threading
 root=sys.argv[1]; port=int(sys.argv[2]); os.chdir(root)
-DB={'pair':{}, 'dev':[], 'log':[]}
+DB={'cfg':{}, 'pair':{}, 'dev':[], 'log':[]}
 UID='11111111-1111-4111-8111-111111111111'
 def jwt():
     b=lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).rstrip(b'=').decode()
@@ -20,6 +20,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         self.send_header('Access-Control-Allow-Headers', self.headers.get('Access-Control-Request-Headers','*')); self.end_headers()
     def api(self,body):
         p=self.path.split('?')[0]; DB['log'].append([self.command,self.path,body])
+        if p=='/_cfg': DB['cfg']=body; return self.j({}) # sinov: qurilmaga boradigan sozlama
         if p=='/_log': return self.j(DB)
         if p.endswith('/settings'): return self.j({'external':{'google':True}})
         if '/auth/v1/token' in p: return self.j(SES())
@@ -36,11 +37,11 @@ class H(http.server.SimpleHTTPRequestHandler):
                 c='ABCD-EF2'+str(3+len(DB['pair'])%6); DB['pair'][c]={'name':body['name']}; return self.j({'code':c})
             if a=='pair_approve':
                 x=DB['pair'][body['code']]; x['token']='a'*64
-                DB['dev']=[{'id':'22222222-2222-4222-8222-222222222222','name':x['name'],'kind':'pc','label':None,'parent_id':None,'last_seen':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'agent_version':'0.11.0','created_at':'2026-01-01T00:00:00Z','apps':[]}]
+                DB['dev']=[{'id':'22222222-2222-4222-8222-222222222222','name':x['name'],'kind':'phone' if 'Android' in x['name'] else 'pc','label':None,'parent_id':None,'last_seen':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'agent_version':'0.11.0','created_at':'2026-01-01T00:00:00Z','apps':[]}]
                 return self.j({'ok':True,'device':{'kind':'pc'}})
             if a=='pair_poll':
                 x=DB['pair'].get(body['code'],{}); return self.j({'token':x['token']} if x.get('token') else {'pending':True})
-            if a=='sync': return self.j({'config':{},'device':{'id':DB['dev'][0]['id'],'name':DB['dev'][0]['name']},'now':int(time.time()*1000),'friend_reqs':[]}) if DB['dev'] else self.j({'error':'x'},401)
+            if a=='sync': return self.j({'config':DB['cfg'],'device':{'id':DB['dev'][0]['id'],'name':DB['dev'][0]['name']},'now':int(time.time()*1000),'friend_reqs':[]}) if DB['dev'] else self.j({'error':'x'},401)
             return self.j({'ok':True})
         return self.j({'error':'x'},404)
     def do_POST(self):
