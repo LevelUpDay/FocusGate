@@ -616,3 +616,303 @@ begin
 end $$;
 revoke execute on function public._fg_admin(), public.fg_admin_me(), public.fg_admin_stats(int), public.fg_admin_users(text, text, int), public.fg_admin_access(), public.fg_admin_approve(text) from public, anon, authenticated;
 grant execute on function public.fg_admin_me(), public.fg_admin_stats(int), public.fg_admin_users(text, text, int), public.fg_admin_access(), public.fg_admin_approve(text) to authenticated;
+
+-- ============ Fikr, xato hisoboti, e'lon, taklif, fokus xonasi, ota-ona ============
+-- Jadvallarga faqat RPC (yoki server funksiyasi) orqali kiriladi: siyosat yo'q, huquq yo'q.
+create table public.fg_feedback (
+  id bigint generated always as identity primary key, user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('bug', 'idea', 'other')), body text not null check (char_length(body) between 3 and 2000), ctx jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(), done boolean not null default false, reply text, replied_at timestamptz, seen boolean not null default false
+);
+create index fg_feedback_user on public.fg_feedback (user_id, created_at desc);
+create table public.fg_errors (
+  id bigint generated always as identity primary key, src text not null check (src in ('site', 'pc', 'ext')), version text not null default '', hash text not null,
+  msg text not null, stack text not null default '', os text not null default '', first_at timestamptz not null default now(), last_at timestamptz not null default now(), done boolean not null default false,
+  unique (src, version, hash)
+);
+create table public.fg_error_hits (
+  error_id bigint not null references public.fg_errors(id) on delete cascade, user_id uuid not null references auth.users(id) on delete cascade,
+  n int not null default 1, at timestamptz not null default now(), primary key (error_id, user_id)
+);
+create index fg_error_hits_user on public.fg_error_hits (user_id);
+create table public.fg_news (
+  id bigint generated always as identity primary key, uz text not null, en text not null default '', ru text not null default '', link text not null default '',
+  created_at timestamptz not null default now(), until timestamptz not null, created_by uuid references auth.users(id) on delete set null
+);
+create index fg_news_by on public.fg_news (created_by);
+create table public.fg_invites (user_id uuid primary key references auth.users(id) on delete cascade, token text not null unique, created_at timestamptz not null default now());
+create table public.fg_invite_uses (
+  invited uuid primary key references auth.users(id) on delete cascade, inviter uuid not null references auth.users(id) on delete cascade, at timestamptz not null default now()
+);
+create index fg_invite_uses_by on public.fg_invite_uses (inviter);
+create table public.fg_rooms (
+  id uuid primary key default gen_random_uuid(), code text not null unique, host uuid not null references auth.users(id) on delete cascade,
+  minutes int not null check (minutes between 5 and 240), created_at timestamptz not null default now(), started_at timestamptz, closed boolean not null default false
+);
+create index fg_rooms_host on public.fg_rooms (host);
+create table public.fg_room_members (
+  room_id uuid not null references public.fg_rooms(id) on delete cascade, user_id uuid not null references auth.users(id) on delete cascade,
+  joined_at timestamptz not null default now(), left_at timestamptz, primary key (room_id, user_id)
+);
+create index fg_room_members_user on public.fg_room_members (user_id, joined_at desc);
+create table public.fg_family_codes (parent uuid primary key references auth.users(id) on delete cascade, code text not null unique, until timestamptz not null);
+create table public.fg_family (
+  child uuid not null references auth.users(id) on delete cascade, parent uuid not null references auth.users(id) on delete cascade, check (child <> parent),
+  rules jsonb not null default '[]'::jsonb, created_at timestamptz not null default now(), leave_at timestamptz, primary key (child, parent)
+);
+create index fg_family_parent on public.fg_family (parent);
+do $$ declare t text; begin
+  foreach t in array array['fg_feedback','fg_errors','fg_error_hits','fg_news','fg_invites','fg_invite_uses','fg_rooms','fg_room_members','fg_family_codes','fg_family'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to service_role', t);
+  end loop;
+end $$;
+
+create function public._fg_uid() returns uuid language plpgsql stable set search_path = '' as $$
+begin if auth.uid() is null then raise exception 'auth' using errcode = '42501'; end if; return auth.uid(); end $$;
+
+-- ---------- Fikr va e'lonlar ----------
+create function public.fg_feedback_send(p_kind text, p_body text, p_ctx jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid();
+begin
+  if (select count(*) from fg_feedback where user_id = me and created_at > now() - interval '1 day') >= 10 then return jsonb_build_object('ok', false, 'error', 'too_many'); end if;
+  insert into fg_feedback (user_id, kind, body, ctx) values (me, p_kind, btrim(p_body), case when pg_column_size(p_ctx) < 2000 then coalesce(p_ctx, '{}'::jsonb) else '{}'::jsonb end);
+  return jsonb_build_object('ok', true);
+end $$;
+create function public.fg_notices() returns jsonb language sql stable security definer set search_path = 'public' as $$
+  select jsonb_build_object(
+    'news', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'uz', uz, 'en', en, 'ru', ru, 'link', link) order by id desc), '[]') from (select * from fg_news where until > now() order by id desc limit 3) n),
+    'replies', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'body', left(body, 200), 'reply', reply) order by id), '[]') from fg_feedback where user_id = auth.uid() and reply is not null and not seen)) $$;
+create function public.fg_reply_seen(p_id bigint) returns void language sql security definer set search_path = 'public' as $$ update fg_feedback set seen = true where id = p_id and user_id = auth.uid() $$;
+
+-- ---------- Xatolar: bir xil xato bitta qatorda ----------
+create function public._fg_error(p_uid uuid, p_src text, p_ver text, p_msg text, p_stack text, p_os text) returns void language plpgsql security definer set search_path = 'public' as $$
+declare m text := left(btrim(coalesce(p_msg, '')), 300); i bigint;
+begin
+  if m = '' or p_uid is null then return; end if;
+  if (select count(*) from fg_error_hits where user_id = p_uid and at > now() - interval '1 day') >= 30 then return; end if;
+  insert into fg_errors as e (src, version, hash, msg, stack, os) values (p_src, left(coalesce(p_ver, ''), 20), md5(regexp_replace(m, '[0-9]+', '#', 'g')), m, left(coalesce(p_stack, ''), 3000), left(coalesce(p_os, ''), 40))
+    on conflict (src, version, hash) do update set last_at = now(), done = false returning e.id into i;
+  insert into fg_error_hits as h (error_id, user_id) values (i, p_uid) on conflict (error_id, user_id) do update set n = least(h.n + 1, 1000000), at = now();
+end $$;
+create function public.fg_error_log(p_ver text, p_msg text, p_stack text, p_os text) returns void language sql security definer set search_path = 'public' as $$ select _fg_error(_fg_uid(), 'site', p_ver, p_msg, p_stack, p_os) $$;
+
+-- ---------- Taklif havolasi: havola egasi o'zi tarqatadi, shuning uchun tasdiqsiz do'st bo'linadi ----------
+create function public.fg_invite_link(p_new boolean default false) returns text language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); t text;
+begin
+  if p_new then delete from fg_invites where user_id = me; end if;
+  insert into fg_invites (user_id, token) values (me, encode(extensions.gen_random_bytes(9), 'hex')) on conflict (user_id) do nothing;
+  select token into t from fg_invites where user_id = me; return t;
+end $$;
+create function public.fg_invite_info(p_token text) returns jsonb language sql stable security definer set search_path = 'public' as $$
+  select jsonb_build_object('name', p.name, 'photo', p.photo, 'me', i.user_id = auth.uid(), 'friends', auth.uid() is not null and _are_friends(auth.uid(), i.user_id)) from fg_invites i join profiles p on p.id = i.user_id where i.token = p_token $$;
+create function public.fg_invite_accept(p_token text) returns jsonb language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); o uuid;
+begin
+  select user_id into o from fg_invites where token = p_token;
+  if o is null or o = me then return jsonb_build_object('ok', false); end if;
+  insert into friendships (user_id, friend_id) values (me, o), (o, me) on conflict do nothing;
+  update friend_requests set status = 'accepted', responded_at = now() where status = 'pending' and ((from_id = me and to_id = o) or (from_id = o and to_id = me));
+  if (select created_at from auth.users where id = me) > now() - interval '2 days' then insert into fg_invite_uses (invited, inviter) values (me, o) on conflict do nothing; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- ---------- Fokus xonasi ----------
+create function public._fg_code(n int) returns text language sql volatile set search_path = '' as $$
+  select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', get_byte(b, i) % 31 + 1, 1), '') from (select extensions.gen_random_bytes(n) b) x, generate_series(0, n - 1) i $$;
+create function public._fg_my_room(p_uid uuid) returns public.fg_rooms language sql stable security definer set search_path = 'public' as $$
+  select r.* from fg_room_members m join fg_rooms r on r.id = m.room_id where m.user_id = p_uid and m.left_at is null and not r.closed
+    and case when r.started_at is null then r.created_at > now() - interval '3 hours' else r.started_at + make_interval(mins => r.minutes + 10) > now() end order by m.joined_at desc limit 1 $$;
+create function public.fg_room_state() returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); r fg_rooms;
+begin
+  r := _fg_my_room(me); if r.id is null then return null; end if;
+  return jsonb_build_object('id', r.id, 'code', r.code, 'min', r.minutes, 'host', r.host = me, 'left', case when r.started_at is null then null else round(extract(epoch from r.started_at + make_interval(mins => r.minutes) - now())) end,
+    'members', (select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'photo', p.photo, 'me', p.id = me, 'host', p.id = r.host, 'out', m.left_at is not null) order by m.left_at is not null, m.joined_at)
+      from fg_room_members m join profiles p on p.id = m.user_id where m.room_id = r.id and (m.left_at is null or r.started_at is not null)));
+end $$;
+create function public.fg_room_leave() returns void language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); r fg_rooms; h uuid;
+begin
+  r := _fg_my_room(me); if r.id is null then return; end if;
+  update fg_room_members set left_at = now() where room_id = r.id and user_id = me;
+  select user_id into h from fg_room_members where room_id = r.id and left_at is null order by joined_at limit 1;
+  update fg_rooms set closed = h is null, host = case when host = me and h is not null then h else host end where id = r.id;
+end $$;
+create function public.fg_room_create(p_min int) returns jsonb language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); i uuid;
+begin
+  if (select count(*) from fg_rooms where host = me and created_at > now() - interval '1 hour') >= 20 then raise exception 'too_many'; end if;
+  perform fg_room_leave();
+  insert into fg_rooms (code, host, minutes) values (_fg_code(7), me, greatest(5, least(240, coalesce(p_min, 25)))) returning id into i;
+  insert into fg_room_members (room_id, user_id) values (i, me);
+  return fg_room_state();
+end $$;
+create function public.fg_room_join(p_code text) returns jsonb language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); r fg_rooms;
+begin
+  select * into r from fg_rooms where code = upper(btrim(p_code)) and not closed for update;
+  if r.id is null or (r.started_at is null and r.created_at < now() - interval '3 hours') or r.started_at + make_interval(mins => r.minutes) < now() + interval '1 minute' then return jsonb_build_object('error', 'gone'); end if;
+  if (select count(*) from fg_room_members where room_id = r.id and left_at is null and user_id <> me) >= 12 then return jsonb_build_object('error', 'full'); end if;
+  if (_fg_my_room(me)).id is distinct from r.id then perform fg_room_leave(); end if;
+  insert into fg_room_members (room_id, user_id) values (r.id, me) on conflict (room_id, user_id) do update set left_at = null, joined_at = case when fg_room_members.left_at is null then fg_room_members.joined_at else now() end;
+  return fg_room_state();
+end $$;
+create function public.fg_room_start() returns jsonb language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); r fg_rooms;
+begin
+  r := _fg_my_room(me); if r.id is not null and r.host = me and r.started_at is null then update fg_rooms set started_at = now() where id = r.id; end if;
+  return fg_room_state();
+end $$;
+
+-- ---------- Ota-ona: farzand o'z akkauntida kodni kiritib rozi bo'ladi. Uzish: ota-ona darhol, farzand 24 soatdan keyin ----------
+create function public._fg_parented(p_uid uuid) returns boolean language sql stable security definer set search_path = 'public' as $$ select exists (select 1 from fg_family where child = p_uid and (leave_at is null or leave_at > now())) $$;
+create function public.fg_family_code() returns text language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); c text := _fg_code(8);
+begin
+  if (select count(*) from fg_family where parent = me) >= 10 then raise exception 'too_many'; end if;
+  insert into fg_family_codes (parent, code, until) values (me, c, now() + interval '30 minutes') on conflict (parent) do update set code = excluded.code, until = excluded.until;
+  return c;
+end $$;
+create function public.fg_family_info(p_code text) returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid();
+begin return (select jsonb_build_object('name', p.name, 'photo', p.photo) from fg_family_codes c join profiles p on p.id = c.parent where c.code = upper(btrim(p_code)) and c.until > now() and c.parent <> me); end $$;
+create function public.fg_family_join(p_code text) returns jsonb language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); o uuid;
+begin
+  delete from fg_family where child = me and leave_at <= now();
+  if (select count(*) from fg_family where child = me) >= 2 then return jsonb_build_object('ok', false, 'error', 'max'); end if;
+  if exists (select 1 from fg_family where parent = me) then return jsonb_build_object('ok', false, 'error', 'is_parent'); end if;
+  delete from fg_family_codes where code = upper(btrim(p_code)) and until > now() and parent <> me returning parent into o;
+  if o is null then return jsonb_build_object('ok', false, 'error', 'code'); end if;
+  insert into fg_family (child, parent) values (me, o) on conflict (child, parent) do update set leave_at = null;
+  return jsonb_build_object('ok', true);
+end $$;
+create function public.fg_family_state(p_day date) returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); d date := case when abs(p_day - current_date) <= 1 then p_day else current_date end;
+begin
+  return jsonb_build_object(
+    'parents', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'photo', p.photo, 'rules', f.rules, 'leave_at', f.leave_at) order by f.created_at), '[]') from fg_family f join profiles p on p.id = f.parent where f.child = me and (f.leave_at is null or f.leave_at > now())),
+    'children', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'photo', p.photo, 'rules', f.rules, 'leave_at', f.leave_at,
+        'devs', (select coalesce(jsonb_agg(jsonb_build_object('name', coalesce(v.label, v.name), 'seen', v.last_seen, 'kind', v.kind) order by v.last_seen desc nulls last), '[]') from fg_devices v where v.user_id = p.id),
+        'days', (select jsonb_agg(coalesce(x.m, 0) order by g) from generate_series(d - 6, d, interval '1 day') g left join lateral (select round(sum(s) / 60.0) m from (select case when app like 'site:%' then max(seconds) else sum(seconds) end s from fg_usage where user_id = p.id and day = g::date and position('#' in app) = 0 group by app) q) x on true),
+        'apps', (select coalesce(jsonb_agg(jsonb_build_array(app, label, m) order by m desc), '[]') from (select app, max(label) label, round((case when app like 'site:%' then max(seconds) else sum(seconds) end) / 60.0) m from fg_usage where user_id = p.id and day = d and position('#' in app) = 0 group by app order by 3 desc limit 60) q)
+      ) order by f.created_at), '[]') from fg_family f join profiles p on p.id = f.child where f.parent = me and (f.leave_at is null or f.leave_at > now())));
+end $$;
+create function public.fg_family_rules(p_child uuid, p_rules jsonb) returns jsonb language plpgsql security definer set search_path = 'public' as $$
+declare me uuid := _fg_uid(); r jsonb; o jsonb := '[]'::jsonb; k text; tm text := '^([01][0-9]|2[0-3]):[0-5][0-9]$';
+begin
+  if jsonb_typeof(p_rules) <> 'array' or jsonb_array_length(p_rules) > 40 then raise exception 'bad_rules'; end if;
+  for r in select * from jsonb_array_elements(p_rules) loop
+    k := r->>'kind';
+    if coalesce(k, '') not in ('daily', 'always', 'schedule') or coalesce(r->>'app', '') !~ '^[^#<>"\s][^#<>"]{0,119}$' then raise exception 'bad_rules'; end if;
+    if k = 'daily' and coalesce(r->>'minutes', '') !~ '^[1-9][0-9]{0,3}$' then raise exception 'bad_rules'; end if;
+    if k = 'schedule' and (coalesce(r->>'from', '') !~ tm or coalesce(r->>'to', '') !~ tm) then raise exception 'bad_rules'; end if;
+    o := o || jsonb_build_object('id', 'fam' || left(regexp_replace(coalesce(r->>'id', ''), '[^a-z0-9]|^fam', '', 'g'), 20), 'app', lower(r->>'app'), 'label', left(coalesce(r->>'label', ''), 80), 'kind', k, 'on', true, 'fam', true, 'devs', '[]'::jsonb,
+      'minutes', case when k = 'daily' then least(1440, (r->>'minutes')::int) else 0 end, 'from', coalesce(r->>'from', ''), 'to', coalesce(r->>'to', ''),
+      'days', coalesce((select jsonb_agg(x::int) from jsonb_array_elements_text(case when jsonb_typeof(r->'days') = 'array' then r->'days' else '[]' end) x where x ~ '^[1-7]$'), '[]'::jsonb));
+  end loop;
+  update fg_family set rules = o where child = p_child and parent = me; if not found then raise exception 'not_parent' using errcode = '42501'; end if;
+  perform 1 from fg_live where user_id = p_child; insert into fg_live (user_id, at) values (p_child, now()) on conflict (user_id) do update set at = now();
+  return o;
+end $$;
+create function public.fg_family_leave(p_parent uuid, p_on boolean) returns timestamptz language sql security definer set search_path = 'public' as $$
+  update fg_family set leave_at = case when p_on then coalesce(leave_at, now() + interval '24 hours') end where child = auth.uid() and parent = p_parent returning leave_at $$;
+create function public.fg_family_remove(p_child uuid) returns void language sql security definer set search_path = 'public' as $$ delete from fg_family where child = p_child and parent = auth.uid() $$;
+create function public._fg_family_guard() returns trigger language plpgsql security definer set search_path = 'public' as $$
+begin
+  if auth.uid() is not null and _fg_parented(old.user_id) then raise exception 'fg_family' using errcode = '42501'; end if;
+  return old;
+end $$;
+create trigger fg_devices_family before delete on public.fg_devices for each row execute function public._fg_family_guard();
+
+-- ---------- Admin stoli ----------
+create function public.fg_admin_desk() returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
+begin
+  if not _fg_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  return jsonb_build_object(
+    'feedback', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'kind', f.kind, 'body', f.body, 'ctx', f.ctx, 'at', f.created_at, 'done', f.done, 'reply', f.reply, 'seen', f.seen, 'name', p.name, 'email', u.email) order by f.done, f.id desc), '[]') from (select * from fg_feedback order by done, id desc limit 60) f join auth.users u on u.id = f.user_id left join profiles p on p.id = f.user_id),
+    'errors', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'src', e.src, 'ver', e.version, 'msg', e.msg, 'stack', e.stack, 'os', e.os, 'first', e.first_at, 'last', e.last_at, 'done', e.done, 'n', h.n, 'users', h.c) order by e.done, e.last_at desc), '[]') from (select * from fg_errors order by done, last_at desc limit 60) e, lateral (select coalesce(sum(n), 0) n, count(*) c from fg_error_hits where error_id = e.id) h),
+    'news', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'uz', uz, 'en', en, 'ru', ru, 'link', link, 'at', created_at, 'until', until, 'live', until > now()) order by id desc), '[]') from (select * from fg_news order by id desc limit 20) n),
+    'open', jsonb_build_object('feedback', (select count(*) from fg_feedback where not done), 'errors', (select count(*) from fg_errors where not done)));
+end $$;
+create function public.fg_admin_act(p_act text, p_id bigint default null, p jsonb default '{}'::jsonb) returns void language plpgsql security definer set search_path = 'public' as $$
+begin
+  if not _fg_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if p_act = 'reply' then update fg_feedback set reply = nullif(left(btrim(p->>'text'), 1000), ''), replied_at = now(), seen = false, done = true where id = p_id;
+  elsif p_act = 'feedback_done' then update fg_feedback set done = coalesce((p->>'on')::boolean, true) where id = p_id;
+  elsif p_act = 'error_done' then update fg_errors set done = coalesce((p->>'on')::boolean, true) where id = p_id;
+  elsif p_act = 'news_add' then
+    if char_length(btrim(coalesce(p->>'uz', ''))) < 3 then raise exception 'empty'; end if;
+    if coalesce(p->>'link', '') <> '' and p->>'link' !~ '^https://[^\s"<>]+$' then raise exception 'bad_link'; end if;
+    insert into fg_news (uz, en, ru, link, until, created_by) values (left(btrim(p->>'uz'), 400), left(btrim(coalesce(p->>'en', '')), 400), left(btrim(coalesce(p->>'ru', '')), 400), coalesce(p->>'link', ''), now() + make_interval(days => greatest(1, least(60, coalesce((p->>'days')::int, 7)))), auth.uid());
+  elsif p_act = 'news_stop' then update fg_news set until = now() where id = p_id and until > now();
+  else raise exception 'bad_act'; end if;
+end $$;
+
+create or replace function public.fg_admin_stats(p_days int default 30) returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
+declare n int := greatest(7, least(coalesce(p_days, 30), 90)); t date := (now() at time zone 'Asia/Tashkent')::date; r jsonb;
+begin
+  if not _fg_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  with u as (select user_id, day, app, max(label) label, case when app like 'site:%' then max(seconds) else sum(seconds) end s
+      from fg_usage where day > t - 2 * n and day <= t and position('#' in app) = 0 group by user_id, day, app),
+  ud as (select day, count(distinct user_id) act, sum(s) s from u group by day),
+  nu as (select (created_at at time zone 'Asia/Tashkent')::date d, count(*) c from auth.users group by 1),
+  fo as (select (started_at at time zone 'Asia/Tashkent')::date d, sum(least(planned_min, greatest(0, extract(epoch from coalesce(ended_at, least(now(), started_at + make_interval(mins => planned_min))) - started_at) / 60))) m
+      from fg_sessions where started_at > now() - make_interval(days => 2 * n + 1) group by 1),
+  bl as (select (at at time zone 'Asia/Tashkent')::date d, count(*) c from fg_events where kind <> 'warn' and at > now() - make_interval(days => 2 * n + 1) group by 1),
+  days as (select g::date d, coalesce(ud.act, 0) act, coalesce(nu.c, 0) nu, round(coalesce(ud.s, 0) / 60.0) scr, round(coalesce(fo.m, 0)) foc, coalesce(bl.c, 0) blk
+      from generate_series(t - 2 * n + 1, t, interval '1 day') g left join ud on ud.day = g::date left join nu on nu.d = g::date left join fo on fo.d = g::date left join bl on bl.d = g::date),
+  per as (select user_id, day > t - n cur from u group by 1, 2)
+  select jsonb_build_object(
+    'today', t, 'days', n,
+    'users', (select count(*) from auth.users),
+    'online', (select count(*) from fg_devices where last_seen > now() - interval '3 minutes'),
+    'online_users', (select count(distinct user_id) from fg_devices where last_seen > now() - interval '3 minutes'),
+    'active', jsonb_build_object('cur', (select count(*) from per where cur), 'prev', (select count(*) from per where not cur)),
+    'series', (select jsonb_agg(jsonb_build_array(d, act, nu, scr, foc, blk) order by d) from days where d > t - n),
+    'prev', (select jsonb_build_array(sum(nu), sum(scr), sum(foc), sum(blk)) from days where d <= t - n),
+    'hours', (select coalesce(jsonb_agg(m order by h), '[]') from (select h, round(sum(v) / 60.0) m from fg_usage x, unnest(x.hours) with ordinality as z(v, h) where x.day > t - n and position('#' in x.app) = 0 and h <= 24 group by h) q),
+    'apps', (select coalesce(jsonb_agg(jsonb_build_array(app, label, users, m) order by m desc), '[]') from (select app, max(label) label, count(distinct user_id) users, round(sum(s) / 60.0) m from u where day > t - n group by app order by 4 desc limit 12) q),
+    'devices', (select coalesce(jsonb_agg(jsonb_build_array(k, v, c, onl) order by c desc), '[]') from (
+        select case when agent_version like 'ext-%' or kind = 'ext' then 'ext' when agent_version like 'android-%' or kind = 'phone' then 'phone' when name ilike 'win%' then 'win' when name ilike 'mac%' then 'mac' when name ilike 'linux%' then 'linux' else 'pc' end k,
+          regexp_replace(coalesce(agent_version, '?'), '^(ext|android)-', '') v, count(*) c, count(*) filter (where last_seen > now() - interval '3 minutes') onl from fg_devices group by 1, 2) q),
+    'funnel', jsonb_build_array((select count(*) from auth.users), (select count(distinct user_id) from fg_devices),
+        (select count(*) from fg_config where jsonb_typeof(config->'rules') = 'array' and jsonb_array_length(config->'rules') > 0),
+        (select count(distinct user_id) from fg_usage where day > t - 7)),
+    'features', jsonb_build_object('focus', (select count(distinct user_id) from fg_sessions), 'pomo', (select count(*) from fg_config where (config->'pomo'->>'work') is not null), 'calendar', (select count(*) from fg_calendar),
+        'strict', (select count(*) from fg_config where config->>'strict' = 'true'), 'earn', (select count(*) from fg_config where config->'earn'->>'on' = 'true'), 'friends', (select count(distinct user_id) from friendships), 'telegram', (select count(*) from telegram_links),
+        'invited', (select count(*) from fg_invite_uses), 'family', (select count(*) from fg_family), 'rooms', (select count(distinct user_id) from fg_room_members))
+  ) into r;
+  return r;
+end $$;
+create or replace function public.fg_admin_access() returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
+begin
+  if not _fg_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  return (select jsonb_agg(jsonb_build_object('email', a.email, 'me', a.user_id = auth.uid(), 'st', case when a.user_id is not null then 'ok' when u.id is not null then 'wait' else 'none' end, 'name', p.name, 'created', u.created_at, 'g', u.raw_app_meta_data->'providers' = '["google"]'::jsonb) order by a.user_id is null, a.email)
+    from fg_admins a left join auth.users u on lower(u.email) = a.email left join profiles p on p.id = u.id);
+end $$;
+
+create or replace function public.fg_retention_run() returns void language plpgsql security definer set search_path = 'public' as $$
+begin
+  with c as (select user_id, greatest(30, least(365, (config->>'keepDays')::int)) d from fg_config where config->>'keepDays' ~ '^[0-9]{1,5}$')
+  delete from fg_usage u using c where u.user_id = c.user_id and u.day < current_date - c.d;
+  with c as (select user_id, greatest(30, least(365, (config->>'keepDays')::int)) d from fg_config where config->>'keepDays' ~ '^[0-9]{1,5}$')
+  delete from fg_events e using c where e.user_id = c.user_id and e.at < now() - make_interval(days => c.d);
+  delete from fg_pair where created_at < now() - interval '1 day';
+  delete from telegram_link_codes where created_at < now() - interval '1 day';
+  delete from fg_errors where last_at < now() - interval '60 days';
+  delete from fg_rooms where created_at < now() - interval '2 days';
+  delete from fg_family_codes where until < now();
+  delete from fg_family where leave_at < now();
+end $$;
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure s, p.proname n from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname ~ '^fg_(feedback|notices|reply|error|invite|room|family|admin_(desk|act))' or p.proname in ('_fg_uid', '_fg_error', '_fg_code', '_fg_my_room', '_fg_parented', '_fg_family_guard', 'fg_retention_run')) loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f.s);
+    if f.n ~ '^fg_' and f.n <> 'fg_retention_run' then execute format('grant execute on function %s to authenticated', f.s); end if;
+  end loop;
+end $$;
+grant execute on function public.fg_invite_info(text) to anon;
+grant execute on function public._fg_error(uuid, text, text, text, text, text), public._fg_parented(uuid) to service_role;

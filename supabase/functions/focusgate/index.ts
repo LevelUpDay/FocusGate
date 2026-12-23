@@ -28,6 +28,13 @@ const TX: Record<string, Record<string, string>> = {
   en: { head: "🛡 <b>FocusGate</b>", block: "was closed", site: "tab was closed", warn: "5 minutes left of your daily limit", warnp: "{p}% of the daily limit used", daily: "daily limit reached", always: "always blocked", schedule: "blocked by schedule", focus: "during focus", session: "session time is up", mode: "blocked by a mode", allow: "only allowed apps during focus", mindful: "you chose not to open it 👏", break: "mandatory break", weekly: "weekly limit reached", opens: "today's opens used up", total: "total screen-time limit", keyword: "blocked keyword", adult: "adult content", btn: "📊 Open FocusGate", more: "more", off: "⚠️ Lost contact with <b>{d}</b> — FocusGate may have been closed or the extension turned off." },
   ru: { head: "🛡 <b>FocusGate</b>", block: "закрыто", site: "вкладка закрыта", warn: "до дневного лимита 5 минут", warnp: "использовано {p}% дневного лимита", daily: "дневной лимит исчерпан", always: "заблокировано навсегда", schedule: "заблокировано по расписанию", focus: "во время фокуса", session: "время сессии вышло", mode: "заблокировано режимом", allow: "в фокусе только разрешённые", mindful: "вы решили не открывать 👏", break: "обязательный перерыв", weekly: "недельный лимит исчерпан", opens: "открытия на сегодня закончились", total: "общий лимит экранного времени", keyword: "запрещённое слово", adult: "контент для взрослых", btn: "📊 Открыть FocusGate", more: "ещё", off: "⚠️ Связь с <b>{d}</b> потеряна — возможно, FocusGate закрыт или расширение выключено." },
 };
+// 👪 Ota-ona qo'ygan limitlar: farzandning o'z sozlamasiga yozilmaydi, har sinxronlashda ustiga qo'shiladi
+async function familyRules(sb: any, uid: string): Promise<any[]> {
+  const { data } = await sb.from("fg_family").select("rules,leave_at").eq("child", uid);
+  return (data || []).filter((f: any) => !f.leave_at || new Date(f.leave_at).getTime() > Date.now()).flatMap((f: any) => Array.isArray(f.rules) ? f.rules : []);
+}
+// Xato matnidagi foydalanuvchi papkasi nomi yuborilgan bo'lsa ham saqlanmaydi
+const noPath = (s: unknown) => String(s || "").replace(/([\\/](?:Users|home)[\\/])[^\\/\s:]+/gi, "$1…").slice(0, 3000);
 // 🌙 Tungi jim rejim (conf.quiet {from,to}, conf.tzOff — brauzerdagi getTimezoneOffset daqiqalarda)
 function quietNow(conf: any) {
   const q = conf && conf.quiet; if (!q || !q.from || !q.to || q.from === q.to) return false;
@@ -367,6 +374,9 @@ Deno.serve(async (req) => {
         try { await tgNotify(sb, dev.user_id, ins || [], cfg?.config || {}); } catch (_) { /* Telegram xatosi sinxronlashni to'xtatmasin */ }
       }
     }
+    // 🐞 Dastur yoki kengaytma o'zi yiqilgan bo'lsa — xato matni (admin panelda bir xil xatolar birlashtiriladi)
+    const cr = body.crash;
+    if (cr && typeof cr === "object" && kind !== "phone") await sb.rpc("_fg_error", { p_uid: dev.user_id, p_src: kind === "ext" ? "ext" : "pc", p_ver: String(body.version || ""), p_msg: noPath(cr.msg), p_stack: noPath(cr.stack), p_os: String(dev.name || "").split(" · ")[kind === "ext" ? 1 : 0] || "" });
     // Bugun saytlarda o'tgan vaqt — barcha qurilmalar bo'yicha eng kattasi (kengaytma limitni to'g'ri hisoblashi uchun)
     let site_usage: Record<string, number> | undefined;
     if (DAY_RE.test(String(body.today || ""))) {
@@ -387,6 +397,8 @@ Deno.serve(async (req) => {
     }
     // 🧮 Barcha qurilmalar bo'yicha hisoblanadigan bloklar: haftalik limit, ochilishlar soni, umumiy ekran vaqti
     const conf = Object.assign({}, cfg?.config || {});
+    const fam = await familyRules(sb, dev.user_id);
+    if (fam.length) { conf.rules = fam.concat(Array.isArray(conf.rules) ? conf.rules : []); conf.pauseUntil = 0; conf.track = true; }
     try { conf.over = await overOf(sb, dev.user_id, conf, String(body.today || "")); } catch (_) { /* hisoblab bo'lmasa — bloklarsiz */ }
     let friend_reqs: { id: string; name: string }[] = [];
     try { [conf.calEvents, friend_reqs] = await Promise.all([calEventsOf(sb, dev.user_id), friendReqs(sb, dev.user_id)]); } catch (_) { /* kalendar va so'rovlar sinxronlashni to'xtatmasin */ }
@@ -399,6 +411,8 @@ Deno.serve(async (req) => {
     const { data: u } = await sb.auth.getUser(jwt);
     const uid = u?.user?.id;
     if (!uid) return json({ error: "unauthorized" }, 401);
+    // Ota-ona limiti bor: statistika tozalansa, bugungi limit ham noldan boshlanib ketadi
+    if ((await familyRules(sb, uid)).length) return json({ ok: false, error: "family" });
     const at = Date.now();
     const out: Record<string, number> = {};
     for (const t of ["fg_usage", "fg_events", "fg_sessions"]) {
@@ -435,6 +449,7 @@ Deno.serve(async (req) => {
     const uid = u?.user?.id;
     if (!uid) return json({ error: "unauthorized" }, 401);
     if (body.confirm !== true) return json({ error: "confirm" }, 400);
+    if ((await sb.rpc("_fg_parented", { p_uid: uid })).data === true) return json({ ok: false, error: "family" });
     // Boshqalarning chorlovlari qoladi, faqat bu odam ro'yxatdan chiqadi
     const { data: ch } = await sb.from("fg_challenges").select("id,members,accepted").contains("members", [uid]).neq("owner", uid);
     for (const c of ch || []) await sb.from("fg_challenges").update({ members: c.members.filter((x: string) => x !== uid), accepted: (c.accepted || []).filter((x: string) => x !== uid) }).eq("id", c.id);
