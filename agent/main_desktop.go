@@ -76,6 +76,7 @@ func main() {
 		return
 	}
 	st = LoadState()
+	clock.start(time.Now().UnixMilli(), st.LastNow, bootMs())
 	SetLang(st.Config.Lang)
 	cleanupOld()
 	if waitLock {
@@ -140,7 +141,7 @@ func notify(key, title, body string) {
 	c := st.Config
 	st.mu.Unlock()
 	if !strings.HasPrefix(key, "!") {
-		if !c.NotifOn() || QuietNow(&c, time.Now()) {
+		if !c.NotifOn() || QuietNow(&c, Now()) {
 			return
 		}
 		if strings.HasPrefix(key, "warn:") && c.NotifWarn != nil && !*c.NotifWarn {
@@ -149,7 +150,7 @@ func notify(key, title, body string) {
 		if !strings.HasPrefix(key, "warn:") && c.NotifBlock != nil && !*c.NotifBlock {
 			return
 		}
-	} else if QuietNow(&c, time.Now()) && (strings.HasPrefix(key, "!eye") || strings.HasPrefix(key, "!break")) {
+	} else if QuietNow(&c, Now()) && (strings.HasPrefix(key, "!eye") || strings.HasPrefix(key, "!break")) {
 		return
 	}
 	noteMu.Lock()
@@ -171,7 +172,7 @@ func reasonText(v Verdict) string {
 	case "schedule":
 		return Tr("r_schedule", v.Rule.From+"–"+v.Rule.To)
 	case "daily":
-		return Tr("r_daily", FmtDur(RuleMinutes(v.Rule, time.Now())*60))
+		return Tr("r_daily", FmtDur(RuleMinutes(v.Rule, Now())*60))
 	case "session":
 		return Tr("r_session")
 	case "mode":
@@ -273,11 +274,11 @@ func menuLoop() {
 				continue
 			}
 			st.mu.Lock()
-			st.Config.PauseUntil = time.Now().Add(15 * time.Minute).UnixMilli()
+			st.Config.PauseUntil = Now().Add(15 * time.Minute).UnixMilli()
 			st.mu.Unlock()
 			notify("!pause", Tr("pause_title"), Tr("pause_body"))
 		case <-mQuit.ClickedCh:
-			if st.Config.Strict && st.Config.FocusUntil > time.Now().UnixMilli() {
+			if st.Config.Strict && FocusBusy(&st.Config, Now()) {
 				go MessageBox("FocusGate", Tr("strict_quit"), 0x30)
 				continue
 			}
@@ -330,7 +331,7 @@ func startPairing() {
 			st.Token = tok
 			st.DeviceID = ""
 			st.DeviceName = name
-			st.ResetSeen = time.Now().UnixMilli() // yangi ulangan qurilma eski tozalashlarni qo'llamaydi
+			st.ResetSeen = Now().UnixMilli() // yangi ulangan qurilma eski tozalashlarni qo'llamaydi
 			st.mu.Unlock()
 			_ = st.Save()
 			pairMu.Lock()
@@ -353,10 +354,11 @@ func startPairing() {
 // ---------- Hisoblash ----------
 func trackLoop() {
 	tick := time.NewTicker(time.Second)
-	saveT := time.Now()
+	saveT, lastPomo := Now(), PomoPhase{}
 	var eyeStart, eyeLast time.Time
 	lastApp, lastActive := "", map[string]time.Time{} // ochilishlar soni: boshqa ilovadan o'tilsa (30 s dan ko'p tanaffus bilan)
-	for now := range tick.C {
+	for range tick.C {
+		now := Now()
 		st.mu.Lock()
 		cfg, cats := st.Config, st.AppCats
 		st.mu.Unlock()
@@ -399,7 +401,8 @@ func trackLoop() {
 		} else {
 			lastApp = ""
 		}
-		if now.Sub(saveT) > 30*time.Second {
+		pomoTick(&cfg, &lastPomo, now)
+		if d := now.Sub(saveT); d > 30*time.Second || d < 0 {
 			saveT = now
 			st.Prune(now)
 			_ = st.Save()
@@ -407,9 +410,14 @@ func trackLoop() {
 		if now.Second()%5 == 0 && mToday != nil {
 			mToday.SetTitle(Tr("today") + FmtDur(st.TotalToday(now)))
 			systray.SetTooltip(Tr("today_tip") + FmtDur(st.TotalToday(now)))
-			fu := cfg.FocusUntil
+			fu, key := cfg.FocusUntil, "focus_left"
+			if p := cfg.Pomo.At(now.UnixMilli()); p.On && fu <= now.UnixMilli() {
+				if fu = p.End; !p.Work {
+					key = "break_left"
+				}
+			}
 			if left := (fu - now.UnixMilli()) / 1000; left > 0 {
-				mFocus.SetTitle(Tr("focus_left", itoa(int(left/60))+":"+pad2(int(left%60))))
+				mFocus.SetTitle(Tr(key, itoa(int(left/60))+":"+pad2(int(left%60))))
 				mFocus.Show()
 			} else {
 				mFocus.Hide()
@@ -429,7 +437,9 @@ func pad2(n int) string {
 func enforceLoop() {
 	tick := time.NewTicker(2 * time.Second)
 	self := selfExe()
-	for now := range tick.C {
+	grace := newGraceBook()
+	for range tick.C {
+		now := Now()
 		st.mu.Lock()
 		cfg := st.Config
 		st.mu.Unlock()
@@ -441,14 +451,11 @@ func enforceLoop() {
 			}
 			v := Check(&cfg, st, exe, now)
 			if v.Blocked {
-				for _, pid := range pids {
-					_ = Kill(pid)
-				}
-				notify("kill:"+exe, Tr("closed", niceName(exe)), reasonText(v))
-				event(now, "block", exe, niceName(exe), v.Reason)
+				blockApp(grace, exe, pids, now, &cfg, v)
 				continue
 			}
 			if lim := SessionLimit(&cfg, st, exe); lim > 0 {
+				over := false
 				for _, pid := range pids {
 					seen[pid] = true
 					t0, ok := sessions[pid]
@@ -456,14 +463,17 @@ func enforceLoop() {
 						sessions[pid] = now
 						continue
 					}
-					if now.Sub(t0) >= time.Duration(lim)*time.Minute {
-						_ = Kill(pid)
-						notify("kill:"+exe, Tr("closed", niceName(exe)), reasonText(Verdict{true, "session", nil}))
-						event(now, "block", exe, niceName(exe), "session")
-					}
+					over = over || now.Sub(t0) >= time.Duration(lim)*time.Minute
+				}
+				if over {
+					grace.open[exe] = true // seans ruxsatli boshlangan — muhlat beriladi
+					blockApp(grace, exe, pids, now, &cfg, Verdict{true, "session", nil})
+					continue
 				}
 			}
+			grace.allowed(exe)
 		}
+		grace.end(func(exe string) bool { return len(procs[exe]) > 0 })
 		for pid := range sessions {
 			if !seen[pid] {
 				delete(sessions, pid)
@@ -512,6 +522,66 @@ func enforceLoop() {
 	}
 }
 
+// blockApp — bloklangan dastur: avval "ishingizni saqlang" (muhlat), keyin yumshoq yopish, javob bo'lmasa — majburan.
+func blockApp(g *graceBook, exe string, pids []uint32, now time.Time, cfg *Config, v Verdict) {
+	sec := cfg.GraceSec()
+	switch g.blocked(exe, now, sec) {
+	case actWarn:
+		notify("!grace:"+exe, Tr("grace_title", niceName(exe), itoa(sec)), Tr("grace_body", reasonText(v)))
+	case actClose:
+		for _, pid := range pids {
+			CloseSoft(pid)
+		}
+		notify("kill:"+exe, Tr("closed", niceName(exe)), reasonText(v))
+		event(now, "block", exe, niceName(exe), v.Reason)
+	case actKill:
+		for _, pid := range pids {
+			_ = Kill(pid)
+		}
+	}
+}
+
+// pomoTick — 🍅 ish va tanaffus almashganda xabar.
+func pomoTick(cfg *Config, last *PomoPhase, now time.Time) {
+	p := cfg.Pomo.At(now.UnixMilli())
+	prev := *last
+	*last = p
+	if p == prev || (!prev.On && !p.On) {
+		return
+	}
+	min := itoa(int((p.End - now.UnixMilli() + 59999) / 60000))
+	switch {
+	case p.On && p.Work:
+		notify("!pomo:w"+itoa(p.Round), Tr("pomo_work", min), Tr("pomo_round", itoa(p.Round), itoa(cfg.Pomo.Rounds)))
+	case p.On:
+		notify("!pomo:b"+itoa(p.Round), Tr("pomo_break", min), Tr("pomo_break_body"))
+	case cfg.Pomo != nil && cfg.Pomo.Start > 0 && now.UnixMilli() >= prev.End:
+		notify("!pomo:end", Tr("pomo_end"), Tr("pomo_end_body"))
+	}
+}
+
+// friendNotes — 👥 yangi do'stlik so'rovlari haqida bir martadan xabar.
+func friendNotes(list []FriendReq) {
+	st.mu.Lock()
+	old := map[string]bool{}
+	for _, id := range st.SeenReqs {
+		old[id] = true
+	}
+	ids := make([]string, 0, len(list))
+	var fresh []FriendReq
+	for _, r := range list {
+		ids = append(ids, r.ID)
+		if !old[r.ID] {
+			fresh = append(fresh, r)
+		}
+	}
+	st.SeenReqs = ids
+	st.mu.Unlock()
+	for _, r := range fresh {
+		notify("!friend:"+r.ID, Tr("friend_title", r.Name), Tr("friend_body"))
+	}
+}
+
 // allowEnforce — oq ro'yxatdan tashqari faol oyna: sayt bo'lsa tab yopiladi, dastur bo'lsa oyna yig'iladi.
 func allowEnforce(cfg *Config, fg Foreground, now time.Time) {
 	if Browsers[fg.Exe] {
@@ -545,7 +615,7 @@ var (
 // mindfulAsk — ongli ochish: oyna yig'iladi, kutish vaqtidan keyin savol; "Ha" — N daqiqa ruxsat, "Yo'q" — yopiladi.
 func mindfulAsk(cfg *Config, fg Foreground, procs map[string][]uint32) {
 	mindMu.Lock()
-	if time.Now().Before(mindGrant[fg.Exe]) {
+	if Now().Before(mindGrant[fg.Exe]) {
 		mindMu.Unlock()
 		return
 	}
@@ -571,7 +641,7 @@ func mindfulAsk(cfg *Config, fg Foreground, procs map[string][]uint32) {
 		yes := MessageBox("FocusGate", Tr("mind_q", name, FmtDur(mins*60)), 0x04|0x20) == 6
 		mindMu.Lock()
 		if yes {
-			mindGrant[exe] = time.Now().Add(time.Duration(mins) * time.Minute)
+			mindGrant[exe] = Now().Add(time.Duration(mins) * time.Minute)
 		}
 		delete(mindAsk, exe)
 		mindMu.Unlock()
@@ -582,7 +652,7 @@ func mindfulAsk(cfg *Config, fg Foreground, procs map[string][]uint32) {
 		for _, pid := range Processes()[exe] {
 			_ = Kill(pid)
 		}
-		event(time.Now(), "block", exe, name, "mindful")
+		event(Now(), "block", exe, name, "mindful")
 	}()
 }
 
@@ -600,7 +670,7 @@ func deviceName() string {
 func niceName(exe string) string {
 	st.mu.Lock()
 	defer st.mu.Unlock()
-	if u := st.Usage[DayKey(time.Now())][exe]; u != nil && u.Label != "" {
+	if u := st.Usage[DayKey(Now())][exe]; u != nil && u.Label != "" {
 		return u.Label
 	}
 	return prettyExe(exe)
@@ -632,7 +702,8 @@ func doSync() bool {
 	st.mu.Lock()
 	seen := st.ResetSeen
 	st.mu.Unlock()
-	res, err := Sync(tok, deviceName(), seen, st.Rows(time.Now()), apps, events)
+	sent := bootMs()
+	res, err := Sync(tok, deviceName(), seen, st.Rows(Now()), apps, events)
 	if err != nil {
 		st.ReturnEvents(events)
 	}
@@ -652,6 +723,8 @@ func doSync() bool {
 		setStatus(Tr("offline"))
 		return false
 	}
+	clock.set(res.Now, sent+(bootMs()-sent)/2) // server vaqti — kompyuter soatidan mustaqil
+	friendNotes(res.Friends)
 	if st.ApplyReset(res.Config.StatsResetAt) {
 		_ = st.Save() // saytda statistika tozalandi — bu kompyuterdagi hisob ham noldan
 	}
@@ -675,7 +748,7 @@ func doSync() bool {
 	}
 	name := st.DeviceName
 	cmd := st.Config.Cmd
-	run := cmd != nil && cmd.ID != "" && cmd.ID != st.LastCmd && time.Now().UnixMilli()-cmd.At < 3600*1000
+	run := cmd != nil && cmd.ID != "" && cmd.ID != st.LastCmd && Now().UnixMilli()-cmd.At < 3600*1000
 	if cmd != nil && cmd.ID != "" {
 		st.LastCmd = cmd.ID // eski buyruq yangi o'rnatilganda bajarilmasin
 	}

@@ -436,3 +436,70 @@ func TestNewRuleKinds(t *testing.T) {
 		t.Fatal("keyword")
 	}
 }
+
+func TestTrustedClock(t *testing.T) {
+	var c trustedClock
+	c.start(1000, 5000, 100) // tizim soati oxirgi saqlangan vaqtdan orqada — orqaga ketmaydi
+	if c.at(100) != 5000 || c.at(1100) != 6000 {
+		t.Fatal(c.at(100), c.at(1100))
+	}
+	c.set(90000, 2000)
+	if c.at(2500) != 90500 {
+		t.Fatal(c.at(2500))
+	}
+	c.set(0, 3000) // eski server: vaqt kelmadi
+	if c.at(3000) != 91000 {
+		t.Fatal(c.at(3000))
+	}
+}
+
+func TestGrace(t *testing.T) {
+	g, t0 := newGraceBook(), time.Unix(1000, 0)
+	at := func(s int) time.Time { return t0.Add(time.Duration(s) * time.Second) }
+	run := map[string]bool{"a.exe": true}
+	end := func() { g.end(func(e string) bool { return run[e] }) }
+	g.allowed("a.exe")
+	end()
+	want := []struct {
+		s int
+		a graceAct
+	}{{2, actWarn}, {4, actWait}, {30, actWait}, {32, actClose}, {34, actWait}, {47, actKill}}
+	for _, w := range want {
+		if a := g.blocked("a.exe", at(w.s), 30); a != w.a {
+			t.Fatalf("%ds: %v, kutilgan %v", w.s, a, w.a)
+		}
+		end()
+	}
+	run["a.exe"] = false // yopildi
+	end()
+	run["a.exe"] = true // bloklangan paytda qayta ochildi — muhlat yo'q
+	if a := g.blocked("a.exe", at(60), 30); a != actClose {
+		t.Fatal("qayta ochilganda muhlat berildi", a)
+	}
+	g.allowed("b.exe")
+	if a := g.blocked("b.exe", at(61), 0); a != actClose {
+		t.Fatal("muhlat o'chirilgan, lekin berildi", a)
+	}
+}
+
+func TestPomo(t *testing.T) {
+	m := int64(60000)
+	p := &Pomo{Start: 1000 * m, Work: 25, Brk: 5, Long: 15, Every: 2, Rounds: 3}
+	for _, c := range []struct {
+		min int64
+		w   PomoPhase
+	}{{-1, PomoPhase{}}, {0, PomoPhase{true, true, 1, 1025 * m}}, {25, PomoPhase{true, false, 1, 1030 * m}}, {30, PomoPhase{true, true, 2, 1055 * m}},
+		{55, PomoPhase{true, false, 2, 1070 * m}}, {70, PomoPhase{true, true, 3, 1095 * m}}, {95, PomoPhase{}}} {
+		if got := p.At((1000 + c.min) * m); got != c.w {
+			t.Fatalf("%d: %+v, kutilgan %+v", c.min, got, c.w)
+		}
+	}
+	cfg := &Config{Pomo: p, CalEvents: []CalEvent{{S: 2000 * m, E: 2010 * m}}}
+	on := func(x int64) bool { return FocusOn(cfg, time.UnixMilli(x*m)) }
+	if !on(1001) || on(1026) || !on(2005) || on(2010) || !FocusBusy(cfg, time.UnixMilli(1026*m)) {
+		t.Fatal("FocusOn/FocusBusy")
+	}
+	if (*Pomo)(nil).At(5).On {
+		t.Fatal("nil")
+	}
+}

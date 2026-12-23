@@ -23,6 +23,7 @@
     "tabs",
     "alarms",
     "idle",
+    "notifications",
     "declarativeNetRequest"
   ],
   "host_permissions": [

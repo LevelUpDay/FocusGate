@@ -17,6 +17,10 @@ export const KNOWN = [
   ['site:pinterest', 'Pinterest', ['pinterest.com']],
 ];
 
+// 🕒 Ishonchli vaqt: kompyuter soati o'zgartirilsa ham server vaqti bo'yicha (farq har sinxronda yangilanadi)
+export const clock = { off: 0 };
+export function now() { return new Date(Date.now() + clock.off); }
+
 // Tizim/ichki sahifalar hisoblanmaydi va bloklanmaydi
 const SKIP = /^(newtab|extensions|settings|chrome|edge|about|devtools)$/;
 
@@ -62,17 +66,32 @@ export function isSection(key) { return key.indexOf('#') !== -1; }
 function hm(s) { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : 0; }
 function weekday(d) { const wd = d.getDay(); return wd === 0 ? 7 : wd; }
 // Kunlik limit bugun necha daqiqa (r.perDay: "1".."7" → daqiqa)
-export function ruleMinutes(r, d = new Date()) {
+export function ruleMinutes(r, d = now()) {
   const v = r.perDay && r.perDay[String(weekday(d))]; let m = v != null ? +v : (r.minutes || 0);
   if (m > 0 && r.extra && r.extra.day === dayKey(d)) m += +r.extra.min || 0; // tangaga sotib olingan qo'shimcha vaqt
   return m;
 }
-export function modeActive(m, d = new Date()) { return !!(m && (m.on || (m.sched && inSchedule(m, d)))); }
+export function modeActive(m, d = now()) { return !!(m && (m.on || (m.sched && inSchedule(m, d)))); }
 // Jadval: asosiy oraliq yoki qo'shimcha oraliqlardan biri (r.ranges)
 export function inRule(r, d) { return inSchedule(r, d) || (r.ranges || []).some((w) => inSchedule({ days: r.days, from: w.from, to: w.to }, d)); }
 // Fokus: qo'lda boshlangan yoki takrorlanadigan reja (cfg.focusPlans)
-export function focusOn(cfg, d = new Date()) {
-  if ((cfg.focusUntil || 0) > d.getTime()) return true;
+// 🍅 Pomodoro bosqichi (agent/guard.go → Pomo.At va focusgate.js → pomoAt bilan bir xil): {work, round, end} yoki null
+export function pomoAt(p, ms) {
+  if (!p || !(p.start > 0) || !(p.work > 0) || !(p.rounds > 0) || p.rounds > 24 || ms < p.start) return null;
+  let t = p.start;
+  for (let i = 1; i <= p.rounds; i++) {
+    t += p.work * 60000;
+    if (ms < t) return { work: true, round: i, end: t };
+    if (i === p.rounds) break;
+    t += (p.every > 0 && i % p.every === 0 && p.long > 0 ? p.long : p.brk || 0) * 60000;
+    if (ms < t) return { work: false, round: i, end: t };
+  }
+  return null;
+}
+export function focusOn(cfg, d = now()) {
+  const ms = d.getTime(), po = pomoAt(cfg.pomo, ms);
+  if ((cfg.focusUntil || 0) > ms || (po && po.work)) return true;
+  if ((cfg.calEvents || []).some((e) => ms >= e.s && ms < e.e)) return true; // 📅 kalendardagi dars / ish
   return (cfg.focusPlans || []).some((p) => { if (!p.on || !(p.min > 0)) return false; const s = hm(p.at), e = s + p.min; return inSchedule({ days: p.days, from: p.at, to: String(Math.floor(e / 60) % 24).padStart(2, '0') + ':' + String(e % 60).padStart(2, '0') }, d); });
 }
 // Kalit so'z: manzil yoki sarlavhada (kamida 3 harf)
@@ -102,29 +121,29 @@ export function forMe(cfg, r) {
   if (!Array.isArray(d) || !d.length || !cfg._me) return true;
   return d.includes(cfg._me) || (!!cfg._pc && d.includes(cfg._pc));
 }
-export function check(cfg, key, used, now = new Date()) {
+export function check(cfg, key, used, at = now()) {
   if (!cfg || !key) return null;
   const usedOf = typeof used === 'function' ? used : () => used || 0;
-  const ms = now.getTime();
+  const ms = at.getTime();
   if (!cfg.strict && (cfg.pauseUntil || 0) > ms) return null;
-  const fo = focusOn(cfg, now);
+  const fo = focusOn(cfg, at);
   if (fo && (cfg.focusApps || []).some((f) => f.on && matches(cfg, f.app, key))) return { reason: 'focus' };
   if (fo && cfg.allowOnly && !allowedSite(cfg, key)) return { reason: 'allow' };
   for (const m of cfg.modes || []) {
-    if (!modeActive(m, now)) continue;
+    if (!modeActive(m, at)) continue;
     const inList = (m.apps || []).some((f) => f.app && matches(cfg, f.app, key));
     if (m.allow ? !inList : inList) return { reason: m.allow ? 'allow' : 'mode', rule: { label: m.name } };
   }
   for (const o of cfg.over || []) if (o.app && matches(cfg, o.app, key)) return { reason: o.reason, rule: { label: o.label } };
-  const today = dayKey(now);
+  const today = dayKey(at);
   for (const r of cfg.rules || []) {
     if (!r.on || !r.app || r.skip === today || !forMe(cfg, r) || !matches(cfg, r.app, key)) continue;
     if (r.kind === 'always') return { reason: 'always', rule: r };
-    if (r.kind === 'schedule' && inRule(r, now)) return { reason: 'schedule', rule: r };
-    const lim = r.kind === 'daily' ? ruleMinutes(r, now) : 0;
+    if (r.kind === 'schedule' && inRule(r, at)) return { reason: 'schedule', rule: r };
+    const lim = r.kind === 'daily' ? ruleMinutes(r, at) : 0;
     if (lim > 0 && usedOf(r.app.startsWith('cat:') ? r.app : key) >= lim * 60) return { reason: 'daily', rule: Object.assign({}, r, { minutes: lim }) };
   }
   return null;
 }
 
-export function dayKey(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+export function dayKey(d = now()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }

@@ -89,6 +89,12 @@ create table public.fg_sessions (
   ended_at timestamptz, joined_from uuid
 );
 create index fg_sessions_user on public.fg_sessions (user_id, started_at desc);
+create table public.fg_calendar ( -- 📅 kalendar: havola faqat serverda qoladi (url ustuni saytga ham berilmaydi)
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  url text not null, tz text not null default 'UTC', enabled boolean not null default true,
+  filter text not null default '' check (char_length(filter) <= 200),
+  events jsonb not null default '[]'::jsonb, err text, fetched_at timestamptz not null default now()
+);
 create table public.fg_live ( -- 📡 "yangi ma'lumot keldi" signali (Realtime)
   user_id uuid primary key references auth.users(id) on delete cascade,
   at timestamptz not null default now()
@@ -141,7 +147,7 @@ create table public.telegram_state (k text primary key, v text, updated_at times
 
 -- ============ RLS va huquqlar ============
 do $$ declare t text; begin
-  foreach t in array array['profiles','friendships','friend_requests','fg_config','fg_devices','fg_pair','fg_usage','fg_events','fg_sessions','fg_live',
+  foreach t in array array['profiles','friendships','friend_requests','fg_config','fg_devices','fg_pair','fg_usage','fg_events','fg_sessions','fg_live','fg_calendar',
     'fg_challenges','fg_lock','fg_trusted','fg_lock_requests','telegram_links','telegram_link_codes','telegram_state'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
@@ -155,7 +161,10 @@ grant select, insert on public.fg_sessions, public.fg_challenges, public.fg_lock
 grant update (ended_at) on public.fg_sessions to authenticated;
 grant update (status, decided_at) on public.fg_lock_requests to authenticated;
 grant update (enabled, prefs, lang) on public.telegram_links to authenticated;
+grant select (user_id, enabled, filter, events, err, fetched_at), update (enabled, filter) on public.fg_calendar to authenticated;
 
+create policy own_sel on public.fg_calendar for select to authenticated using (user_id = (select auth.uid()));
+create policy own_upd on public.fg_calendar for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy own_sel on public.profiles for select to authenticated using (id = (select auth.uid()));
 create policy own_sel on public.fg_config for select to authenticated using (user_id = (select auth.uid()));
 create policy own_ins on public.fg_config for insert to authenticated with check (user_id = (select auth.uid()));
@@ -465,6 +474,21 @@ select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'photo'
   'screen_min', round(coalesce(scr.s, 0) / 60.0), 'max_min', round(coalesce(scr.mx, 0) / 60.0), 'days', coalesce(scr.days, 0), 'focus_min', coalesce(foc.mins, 0))), '[]'::jsonb)
 from m join profiles p on p.id = m.uid left join scr on scr.user_id = m.uid left join foc on foc.user_id = m.uid $$;
 
+-- 📊 Oylik / yillik hisobot: kunlar, ilovalar va fokus (saytlar — qurilmalar bo'yicha eng kattasi, dasturlar — yig'indi)
+create function public.fg_report(p_from date, p_to date) returns jsonb language sql stable security definer set search_path = 'public' as $$
+  with d as (select u.day, u.app, max(u.label) label, case when u.app like 'site:%' then max(u.seconds) else sum(u.seconds) end s from fg_usage u
+    where u.user_id = auth.uid() and u.day between p_from and p_to and p_to - p_from <= 370 and position('#' in u.app) = 0 group by u.day, u.app),
+  dd as (select day, sum(s)::bigint s from d group by day),
+  aa as (select app, max(label) label, sum(s)::bigint s from d group by app order by 3 desc limit 60),
+  ff as (select started_at::date as day, sum(least(planned_min, greatest(0, extract(epoch from (coalesce(ended_at, least(now(), started_at + make_interval(mins => planned_min))) - started_at)) / 60)))::int m
+    from fg_sessions where user_id = auth.uid() and started_at::date between p_from and p_to and p_to - p_from <= 370 group by 1)
+  select jsonb_build_object('days', coalesce((select jsonb_agg(jsonb_build_array(day, s) order by day) from dd), '[]'::jsonb),
+    'apps', coalesce((select jsonb_agg(jsonb_build_array(app, label, s) order by s desc) from aa), '[]'::jsonb),
+    'focus', coalesce((select jsonb_agg(jsonb_build_array(day, m) order by day) from ff), '[]'::jsonb),
+    'first', (select min(day) from fg_usage where user_id = auth.uid())) $$;
+-- 🕒 Server vaqti (ms): kompyuter soati noto'g'ri bo'lsa ham fokus va pauza to'g'ri tugasin
+create function public.fg_now() returns bigint language sql stable set search_path = '' as $$ select (extract(epoch from now()) * 1000)::bigint $$;
+
 -- ============ Server ishlari ============
 create function public.fg_weekly_summary(p_today date) returns table (user_id uuid, this_sec bigint, prev_sec bigint, top jsonb) language sql stable security definer set search_path = 'public' as $$
   with d as (select u.user_id, u.day, u.app, max(u.label) label, case when u.app like 'site:%' then max(u.seconds) else sum(u.seconds) end s from fg_usage u
@@ -494,7 +518,7 @@ grant execute on function public.is_username_available(text) to anon, authentica
 grant execute on function public.get_my_friends_data(), public.search_users(text), public.send_friend_request(uuid), public.friend_respond(uuid, boolean), public.remove_friend(uuid), public.tg_link_code(),
   public.fg_link_device(uuid, uuid), public.fg_rename_device(uuid, text), public.fg_lock_status(text), public.fg_lock_unlock(text, text, text), public.fg_lock_set(text, text, text, text, int),
   public.fg_lock_reset(text, text, text), public.fg_lock_ttl(text, int), public.fg_trusted_revoke(text, text), public.fg_world_stats(int), public.fg_friends_board(int), public.fg_friends_focus(),
-  public.fg_challenge_join(uuid), public.fg_challenge_leave(uuid), public.fg_challenge_stats(uuid) to authenticated;
+  public.fg_challenge_join(uuid), public.fg_challenge_leave(uuid), public.fg_challenge_stats(uuid), public.fg_report(date, date), public.fg_now() to authenticated;
 grant execute on function public.fg_weekly_summary(date), public.cron_ok(text) to service_role;
 
 alter publication supabase_realtime add table public.fg_live, public.fg_lock_requests;

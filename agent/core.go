@@ -131,6 +131,9 @@ type Config struct {
 	Quiet      *Win              `json:"quiet"`      // tungi jim rejim: shu oraliqda bildirishnoma chiqmaydi
 	NotifBlock *bool             `json:"notifBlock"` // bloklanganda xabar (standart — ha)
 	NotifWarn  *bool             `json:"notifWarn"`  // limit ogohlantirishi (standart — ha)
+	Grace      *int              `json:"grace"`      // yopishdan oldin "ishingizni saqlang" muhlati (soniya; standart 30, 0 — darhol)
+	Pomo       *Pomo             `json:"pomo"`       // 🍅 ish/tanaffus navbati
+	CalEvents  []CalEvent        `json:"calEvents"`  // 📅 serverdan: kalendardagi yaqin tadbirlar
 	Cmd        *Cmd              `json:"cmd"`        // saytdan buyruq: update | restart
 	Lang       string            `json:"lang"` // FocusGate'da tanlangan til: uz | en | ru // foydalanuvchi o'zgartirgan kategoriyalar: ilova → kategoriya
 }
@@ -159,6 +162,8 @@ type State struct {
 	AppCats    map[string]string               `json:"appCats"`    // skanerda aniqlangan kategoriyalar (o'rnatilgan papka bo'yicha)
 	ResetSeen  int64                           `json:"resetSeen"`  // qaysi tozalashgacha mahalliy hisob o'chirilgan (ms)
 	LastCmd    string                          `json:"lastCmd"`    // saytdan kelgan oxirgi bajarilgan buyruq (cfg.cmd.id)
+	LastNow    int64                           `json:"lastNow"`    // oxirgi ishonchli vaqt (ms): soat orqaga surilsa ham hisob orqaga ketmaydi
+	SeenReqs   []string                        `json:"seenReqs"`   // xabari ko'rsatilgan do'stlik so'rovlari
 	lastEvent  map[string]time.Time
 	mu         sync.Mutex
 }
@@ -303,7 +308,9 @@ func configDir() string {
 func statePath() string { return filepath.Join(configDir(), "FocusGate", "state.json") }
 
 func (s *State) Save() error {
+	now := Now().UnixMilli()
 	s.mu.Lock()
+	s.LastNow = now
 	b, err := json.MarshalIndent(s, "", " ")
 	s.mu.Unlock()
 	if err != nil {
@@ -514,7 +521,10 @@ func ModeActive(m *Mode, t time.Time) bool {
 }
 
 // FocusOn — fokus sessiyasi davom etmoqdami.
-func FocusOn(cfg *Config, t time.Time) bool { return cfg.FocusUntil > t.UnixMilli() || planOn(cfg, t) }
+func FocusOn(cfg *Config, t time.Time) bool {
+	ms := t.UnixMilli()
+	return cfg.FocusUntil > ms || cfg.Pomo.At(ms).Work || planOn(cfg, t) || calOn(cfg, ms)
+}
 
 // Allowed — "faqat ruxsat etilganlar" fokus rejimida ilova ruxsat etilganmi.
 func Allowed(cfg *Config, st *State, app string) bool {

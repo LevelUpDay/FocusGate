@@ -209,6 +209,9 @@ func processPath(pid uint32) string {
 	return ""
 }
 
+// CloseSoft — ilovadan "Quit" so'raladi: saqlanmagan ish bo'lsa, u o'zi so'raydi. Oynasiz yordamchi jarayonlarga tegilmaydi.
+func CloseSoft(pid uint32) { C.fgQuit(C.int32_t(pid)) }
+
 // Kill — avval SIGTERM, 2 s dan keyin ham tirik bo'lsa — SIGKILL.
 func Kill(pid uint32) error {
 	if err := syscall.Kill(int(pid), syscall.SIGTERM); err != nil {

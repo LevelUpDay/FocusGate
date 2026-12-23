@@ -150,6 +150,10 @@ void fgCmdW(int32_t pid) {
   }
 }
 
+void fgQuit(int32_t pid) {
+  @autoreleasepool { [[NSRunningApplication runningApplicationWithProcessIdentifier:pid] terminate]; }
+}
+
 void fgHide(int32_t pid) {
   @autoreleasepool { [[NSRunningApplication runningApplicationWithProcessIdentifier:pid] hide]; }
 }

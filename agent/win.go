@@ -30,6 +30,7 @@ var (
 	pGetWindowTextLengthW    = user32.NewProc("GetWindowTextLengthW")
 	pMessageBoxW             = user32.NewProc("MessageBoxW")
 	pKeybdEvent              = user32.NewProc("keybd_event")
+	pPostMessageW            = user32.NewProc("PostMessageW")
 	pShowWindow              = user32.NewProc("ShowWindow")
 	pSetForegroundWindow     = user32.NewProc("SetForegroundWindow")
 	pGetTickCount            = kernel32.NewProc("GetTickCount")
@@ -156,6 +157,23 @@ func Processes() map[string][]uint32 {
 		out[name] = append(out[name], pe.ProcessID)
 	}
 	return out
+}
+
+// CloseSoft — oynalariga WM_CLOSE: dastur "Saqlansinmi?" deb so'rashi mumkin. Oynasi yo'q jarayon tegilmaydi (keyin Kill yopadi).
+var closePID uint32
+var closeMu sync.Mutex
+var enumCloseCb = syscall.NewCallback(func(hwnd uintptr, _ uintptr) uintptr {
+	if v, _, _ := pIsWindowVisible.Call(hwnd); v != 0 && pidOf(hwnd) == closePID {
+		pPostMessageW.Call(hwnd, 0x0010 /*WM_CLOSE*/, 0, 0)
+	}
+	return 1
+})
+
+func CloseSoft(pid uint32) {
+	closeMu.Lock()
+	defer closeMu.Unlock()
+	closePID = pid
+	pEnumWindows.Call(enumCloseCb, 0)
 }
 
 // Kill — jarayonni yopadi.

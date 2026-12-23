@@ -1,4 +1,4 @@
-import { dayKey } from './rules.js';
+import { dayKey, clock, now, pomoAt } from './rules.js';
 // Til: saytda tanlangani (cfg.lang), bo'lmasa brauzer tili
 let LANG = /^ru/.test(navigator.language || '') ? 'ru' : /^uz/.test(navigator.language || '') ? 'uz' : 'en';
 const L = (a, b, c) => (LANG === 'ru' ? c : LANG === 'uz' ? a : b);
@@ -8,6 +8,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 async function render() {
   const o = await chrome.storage.local.get(['token', 'usage', 'cfg', 'device', 'pair', 'syncedAt']);
+  clock.off = (o.cfg && +o.cfg._off) || 0;
   if (o.cfg && ['uz', 'en', 'ru'].includes(o.cfg.lang)) LANG = o.cfg.lang;
   const day = (o.usage || {})[dayKey()] || {};
   const list = Object.keys(day).filter((k) => k.indexOf('#') === -1).map((k) => ({ k, l: day[k].label || k.replace(/^site:/, ''), s: day[k].s })).sort((a, b) => b.s - a.s);
@@ -17,9 +18,9 @@ async function render() {
   $('st').textContent = o.token ? L('Ulangan', 'Connected', 'Подключено') : L('Ulanmagan', 'Not connected', 'Не подключено');
   $('st').className = 'pill' + (o.token ? '' : ' off');
   $('dev').textContent = o.device && o.device.name ? o.device.name : '';
-  const left = ((o.cfg && o.cfg.focusUntil) || 0) - Date.now();
+  const po = pomoAt(o.cfg && o.cfg.pomo, now().getTime()), left = Math.max((o.cfg && o.cfg.focusUntil) || 0, po ? po.end : 0) - now();
   $('focus').style.display = o.token && left > 0 ? 'block' : 'none';
-  if (left > 0) $('focus').textContent = '🎯 ' + L('Fokus', 'Focus', 'Фокус') + ': ' + Math.floor(left / 60000) + ':' + String(Math.floor(left / 1000) % 60).padStart(2, '0') + ' ' + L('qoldi', 'left', 'осталось');
+  if (left > 0) $('focus').textContent = (po && !po.work ? '☕ ' + L('Tanaffus', 'Break', 'Перерыв') : '🎯 ' + L('Fokus', 'Focus', 'Фокус')) + ': ' + Math.floor(left / 60000) + ':' + String(Math.floor(left / 1000) % 60).padStart(2, '0') + ' ' + L('qoldi', 'left', 'осталось');
   let h = '';
   if (!o.token) {
     h += '<div class="note">' + esc(L('Akkauntingizga ulang — limitlar, fokus va saytlarni bloklash shu yerda ishlaydi.', 'Connect your account — limits, focus and site blocking work here.', 'Подключите аккаунт — лимиты, фокус и блокировка сайтов заработают здесь.')) + '</div>';
@@ -33,7 +34,7 @@ async function render() {
     h += '<div class="btns"><a class="p" href="https://levelupday.github.io/FocusGate/" target="_blank">📊 ' + esc(L('Limitlar', 'Limits', 'Лимиты')) + '</a><button class="g" id="sync">↻ ' + esc(L('Yangilash', 'Refresh', 'Обновить')) + '</button></div>';
   }
   // Yangi versiya bormi? (qo'lda o'rnatilgan kengaytma o'zi yangilanmaydi)
-  try {
+  if (!chrome.runtime.getManifest().update_url) try { // do'kondan o'rnatilgani o'zi yangilanadi
     const v = await (await fetch('https://levelupday.github.io/FocusGate/downloads/version.json?t=' + Math.floor(Date.now() / 3600000), { cache: 'no-store' })).json();
     const cur = chrome.runtime.getManifest().version, nv = v && v.ext;
     const newer = nv && nv.split('.').map(Number).some((x, i, arr) => { const c = cur.split('.').map(Number); for (let j = 0; j < arr.length; j++) { if ((arr[j] || 0) !== (c[j] || 0)) return (arr[j] || 0) > (c[j] || 0); } return false; });

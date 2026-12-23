@@ -3,7 +3,7 @@
 //  • Bloklangan saytni (doimiy / jadval / kunlik limit / fokus) "bloklandi" sahifasiga yo'naltiradi
 //  • Har daqiqada server bilan sinxronlanadi: foydalanish → server, sozlamalar ← server (Windows agenti bilan bir xil)
 //  • Ulash: FocusGate saytida "Ulash" tasdiqlanadi (#fgpair=KOD)
-import { siteOf, check, dayKey, catOf, isSection, mindfulSite, ruleMinutes, forMe, keywordHit } from './rules.js';
+import { siteOf, check, dayKey, catOf, isSection, mindfulSite, ruleMinutes, forMe, keywordHit, clock, now, pomoAt, inSchedule } from './rules.js';
 
 const FN = 'https://fhfffabubxoqfwerawom.supabase.co/functions/v1/focusgate';
 const APP = 'https://levelupday.github.io/FocusGate/';
@@ -15,7 +15,7 @@ const S = {
   async get(k) { const o = await chrome.storage.local.get(k); return o[k]; },
   async set(o) { await chrome.storage.local.set(o); },
 };
-async function cfgOf() { return (await S.get('cfg')) || {}; }
+async function cfgOf() { const c = (await S.get('cfg')) || {}; clock.off = +c._off || 0; return c; }
 
 async function api(body) {
   const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -53,7 +53,7 @@ async function pollPair() {
       try {
         const r = await api({ action: 'pair_poll', code: p.code });
         if (r.token) {
-          await S.set({ token: r.token, pair: null, resetSeen: Date.now() });
+          await S.set({ token: r.token, pair: null, resetSeen: now().getTime() });
           notifyPopup();
           sync();
           break;
@@ -67,13 +67,14 @@ async function pollPair() {
 // ---------- Vaqtni hisoblash ----------
 // Joriy segment storage.session'da (service worker uxlab qolsa ham yo'qolmaydi)
 async function flush(next) {
+  await cfgOf(); // clock.off
   const { cur } = await chrome.storage.session.get('cur');
-  const now = Date.now();
+  const t = now().getTime();
   if (cur && cur.key) {
-    const sec = Math.min(30 * 60, Math.max(0, Math.round((now - cur.since) / 1000)));
+    const sec = Math.min(30 * 60, Math.max(0, Math.round((t - cur.since) / 1000)));
     if (sec > 0) await addUsage(cur.key, cur.label, sec, new Date(cur.since));
   }
-  await chrome.storage.session.set({ cur: next === undefined ? (cur && cur.key ? { ...cur, since: now } : null) : next });
+  await chrome.storage.session.set({ cur: next === undefined ? (cur && cur.key ? { ...cur, since: t } : null) : next });
 }
 // Yozuvlar ketma-ket (navbat bilan) — bir vaqtda kelgan bo'lim xabarlari bir-birini o'chirib yubormasin
 let usageQ = Promise.resolve();
@@ -89,7 +90,7 @@ async function addUsageNow(key, label, sec, at, open) {
   u.label = label || u.label; u.s += sec; u.h[at.getHours()] += sec;
   if (open) { u.o = (u.o || 0) + 1; (u.oh || (u.oh = new Array(24).fill(0)))[at.getHours()]++; }
   // 4 kundan eskilari o'chiriladi
-  const keep = new Set([0, 1, 2, 3].map((i) => dayKey(new Date(Date.now() - i * 86400000))));
+  const keep = new Set([0, 1, 2, 3].map((i) => dayKey(new Date(now() - i * 86400000))));
   Object.keys(usage).forEach((k) => { if (!keep.has(k)) delete usage[k]; });
   await S.set({ usage });
 }
@@ -107,10 +108,10 @@ async function refreshCurrent() {
   if (site && (!cur || cur.key !== site.key)) {
     const { seen } = await chrome.storage.session.get('seen');
     const m = seen || {};
-    if (!m[site.key] || Date.now() - m[site.key] > 30000) await addUsage(site.key, site.label, 0, new Date(), true);
+    if (!m[site.key] || Date.now() - m[site.key] > 30000) await addUsage(site.key, site.label, 0, now(), true);
   }
   if (cur && cur.key) { const { seen } = await chrome.storage.session.get('seen'); const m = seen || {}; m[cur.key] = Date.now(); await chrome.storage.session.set({ seen: m }); }
-  await flush(site ? { key: site.key, label: site.label, tabId: tab.id, since: Date.now() } : null);
+  await flush(site ? { key: site.key, label: site.label, tabId: tab.id, since: now().getTime() } : null);
 }
 
 // ---------- Bloklash ----------
@@ -119,9 +120,9 @@ async function usedToday(key) {
   let local = ((usage[dayKey()] || {})[key] || {}).s || 0;
   // Kun boshlanishi (cfg.dayStart, masalan 4): yarim tundan keyin ham kechagi limit davom etadi
   const ds = +((await cfgOf()).dayStart) || 0;
-  if (ds > 0 && new Date().getHours() < ds) { const y = new Date(Date.now() - 864e5); local += ((usage[dayKey(y)] || {})[key] || {}).s || 0; }
+  if (ds > 0 && now().getHours() < ds) { const y = new Date(now() - 864e5); local += ((usage[dayKey(y)] || {})[key] || {}).s || 0; }
   const { cur } = await chrome.storage.session.get('cur');
-  const live = cur && cur.key === key ? Math.round((Date.now() - cur.since) / 1000) : 0;
+  const live = cur && cur.key === key ? Math.max(0, Math.round((now() - cur.since) / 1000)) : 0;
   return Math.max(local + live, remote[key] || 0);
 }
 const ADULT = /(^|\.)(pornhub|xvideos|xnxx|xhamster|redtube|youporn|spankbang|onlyfans|chaturbate|brazzers|stripchat|bongacams|livejasmin|eporner|tnaflix|beeg|rule34|nhentai|hentaihaven)\./;
@@ -146,7 +147,7 @@ async function enforce(tabId, url) {
       if (set) { u.searchParams.set(set[0], set[1]); chrome.tabs.update(tabId, { url: u.toString() }).catch(() => {}); return; }
     } catch (e) {}
   }
-  const paused = !cfg.strict && (cfg.pauseUntil || 0) > Date.now();
+  const paused = !cfg.strict && (cfg.pauseUntil || 0) > now();
   // 🔞 Kattalar kontenti va 🔤 kalit so'zlar (manzilda)
   if (!paused && /^https?:/.test(url)) {
     let host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {}
@@ -165,7 +166,7 @@ async function enforce(tabId, url) {
   // 🌬 Ongli ochish: avval "nafas oling" sahifasi; "Ha" desa — N daqiqa ruxsat
   if (mindfulSite(cfg, site.key) && !check(cfg, site.key, 0)) {
     const { grants } = await chrome.storage.session.get('grants');
-    if (!grants || !(grants[site.key] > Date.now())) {
+    if (!grants || !(grants[site.key] > now())) {
       const q = new URLSearchParams({ mode: 'mindful', k: site.key, l: site.label, u: url, s: String(cfg.mindfulSec || 10), m: String(cfg.mindfulMin || 15) });
       chrome.tabs.update(tabId, { url: BLOCKED + '?' + q.toString() }).catch(() => {});
       return;
@@ -204,10 +205,38 @@ async function warnCheck() {
     for (const p of (r.warnAt && r.warnAt.length ? r.warnAt : cfg.warnAt) || []) { const k = d + '|' + r.app + '|p' + p; if (p > 0 && p < 100 && used * 100 >= lim * 60 * p && !warned[k]) { warned[k] = 1; changed = true; best = Math.max(best, p); } }
     const k5 = d + '|' + r.app;
     if (lim > 5 && left <= 300 && !warned[k5]) { warned[k5] = 1; changed = true; best = 0; }
+    if (best >= 0 && !(await findAgent().catch(() => null))) note('warn:' + r.app, cfg, 'warn', T3(cfg, '⏳ {a}: {n} daqiqa qoldi', '⏳ {a}: {n} min left', '⏳ {a}: осталось {n} мин').replace('{a}', r.label || r.app.slice(5)).replace('{n}', Math.ceil(left / 60)), T3(cfg, 'Kunlik limit tez orada tugaydi.', 'Your daily limit is almost up.', 'Дневной лимит скоро закончится.'));
     if (best >= 0) event('warn', r.app, r.label || r.app, best ? 'p' + best : 'daily');
   }
   if (changed) { Object.keys(warned).forEach((k) => { if (!k.startsWith(d)) delete warned[k]; }); await S.set({ warned }); }
 }
+
+// ---------- 🔔 Brauzer bildirishnomalari ----------
+function T3(cfg, uz, en, ru) { const l = cfg.lang || (navigator.language || '').slice(0, 2); return l === 'ru' ? ru : l === 'uz' ? uz : en; }
+function quietNow(cfg) { const q = cfg.quiet; return !!(q && q.from !== q.to && inSchedule(q, now())); }
+function note(id, cfg, kind, title, message) {
+  if (!chrome.notifications || cfg.notif === false || quietNow(cfg) || (kind === 'warn' && cfg.notifWarn === false)) return;
+  chrome.notifications.create('fg:' + id, { type: 'basic', iconUrl: 'icons/icon128.png', title, message }).catch(() => {});
+}
+async function friendNotes(list) {
+  const seen = (await S.get('seenReqs')) || [], cfg = await cfgOf();
+  for (const q of list) if (!seen.includes(q.id)) note('friend:' + q.id, cfg, 'friend', T3(cfg, "👥 {a} do'st bo'lmoqchi", '👥 {a} wants to be friends', '👥 {a} хочет добавить вас в друзья').replace('{a}', q.name), T3(cfg, "Javob berish: FocusGate → Akkaunt → Do'stlar.", 'Reply in FocusGate → Account → Friends.', 'Ответить: FocusGate → Аккаунт → Друзья.'));
+  await S.set({ seenReqs: list.map((q) => q.id) });
+}
+// 🍅 Ish va tanaffus almashganda (kompyuter dasturi bo'lmasa)
+async function pomoNote() {
+  const cfg = await cfgOf(), p = pomoAt(cfg.pomo, now().getTime()), key = p ? cfg.pomo.start + ':' + (p.work ? 'w' : 'b') + p.round : '';
+  const { pomoKey } = await chrome.storage.session.get('pomoKey');
+  if (key === (pomoKey || '')) return;
+  await chrome.storage.session.set({ pomoKey: key });
+  if (p) chrome.alarms.create('fg-pomo', { when: p.end - clock.off + 500 }); // keyingi bosqich o'z vaqtida
+  await enforceAll();
+  if (await findAgent().catch(() => null)) return;
+  const n = p ? Math.ceil((p.end - now()) / 60000) : 0;
+  if (p) note('pomo', cfg, 'pomo', p.work ? T3(cfg, '🍅 Ish vaqti: {n} daqiqa', '🍅 Time to work: {n} min', '🍅 Время работать: {n} мин').replace('{n}', n) : T3(cfg, '☕ Tanaffus: {n} daqiqa', '☕ Break: {n} min', '☕ Перерыв: {n} мин').replace('{n}', n), p.work ? p.round + ' / ' + cfg.pomo.rounds : T3(cfg, "Turing, cho'ziling, uzoqqa qarang.", 'Stand up, stretch, look into the distance.', 'Встаньте, разомнитесь, посмотрите вдаль.'));
+  else if (pomoKey && cfg.pomo && cfg.pomo.start) note('pomo', cfg, 'pomo', T3(cfg, '🍅 Pomodoro tugadi', '🍅 Pomodoro finished', '🍅 Помодоро завершён'), T3(cfg, 'Barcha raundlar bajarildi.', 'All rounds are done.', 'Все раунды выполнены.'));
+}
+if (chrome.notifications) chrome.notifications.onClicked.addListener((id) => { if (id.startsWith('fg:')) { chrome.notifications.clear(id); chrome.tabs.create({ url: APP }); } });
 
 // ---------- Hodisalar → server → Telegram ----------
 const lastEv = {};
@@ -217,7 +246,7 @@ async function event(kind, app, label, reason) {
   if (lastEv[k] && Date.now() - lastEv[k] < 60000) return;
   lastEv[k] = Date.now();
   const events = (await S.get('events')) || [];
-  events.push({ kind, app, label, reason, at: Date.now() });
+  events.push({ kind, app, label, reason, at: now().getTime() });
   await S.set({ events: events.slice(-200) });
   clearTimeout(evTimer); evTimer = setTimeout(sync, 4000);
 }
@@ -258,7 +287,7 @@ async function sync() {
     if (!token) { if (await S.get('pair')) pollPair(); return; }
     const usage = (await S.get('usage')) || {};
     const rows = [];
-    [dayKey(), dayKey(new Date(Date.now() - 86400000))].forEach((d) => {
+    [dayKey(), dayKey(new Date(now() - 86400000))].forEach((d) => {
       const day = usage[d] || {};
       Object.keys(day).sort((a, b) => day[b].s - day[a].s).slice(0, 80).forEach((k) => {
         if (day[k].s >= 1 || day[k].o) rows.push({ day: d, app: k, label: day[k].label, seconds: day[k].s, hours: day[k].h, opens: day[k].o || 0, open_hours: day[k].oh || [] });
@@ -270,6 +299,7 @@ async function sync() {
     const resetSeen = (await S.get('resetSeen')) || 0;
     const pcId = await findAgent().catch(() => null);
     let incog = null; try { incog = await chrome.extension.isAllowedIncognitoAccess(); } catch (e) {}
+    const t0 = Date.now();
     try { r = await api({ action: 'sync', token, version: VERSION, usage: rows, events, today: dayKey(), reset_seen: resetSeen, pc_id: pcId, incognito: incog }); }
     catch (e) {
       const back = (await S.get('events')) || []; await S.set({ events: events.concat(back).slice(-200) });
@@ -282,13 +312,20 @@ async function sync() {
     if (ra > resetSeen) { usageQ = usageQ.then(() => S.set({ usage: {}, warned: {}, events: [], resetSeen: ra })); await usageQ; }
     // _me / _pc — qoidalar qaysi qurilmalarga tegishli ekanini tekshirish uchun (rules.js → forMe)
     const dv = r.device || {};
-    await S.set({ cfg: Object.assign({}, r.config || {}, { _me: dv.id || null, _pc: dv.parent || pcId || null }), remote: r.site_usage || {}, device: r.device || null, syncedAt: Date.now() });
+    // Kichik farq (tarmoq kechikishi) hisobga olinmaydi
+    const diff = r.now ? Math.round(r.now - (t0 + Date.now()) / 2) : 0, off = Math.abs(diff) > 60000 ? diff : 0, jump = off - clock.off;
+    if (jump) await flush(); // joriy bo'lak eski soat bilan yopiladi
+    await S.set({ cfg: Object.assign({}, r.config || {}, { _me: dv.id || null, _pc: dv.parent || pcId || null, _off: off }), remote: r.site_usage || {}, device: r.device || null, syncedAt: Date.now() });
+    clock.off = off;
+    if (jump) { const { cur } = await chrome.storage.session.get('cur'); if (cur && cur.key) await chrome.storage.session.set({ cur: { ...cur, since: cur.since + jump } }); }
+    if (!pcId) await friendNotes(r.friend_reqs || []); // kompyuter dasturi bo'lsa — xabarni u ko'rsatadi
     syncSafe(r.config || {}).catch(() => {});
     // 🔄 Saytdan masofaviy buyruq (Sozlamalar → Qurilmalar): kengaytmani qayta yuklash
     const cmd = (r.config || {}).cmd;
-    if (cmd && cmd.id && Date.now() - (+cmd.at || 0) < 3600e3 && cmd.id !== (await S.get('lastCmd'))) { await S.set({ lastCmd: cmd.id }); if (cmd.act === 'restart' || cmd.act === 'update') setTimeout(() => chrome.runtime.reload(), 500); }
+    if (cmd && cmd.id && now() - (+cmd.at || 0) < 3600e3 && cmd.id !== (await S.get('lastCmd'))) { await S.set({ lastCmd: cmd.id }); if (cmd.act === 'restart' || cmd.act === 'update') setTimeout(() => chrome.runtime.reload(), 500); }
     await enforceAll();
     await warnCheck().catch(() => {});
+    await pomoNote().catch(() => {});
     notifyPopup();
     syncFailStreak = 0;
   } catch (e) {
@@ -313,7 +350,7 @@ chrome.runtime.onInstalled.addListener(async (d) => {
   if (d.reason === 'install' && !(await S.get('token'))) startPair().catch(() => {});
 });
 chrome.runtime.onStartup.addListener(() => { chrome.alarms.create('fg-tick', { periodInMinutes: 1 }); chrome.idle.setDetectionInterval(120); sync(); });
-chrome.alarms.onAlarm.addListener(async (a) => { if (a.name === 'fg-tick') { await refreshCurrent(); await sync(); } });
+chrome.alarms.onAlarm.addListener(async (a) => { if (a.name === 'fg-pomo') { await pomoNote(); return; } if (a.name === 'fg-tick') { await refreshCurrent(); await sync(); } });
 chrome.tabs.onActivated.addListener(() => refreshCurrent());
 chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   if (info.url || info.status === 'loading') enforce(tabId, info.url || tab.url);
@@ -328,7 +365,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg && msg.type === 'fg:closeTab' && sender.tab) { chrome.tabs.remove(sender.tab.id); }
   // Sayt ichidagi bo'lim vaqti (insite.js har 5 soniyada)
   if (msg && msg.type === 'fg:sec' && typeof msg.key === 'string' && /^site:[a-z0-9.]+#[a-z]+$/.test(msg.key)) {
-    (async () => { const cfg = await cfgOf(); if (cfg.track !== false && (await S.get('token'))) await addUsage(msg.key, String(msg.label || '').slice(0, 60), Math.min(30, Math.max(0, +msg.s || 0)), new Date()); })().then(() => reply({ ok: true }));
+    (async () => { const cfg = await cfgOf(); if (cfg.track !== false && (await S.get('token'))) await addUsage(msg.key, String(msg.label || '').slice(0, 60), Math.min(30, Math.max(0, +msg.s || 0)), now()); })().then(() => reply({ ok: true }));
     return true;
   }
   if (msg && msg.type === 'fg:secUsed' && Array.isArray(msg.keys)) {
@@ -337,7 +374,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }
   // "Nafas oling" sahifasi: "Ha, kerak" — N daqiqa ruxsat; "Yo'q" — hodisa
   if (msg && msg.type === 'fg:grant' && typeof msg.key === 'string') {
-    (async () => { const { grants } = await chrome.storage.session.get('grants'); const g = grants || {}; g[msg.key] = Date.now() + Math.min(240, Math.max(1, +msg.min || 15)) * 60000; await chrome.storage.session.set({ grants: g }); })().then(() => reply({ ok: true }));
+    (async () => { const { grants } = await chrome.storage.session.get('grants'); const g = grants || {}; g[msg.key] = now().getTime() + Math.min(240, Math.max(1, +msg.min || 15)) * 60000; await chrome.storage.session.set({ grants: g }); })().then(() => reply({ ok: true }));
     return true;
   }
   if (msg && msg.type === 'fg:mindfulNo' && typeof msg.key === 'string') { event('site_block', msg.key, String(msg.label || msg.key), 'mindful'); if (sender.tab) chrome.tabs.remove(sender.tab.id); }

@@ -10,6 +10,7 @@ char *fgIcon(const char *path);              // 32x32 PNG, base64
 double fgIdle(void);
 int fgTrusted(int prompt);
 void fgCmdW(int32_t pid);
+void fgQuit(int32_t pid);                    // "Quit" so'rovi: saqlanmagan ish bo'lsa ilova o'zi so'raydi
 void fgHide(int32_t pid);
 void fgUnhide(int32_t pid);
 int fgOnConsole(void);

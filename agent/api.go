@@ -72,13 +72,19 @@ func PairPoll(code string) (string, error) {
 	return r.Token, nil
 }
 
+type FriendReq struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 type SyncResult struct {
 	Config Config `json:"config"`
 	Device struct {
 		ID   string `json:"id"`
 		Name string `json:"name"`
 	} `json:"device"`
-	Now int64 `json:"now"`
+	Now     int64       `json:"now"`
+	Friends []FriendReq `json:"friend_reqs"` // kutilayotgan do'stlik so'rovlari
 }
 
 // Sync — apps nil bo'lmasa, o'rnatilgan dasturlar ro'yxati ham yuboriladi.
@@ -86,7 +92,8 @@ func Sync(token, name string, resetSeen int64, rows []UsageRow, apps []Installed
 	if rows == nil {
 		rows = []UsageRow{}
 	}
-	body := map[string]any{"action": "sync", "token": token, "version": Version, "usage": rows, "name": name, "reset_seen": resetSeen}
+	body := map[string]any{"action": "sync", "token": token, "version": Version, "usage": rows, "name": name, "reset_seen": resetSeen,
+		"today": DayKey(Now())} // haftalik, ochilishlar va umumiy limit shu kunga hisoblanadi
 	if apps != nil {
 		body["apps"] = apps
 	}

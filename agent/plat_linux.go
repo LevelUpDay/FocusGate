@@ -183,6 +183,9 @@ func Processes() map[string][]uint32 {
 	return out
 }
 
+// CloseSoft — SIGTERM: dastur o'zi tartibli yopiladi (javob bermasa keyin Kill).
+func CloseSoft(pid uint32) { _ = syscall.Kill(int(pid), syscall.SIGTERM) }
+
 // Kill — jarayonni yopadi (avval SIGTERM, 2 s dan keyin ham tirik bo'lsa — SIGKILL).
 func Kill(pid uint32) error {
 	if err := syscall.Kill(int(pid), syscall.SIGTERM); err != nil {

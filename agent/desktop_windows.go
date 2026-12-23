@@ -237,7 +237,7 @@ func registerUninstall(exe, icon string) {
 func uninstall() {
 	s := LoadState()
 	SetLang(s.Config.Lang)
-	if s.Config.Strict && s.Config.FocusUntil > time.Now().UnixMilli() {
+	if s.Config.Strict && FocusBusy(&s.Config, time.Now()) {
 		MessageBox("FocusGate", Tr("strict_uninst"), 0x30)
 		return
 	}

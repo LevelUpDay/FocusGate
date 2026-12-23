@@ -13,6 +13,7 @@
 //  Haftalik hisobot: {action:'weekly_report'} — faqat pg_cron (x-cron-secret), yakshanba kechqurun Telegram'ga.
 // JWT tekshiruvi o'chirilgan: agent qurilma tokeni bilan, sayt esa foydalanuvchi JWT bilan tekshiriladi.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { calUrl, parseIcs, pickEvents } from "./ics.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -94,6 +95,41 @@ async function weeklyReport(sb: any) {
     if (res && res.ok) sent++;
   }
   return sent;
+}
+
+// ---------- 📅 Kalendar (fg_calendar): maxfiy ICS havolasi → yaqin 14 kunlik tadbirlar ----------
+async function calFetch(url: string, tz: string) {
+  let u = url;
+  for (let i = 0; i < 4; i++) { // yo'naltirish ham faqat ruxsat etilgan serverlarga
+    const r = await fetch(u, { redirect: "manual", headers: { Accept: "text/calendar" }, signal: AbortSignal.timeout(12000) });
+    if (r.status >= 300 && r.status < 400) { const n = calUrl(new URL(r.headers.get("location") || "", u).href); await r.body?.cancel(); if (!n) throw new Error("bad_redirect"); u = n; continue; }
+    if (!r.ok) { await r.body?.cancel(); throw new Error("http_" + r.status); }
+    if (Number(r.headers.get("content-length") || 0) > 8e6) { await r.body?.cancel(); throw new Error("too_big"); }
+    const text = await r.text();
+    if (!/BEGIN:VCALENDAR/.test(text.slice(0, 2000))) throw new Error("not_ics");
+    return parseIcs(text, Date.now(), tz);
+  }
+  throw new Error("bad_redirect");
+}
+// Sinxronda: soatiga bir marta yangilanadi (fonda), qurilmaga faqat vaqtlar beriladi — nomlar va havola emas
+async function calEventsOf(sb: any, uid: string) {
+  const { data: c } = await sb.from("fg_calendar").select("url,enabled,filter,tz,events,fetched_at").eq("user_id", uid).maybeSingle();
+  if (!c || !c.enabled) return [];
+  if (Date.now() - new Date(c.fetched_at || 0).getTime() > 3600e3) {
+    const { data: mine } = await sb.from("fg_calendar").update({ fetched_at: new Date().toISOString() }).eq("user_id", uid).eq("fetched_at", c.fetched_at).select("user_id");
+    if (mine?.length) {
+      const job = calFetch(c.url, c.tz).then((events) => sb.from("fg_calendar").update({ events, err: null }).eq("user_id", uid).eq("url", c.url), (e) => sb.from("fg_calendar").update({ err: String(e?.message || e).slice(0, 60) }).eq("user_id", uid));
+      try { (globalThis as any).EdgeRuntime.waitUntil(job); } catch (_) { await job; }
+    }
+  }
+  const now = Date.now();
+  return pickEvents(c.events || [], c.filter).filter((e) => e.e > now && e.s < now + 2 * 864e5).slice(0, 60).map((e) => ({ s: e.s, e: e.e }));
+}
+async function friendReqs(sb: any, uid: string) {
+  const { data: q } = await sb.from("friend_requests").select("id,from_id").eq("to_id", uid).eq("status", "pending").order("created_at", { ascending: false }).limit(10);
+  if (!q?.length) return [];
+  const { data: p } = await sb.from("profiles").select("id,name").in("id", q.map((x: any) => x.from_id));
+  return q.map((x: any) => ({ id: x.id, name: (p || []).find((y: any) => y.id === x.from_id)?.name || "?" }));
 }
 
 // 🧮 overOf — haftalik limit (dushanbadan), bugungi ochilishlar soni, umumiy ekran vaqti: chegaradan oshganlar ro'yxati.
@@ -352,7 +388,9 @@ Deno.serve(async (req) => {
     // 🧮 Barcha qurilmalar bo'yicha hisoblanadigan bloklar: haftalik limit, ochilishlar soni, umumiy ekran vaqti
     const conf = Object.assign({}, cfg?.config || {});
     try { conf.over = await overOf(sb, dev.user_id, conf, String(body.today || "")); } catch (_) { /* hisoblab bo'lmasa — bloklarsiz */ }
-    return json({ config: conf, config_at: cfg?.updated_at || null, device: { id: dev.id, name: dev.label || dev.name, kind, parent: (upd.parent_id as string | undefined) || dev.parent_id || null }, now, site_usage, others });
+    let friend_reqs: { id: string; name: string }[] = [];
+    try { [conf.calEvents, friend_reqs] = await Promise.all([calEventsOf(sb, dev.user_id), friendReqs(sb, dev.user_id)]); } catch (_) { /* kalendar va so'rovlar sinxronlashni to'xtatmasin */ }
+    return json({ config: conf, config_at: cfg?.updated_at || null, device: { id: dev.id, name: dev.label || dev.name, kind, parent: (upd.parent_id as string | undefined) || dev.parent_id || null }, now: Date.now(), site_usage, others, friend_reqs });
   }
 
   // ---------- 🧹 Statistikani tozalash (sayt, foydalanuvchi JWT) ----------
@@ -373,6 +411,36 @@ Deno.serve(async (req) => {
     const conf = Object.assign({}, c?.config || {}, { statsResetAt: at });
     await sb.from("fg_config").upsert({ user_id: uid, config: conf, updated_at: new Date().toISOString() });
     return json({ ok: true, at, deleted: out });
+  }
+
+  // ---------- 📅 Kalendar ulash / uzish (sayt, foydalanuvchi JWT) ----------
+  if (action === "calendar_set") {
+    const { data: u } = await sb.auth.getUser((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
+    const uid = u?.user?.id;
+    if (!uid) return json({ error: "unauthorized" }, 401);
+    if (!body.url) { await sb.from("fg_calendar").delete().eq("user_id", uid); return json({ ok: true }); }
+    const url = calUrl(String(body.url)), tz = String(body.tz || "UTC").slice(0, 60);
+    if (!url) return json({ ok: false, reason: "bad_url" });
+    try {
+      const events = await calFetch(url, tz);
+      const { error } = await sb.from("fg_calendar").upsert({ user_id: uid, url, tz, enabled: true, events, err: null, fetched_at: new Date().toISOString() });
+      if (error) return json({ error: "save_failed" }, 500);
+      return json({ ok: true, count: events.length });
+    } catch (e) { return json({ ok: false, reason: String((e as Error)?.message || e).slice(0, 60) }); }
+  }
+
+  // ---------- 🗑 Akkauntni o'chirish (sayt, foydalanuvchi JWT): barcha ma'lumot birga o'chadi (FK cascade) ----------
+  if (action === "delete_account") {
+    const { data: u } = await sb.auth.getUser((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
+    const uid = u?.user?.id;
+    if (!uid) return json({ error: "unauthorized" }, 401);
+    if (body.confirm !== true) return json({ error: "confirm" }, 400);
+    // Boshqalarning chorlovlari qoladi, faqat bu odam ro'yxatdan chiqadi
+    const { data: ch } = await sb.from("fg_challenges").select("id,members,accepted").contains("members", [uid]).neq("owner", uid);
+    for (const c of ch || []) await sb.from("fg_challenges").update({ members: c.members.filter((x: string) => x !== uid), accepted: (c.accepted || []).filter((x: string) => x !== uid) }).eq("id", c.id);
+    const { error } = await sb.auth.admin.deleteUser(uid);
+    if (error) return json({ error: "delete_failed" }, 500);
+    return json({ ok: true });
   }
 
   // ---------- 🎯 Fokus boshlandi → do'stlarga Telegram (sayt, foydalanuvchi JWT; 30 daqiqada bir marta) ----------
