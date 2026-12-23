@@ -39,3 +39,12 @@ jobs:
         continue-on-error: true
         if: always()
         with: { name: 'ekran-${{ matrix.os }}', path: '*.png' }
+      - name: Ekran (kichik nusxasi jurnalda)
+        if: always()
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($f in Get-ChildItem *.png) {
+            $i = [Drawing.Image]::FromFile($f.FullName); $w = 1000; $h = [int]($i.Height * $w / $i.Width)
+            $b = New-Object Drawing.Bitmap $i, $w, $h; $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+            "SHOT $($f.BaseName) $([Convert]::ToBase64String($m.ToArray()))"
+          }
