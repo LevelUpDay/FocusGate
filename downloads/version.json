@@ -1,18 +1,18 @@
 {
-  "version": "0.11.1",
-  "sha256": "9314640b63c852302380399b3b3432658ec4ea777936ddbc89bb1c7dc5cacd9e",
+  "version": "0.12.0",
+  "sha256": "42fa6592b58f5c6d9b27d7346a608d96a45c3fd346faea1226bd4e4c6b0b66bc",
   "url": "https://levelupday.github.io/FocusGate/downloads/FocusGate.exe",
-  "notes": "Tanaffus tugmasi olib tashlandi",
-  "ext": "0.10.1",
+  "notes": "Yangi nom: Timelatch. Kunlik limit telefon va kompyuterga umumiy",
+  "ext": "0.12.0",
   "linux": {
     "amd64": {
-      "version": "0.11.1",
-      "sha256": "5d635e32892910dee8c6e7824b17b0c801af620502a0984297d42df6bc43d6cf",
+      "version": "0.12.0",
+      "sha256": "1cd84372a3c5606203ebab79bc22722d9832e08b65f1957ed6d9b9e772da9002",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-amd64"
     },
     "arm64": {
-      "version": "0.11.1",
-      "sha256": "3259f8bbcba4c15f1e861ec659f3428b550bce5c5ef1d40e9af3a18aa1820f06",
+      "version": "0.12.0",
+      "sha256": "346c39b0310742297e730f1b3668130233c08d1414cbb225e8f7dc827ed3400b",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-arm64"
     }
   },
