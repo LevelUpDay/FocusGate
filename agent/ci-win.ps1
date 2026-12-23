@@ -24,11 +24,13 @@ Shot 'win1'
 Check (Test-Path $exe) "o'rnatildi"
 $log = Get-Content "$dir\desk.log" -Raw
 Check ($log -match 'hello') 'oyna sahifa bilan gaplashdi'
+$lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\FocusGate.lnk"
+for ($i = 0; $i -lt 20 -and -not (Test-Path $lnk); $i++) { Start-Sleep 1 }
 Check (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\FocusGate.lnk") 'Start menyusida yorliq'
 $p = (Get-Content "$dir\local.json" | ConvertFrom-Json).port
 # Google'dan qaytish: soxta kod oynaga boradi (PKCE kaliti tugma bosilganda yaratiladi — Enter bilan bosamiz)
 Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,int e); [DllImport("user32.dll")] public static extern IntPtr FindWindow(string c,string t); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,int[] r); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);' -Name U -Namespace W
-$h = [W.U]::FindWindow('FocusGateWindow', $null); $r = New-Object int[] 4; [void][W.U]::GetWindowRect($h, $r); "oyna: $r"
+$h = [W.U]::FindWindow('FocusGateWindow', [NullString]::Value); $r = New-Object int[] 4; [void][W.U]::GetWindowRect($h, $r); "oyna: $r"
 Check ($h -ne [IntPtr]::Zero) 'oyna bor'
 $env:PY = '1'
 # Google tugmasi oynaning o'rtasidan ~55 px pastda
@@ -40,12 +42,12 @@ Check ((Get-Content "$dir\desk.log" -Raw) -match 'open') 'Google brauzerda ochil
 Invoke-WebRequest "http://127.0.0.1:$p/focusgate/login?code=sinov-kod-12345" -UseBasicParsing | Out-Null
 Start-Sleep 9
 Check ((Get-Content "$dir\state.json" -Raw) -match '"token": *"a{64}"') "kompyuter o'zi ulandi"
-$h = [W.U]::FindWindow('FocusGateWindow', $null)
+$h = [W.U]::FindWindow('FocusGateWindow', [NullString]::Value)
 [void][W.U]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 3
-Check ([W.U]::FindWindow('FocusGateWindow', $null) -eq [IntPtr]::Zero) 'oyna yopildi'
+Check ([W.U]::FindWindow('FocusGateWindow', [NullString]::Value) -eq [IntPtr]::Zero) 'oyna yopildi'
 Check (@(Get-Process FocusGate).Count -eq 1) 'dastur fonda qoldi'
 Start-Process $exe -ArgumentList '--app'; Start-Sleep 7
 Shot 'win3'
-Check ([W.U]::FindWindow('FocusGateWindow', $null) -ne [IntPtr]::Zero) 'yorliq bosilganda oyna qaytdi'
+Check ([W.U]::FindWindow('FocusGateWindow', [NullString]::Value) -ne [IntPtr]::Zero) 'yorliq bosilganda oyna qaytdi'
 Check (@(Get-Process FocusGate).Count -eq 2) 'ikkinchi nusxa ochilmadi'
 Stop-Process -Name FocusGate -Force; Stop-Process $srv

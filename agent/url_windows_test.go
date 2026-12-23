@@ -59,12 +59,14 @@ func uiaDump(t *testing.T, h uintptr) {
 	walk = func(el *comObj, d int) {
 		var c *comObj
 		w.call(4, uintptr(unsafe.Pointer(el)), uintptr(unsafe.Pointer(&c)))
-		for c != nil && n < 90 {
+		for c != nil && n < 170 {
 			n++
 			_, ct, _ := c.prop(uiaControlType)
 			_, _, name := c.prop(30005)
 			vt, _, val := c.prop(uiaValue)
-			t.Logf("%*s%d %q %d=%q", d*2, "", ct&0xffffffff, name, vt, val)
+			if name != "" || ct&0xffffffff != 50009 {
+				t.Logf("%*s%d %q %d=%q", d*2, "", ct&0xffffffff, name, vt, val)
+			}
 			if ct&0xffffffff != ctDocument && d < 12 {
 				walk(c, d+1)
 			}
