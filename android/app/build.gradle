@@ -21,6 +21,7 @@ android {
             if (project.hasProperty('devSite')) {
                 buildConfigField 'String', 'SITE', "\"${project.property('devSite')}\""
                 buildConfigField 'String', 'API', "\"${project.property('devSite')}functions/v1/focusgate\""
+                minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') // chiqadigan ilova ham shunday siqiladi: birga sinaladi
             }
         }
         // Imzo shu yerda emas: kalit omborda turmaydi, tayyor fayl alohida imzolanadi (README)
