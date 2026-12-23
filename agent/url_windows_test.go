@@ -5,8 +5,10 @@ package main
 import (
 	"os"
 	"os/exec"
+	"runtime"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 // Haqiqiy brauzer manzil qatorini o'qish (CI: FOCUSGATE_BROWSER=msedge.exe / chrome.exe yo'li).
@@ -37,6 +39,39 @@ func TestBrowserURL(t *testing.T) {
 	}
 	t.Logf("%s: %q, o'rtacha %v", fg.Exe, u, time.Since(t0)/20)
 	if urlHost(u) != "example.com" {
+		uiaDump(t, fg.HWND)
 		t.Fatalf("manzil o'qilmadi: %q (%+v)", u, fg)
 	}
+}
+
+// uiaDump — manzil qatori topilmasa: oyna tuzilishi (sababini ko'rish uchun).
+func uiaDump(t *testing.T, h uintptr) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	au, w := uiaNew()
+	var root *comObj
+	if w == nil || au.call(6, h, uintptr(unsafe.Pointer(&root))) != 0 || root == nil {
+		t.Log("UIA yo'q")
+		return
+	}
+	n := 0
+	var walk func(el *comObj, d int)
+	walk = func(el *comObj, d int) {
+		var c *comObj
+		w.call(4, uintptr(unsafe.Pointer(el)), uintptr(unsafe.Pointer(&c)))
+		for c != nil && n < 90 {
+			n++
+			_, ct, _ := c.prop(uiaControlType)
+			_, _, name := c.prop(30005)
+			vt, _, val := c.prop(uiaValue)
+			t.Logf("%*s%d %q %d=%q", d*2, "", ct&0xffffffff, name, vt, val)
+			if ct&0xffffffff != ctDocument && d < 12 {
+				walk(c, d+1)
+			}
+			var next *comObj
+			w.call(6, uintptr(unsafe.Pointer(c)), uintptr(unsafe.Pointer(&next)))
+			c = next
+		}
+	}
+	walk(root, 0)
 }

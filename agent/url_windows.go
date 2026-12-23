@@ -89,16 +89,20 @@ func readURL(fg Foreground) string {
 	}
 }
 
-func uiaLoop() {
-	runtime.LockOSThread()
+func uiaNew() (au, walker *comObj) {
 	pCoInitEx.Call(0, 0)
 	clsid := windows.GUID{Data1: 0xff48dba4, Data2: 0x60ef, Data3: 0x4201, Data4: [8]byte{0xaa, 0x87, 0x54, 0x10, 0x3e, 0xef, 0x59, 0x4e}}
 	iid := windows.GUID{Data1: 0x30cbe57d, Data2: 0xd9d0, Data3: 0x452a, Data4: [8]byte{0xab, 0x13, 0x7a, 0xc5, 0xac, 0x48, 0x25, 0xee}}
-	var au, walker *comObj
 	pCoCreate.Call(uintptr(unsafe.Pointer(&clsid)), 0, 1, uintptr(unsafe.Pointer(&iid)), uintptr(unsafe.Pointer(&au)))
 	if au != nil {
 		au.call(14, uintptr(unsafe.Pointer(&walker))) // ControlViewWalker
 	}
+	return
+}
+
+func uiaLoop() {
+	runtime.LockOSThread()
+	au, walker := uiaNew()
 	var bar *comObj
 	var barWnd uintptr
 	var missAt time.Time

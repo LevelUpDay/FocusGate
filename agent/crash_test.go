@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"runtime/debug"
 	"strings"
 	"testing"
 )
@@ -16,6 +17,7 @@ func TestCrashReport(t *testing.T) {
 		<-done
 	}
 	dir := t.TempDir()
+	t.Cleanup(func() { _ = debug.SetCrashOutput(nil, debug.CrashOptions{}) }) // Windows: ochiq fayl papkani o'chirishga qo'ymaydi
 	env := []string{"XDG_CONFIG_HOME=" + dir, "HOME=" + dir, "AppData=" + dir}
 	c := exec.Command(os.Args[0], "-test.run=TestCrashReport")
 	c.Env = append(append(os.Environ(), env...), "FG_CRASH=1")
