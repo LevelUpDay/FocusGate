@@ -2517,11 +2517,11 @@
       };
     });
   }
-  // ✏️ Qurilmaga o'z nomini berish (masalan "Uy kompyuteri — Shodruz"). Bo'sh qoldirilsa — avtomatik nom qaytadi
+  // ✏️ Qurilmaga o'z nomini berish (masalan "Uy kompyuteri — Ali"). Bo'sh qoldirilsa — avtomatik nom qaytadi
   function renameAsk(id) {
     var d = devById(id); if (!d) return;
     var o = openSheet('<h3>✏️ ' + E(L('Qurilma nomi', 'Device name', 'Название устройства')) + '</h3>' +
-      '<p class="fg-p">' + E(L('Adashmaslik uchun tushunarli nom bering: "Uy kompyuteri", "Ish noutbuki", "Shodruz — Chrome"…', 'Give it a clear name so you don\'t mix them up: "Home PC", "Work laptop", "Shodruz — Chrome"…', 'Дайте понятное название, чтобы не путать: «Домашний ПК», «Рабочий ноутбук»…')) + '</p>' +
+      '<p class="fg-p">' + E(L('Adashmaslik uchun tushunarli nom bering: "Uy kompyuteri", "Ish noutbuki", "Ali — Chrome"…', 'Give it a clear name so you don\'t mix them up: "Home PC", "Work laptop", "Ali — Chrome"…', 'Дайте понятное название, чтобы не путать: «Домашний ПК», «Рабочий ноутбук»…')) + '</p>' +
       '<input class="fg-in" data-fg-renin maxlength="40" autocomplete="off" value="' + E(d.label || '') + '" placeholder="' + E(String(d.name || '')) + '">' +
       '<small class="fg-p" style="display:block;margin-top:6px;opacity:.75">' + E(L('Avtomatik nom: ', 'Automatic name: ', 'Автоматическое имя: ') + (d.name || '—')) + '</small>' +
       '<div class="fg-acts">' + (d.label ? '<button type="button" class="fg-btn ghost" data-fg-renreset>↩️ ' + E(L('Avtomatik nom', 'Automatic name', 'Авто-имя')) + '</button>' : '<button type="button" class="fg-btn ghost" data-fg-close>' + E(L('Bekor qilish', 'Cancel', 'Отмена')) + '</button>') +
