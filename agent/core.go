@@ -14,6 +14,7 @@ import (
 
 // ---------- Sayt'dan keladigan sozlamalar (fg_config.config) ----------
 type Rule struct {
+	Away    *Away          `json:"away"`
 	ID      string         `json:"id"`
 	App     string         `json:"app"`   // "discord.exe" yoki "site:youtube"
 	Label   string         `json:"label"` // ko'rinadigan nom
@@ -88,6 +89,19 @@ func (s *State) devID() string {
 }
 
 // Mode — "Ish", "Uyqu", "Imtihon" kabi rejim: yoqilganda (yoki jadval vaqtida) ro'yxatdagilar bloklanadi.
+// Away — shu qoida bo'yicha bugun boshqa qurilmalarda (telefon, ikkinchi kompyuter) ketgan vaqt. Serverdan (awayOf).
+type Away struct {
+	Day string `json:"day"`
+	Sec int    `json:"sec"`
+}
+
+func (a *Away) at(t time.Time) int {
+	if a == nil || a.Day != DayKey(t) {
+		return 0
+	}
+	return a.Sec
+}
+
 type Mode struct {
 	ID    string     `json:"id"`
 	Name  string     `json:"name"`
@@ -627,7 +641,7 @@ func Check(cfg *Config, st *State, app string, t time.Time) Verdict {
 				return Verdict{true, "break", r}
 			}
 		case "daily":
-			if m := RuleMinutes(r, t); m > 0 && usedFor(cfg, st, r.App, t) >= m*60 {
+			if m := RuleMinutes(r, t); m > 0 && usedFor(cfg, st, r.App, t)+r.Away.at(t) >= m*60 {
 				return Verdict{true, "daily", r}
 			}
 		}
@@ -662,7 +676,7 @@ func WarnDue(cfg *Config, st *State, t time.Time) []Warn {
 		if !r.On || r.Kind != "daily" || mins <= 0 || !r.forDevice(me) || r.Skip == DayKey(t) {
 			continue
 		}
-		used := usedFor(cfg, st, r.App, t)
+		used := usedFor(cfg, st, r.App, t) + r.Away.at(t)
 		left := mins*60 - used
 		if left <= 0 {
 			continue

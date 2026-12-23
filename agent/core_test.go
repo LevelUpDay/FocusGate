@@ -488,3 +488,12 @@ func TestPomo(t *testing.T) {
 		t.Fatal("nil")
 	}
 }
+
+// Limit barcha qurilmalarga bitta: telefonda ketgan vaqt (away) kompyuterdagi limitga qo'shiladi.
+func TestAway(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.Local)
+	r := Rule{Away: &Away{Day: DayKey(now), Sec: 1200}}
+	if r.Away.at(now) != 1200 || r.Away.at(now.AddDate(0, 0, 1)) != 0 || (Rule{}).Away.at(now) != 0 {
+		t.Fatal("away")
+	}
+}

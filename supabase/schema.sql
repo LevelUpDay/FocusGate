@@ -1119,3 +1119,17 @@ begin
   end if;
   return case when tg_op = 'DELETE' then old else new end;
 end $$;
+
+-- Bugun boshqa qurilmalarda ketgan vaqt (awayOf). Kengaytma o'z kompyuteri bilan bitta; qaysi kompyuterdaligi noma'lum
+-- kengaytma kompyuter bo'lsa hisobga olinmaydi (o'sha vaqtni dastur ham sanagan bo'lishi mumkin).
+create or replace function public._fg_away(p_uid uuid, p_dev uuid, p_day date, p_cats boolean default false)
+returns table(app text, device uuid, owner uuid, s int, cat text) language sql stable security definer set search_path = public, pg_temp as $$
+  with d as (select id, kind, parent_id, coalesce(parent_id, id) o, case when p_cats then apps end a from fg_devices where user_id = p_uid),
+  o as (select * from d where o <> coalesce((select o from d where id = p_dev), p_dev)
+    and not (kind = 'ext' and parent_id is null and exists (select 1 from d where kind = 'pc'))),
+  c as materialized (select o.id, x->>'exe' e, x->>'cat' c from o, jsonb_array_elements(case when jsonb_typeof(o.a) = 'array' then o.a else '[]' end) x)
+  select u.app, u.device_id, o.o, u.seconds, (select c.c from c where c.id = o.id and c.e = u.app limit 1)
+  from fg_usage u join o on o.id = u.device_id where u.user_id = p_uid and u.day = p_day and u.seconds > 0 and position('#' in u.app) = 0;
+$$;
+revoke all on function public._fg_away(uuid, uuid, date, boolean) from public, anon, authenticated;
+grant execute on function public._fg_away(uuid, uuid, date, boolean) to service_role;

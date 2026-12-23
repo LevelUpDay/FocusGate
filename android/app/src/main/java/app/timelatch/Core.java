@@ -219,6 +219,9 @@ final class Core {
         return n;
     }
 
+    /** Shu qoida bo'yicha bugun boshqa qurilmalarda ketgan soniyalar (serverdan: awayOf). */
+    static int away(JSONObject r, long ms) { JSONObject a = r.optJSONObject("away"); return a != null && day(ms).equals(a.optString("day")) ? a.optInt("sec") : 0; }
+
     private static int usedDay(JSONObject cfg, Map<String, String> found, Usage u, String target, String day) {
         int n = 0;
         for (Map.Entry<String, Integer> e : u.day(day).entrySet())
@@ -256,7 +259,7 @@ final class Core {
                 case "always": return new Verdict("always", r);
                 case "schedule": if (inRule(r, ms)) return new Verdict("schedule", r); break;
                 case "break": if (u.breakUntil(r.optString("id")) > ms) return new Verdict("break", r); break;
-                case "daily": { int m = minutes(r, ms); if (m > 0 && used(cfg, found, u, r.optString("app"), ms) >= m * 60) return new Verdict("daily", r); break; }
+                case "daily": { int m = minutes(r, ms); if (m > 0 && used(cfg, found, u, r.optString("app"), ms) + away(r, ms) >= m * 60) return new Verdict("daily", r); break; }
                 default:
             }
         }
@@ -279,7 +282,7 @@ final class Core {
         for (int i = 0; a != null && i < a.length(); i++) {
             JSONObject r = a.optJSONObject(i);
             if (r == null || !r.optBoolean("on") || !"daily".equals(r.optString("kind")) || day(ms).equals(r.optString("skip")) || !forDevice(r, me)) continue;
-            int m = minutes(r, ms), used = m <= 0 ? 0 : used(cfg, found, u, r.optString("app"), ms), left = m * 60 - used, best = -1;
+            int m = minutes(r, ms), used = m <= 0 ? 0 : used(cfg, found, u, r.optString("app"), ms) + away(r, ms), left = m * 60 - used, best = -1;
             if (m <= 0 || left <= 0 || used <= 0) continue;
             String key = day(ms) + "|" + r.optString("app");
             JSONArray w = r.optJSONArray("warnAt");

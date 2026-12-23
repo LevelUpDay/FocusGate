@@ -139,6 +139,8 @@ async function friendReqs(sb: any, uid: string) {
   return q.map((x: any) => ({ id: x.id, name: (p || []).find((y: any) => y.id === x.from_id)?.name || "?" }));
 }
 
+// Sayt yoki kompyuter dasturi → telefondagi o'sha ilova (focusgate.js → PHONE_ALIAS bilan bir xil)
+const PHONE_ALIAS: Record<string, string> = { 'site:youtube': 'com.google.android.youtube', 'site:instagram': 'com.instagram.android com.instagram.lite', 'instagram.exe': 'com.instagram.android com.instagram.lite', 'site:tiktok': 'com.zhiliaoapp.musically com.ss.android.ugc.trill com.zhiliaoapp.musically.go', 'tiktok.exe': 'com.zhiliaoapp.musically com.ss.android.ugc.trill com.zhiliaoapp.musically.go', 'site:facebook': 'com.facebook.katana com.facebook.lite', 'site:x': 'com.twitter.android', 'site:twitter': 'com.twitter.android', 'site:reddit': 'com.reddit.frontpage', 'site:twitch': 'tv.twitch.android.app', 'site:netflix': 'com.netflix.mediaclient', 'netflix.exe': 'com.netflix.mediaclient', 'site:vk': 'com.vkontakte.android', 'site:telegram': 'org.telegram.messenger org.telegram.messenger.web org.thunderdog.challegram', 'telegram.exe': 'org.telegram.messenger org.telegram.messenger.web org.thunderdog.challegram', 'site:discord': 'com.discord', 'discord.exe': 'com.discord', 'site:pinterest': 'com.pinterest', 'site:kinopoisk': 'ru.kinopoisk', 'site:roblox': 'com.roblox.client', 'robloxplayerbeta.exe': 'com.roblox.client', 'site:web.whatsapp.com': 'com.whatsapp', 'whatsapp.exe': 'com.whatsapp', 'viber.exe': 'com.viber.voip', 'site:spotify.com': 'com.spotify.music', 'spotify.exe': 'com.spotify.music', 'site:snapchat.com': 'com.snapchat.android', 'site:linkedin.com': 'com.linkedin.android', 'site:threads.net': 'com.instagram.barcelona', 'site:duolingo': 'com.duolingo', 'site:chatgpt.com': 'com.openai.chatgpt', 'messenger.exe': 'com.facebook.orca', 'signal.exe': 'org.thoughtcrime.securesms' };
 // 🧮 overOf — haftalik limit (dushanbadan), bugungi ochilishlar soni, umumiy ekran vaqti: chegaradan oshganlar ro'yxati.
 // Saytlar har kuni qurilmalar bo'yicha eng kattasi, dasturlar — yig'indi. Kategoriya: faqat cfg.cats dagi moslik.
 async function overOf(sb: any, uid: string, conf: any, today: string) {
@@ -156,7 +158,7 @@ async function overOf(sb: any, uid: string, conf: any, today: string) {
   }
   for (const k of Object.keys(siteDay)) { const [day, app] = [k.slice(0, 10), k.slice(11)]; week[app] = (week[app] || 0) + siteDay[k]; if (day === today) dayS[app] = (dayS[app] || 0) + siteDay[k]; }
   const cats = conf.cats || {};
-  const sum = (m: Record<string, number>, app: string) => app.startsWith("cat:") ? Object.keys(m).filter((a) => cats[a] === app.slice(4)).reduce((n, a) => n + m[a], 0) : (m[app] || 0);
+  const sum = (m: Record<string, number>, app: string) => app.startsWith("cat:") ? Object.keys(m).filter((a) => cats[a] === app.slice(4)).reduce((n, a) => n + m[a], 0) : [app, ...(PHONE_ALIAS[app] || "").split(" ")].reduce((n, a) => n + (m[a] || 0), 0);
   const out: { app: string; reason: string; label: string }[] = [];
   for (const r of rules) {
     if (r.kind === "weekly" && sum(week, r.app) >= r.minutes * 60) out.push({ app: r.app, reason: "weekly", label: r.label || r.app });
@@ -166,6 +168,28 @@ async function overOf(sb: any, uid: string, conf: any, today: string) {
     for (const c of ["social", "games", "fun"]) out.push({ app: "cat:" + c, reason: "total", label: "Total" });
   }
   return out;
+}
+
+// 🤝 awayOf — kunlik limit barcha qurilmalarga bitta: har qoidaga bugun BOSHQA qurilmalarda ketgan vaqt yoziladi (r.away = {day, sec}).
+// Bir kompyuterdagi dastur va kengaytma bitta qurilma sanaladi (_fg_away). Qoida faqat ayrim qurilmalarga bo'lsa, faqat o'shalar qo'shiladi.
+async function awayOf(sb: any, dev: { id: string; user_id: string }, conf: any, today: string) {
+  const daily = (r: any) => r && r.on && r.kind === "daily" && r.app;
+  if (!DAY_RE.test(today) || !Array.isArray(conf.rules) || !conf.rules.some(daily)) return;
+  const { data: rows } = await sb.rpc("_fg_away", { p_uid: dev.user_id, p_dev: dev.id, p_day: today, p_cats: conf.rules.some((r: any) => daily(r) && String(r.app).startsWith("cat:")) });
+  if (!rows?.length) return;
+  const cats = conf.cats || {};
+  conf.rules = conf.rules.map((r: any) => {
+    if (!daily(r)) return r;
+    const app = String(r.app), names = [app, ...(PHONE_ALIAS[app] || "").split(" ")], devs = Array.isArray(r.devs) ? r.devs : [];
+    let sec = 0; const site: Record<string, number> = {};
+    for (const x of rows) {
+      if (devs.length && !devs.includes(x.owner) && !devs.includes(x.device)) continue;
+      if (app.startsWith("cat:") ? (cats[x.app] || x.cat) !== app.slice(4) : !names.includes(x.app)) continue;
+      if (x.app.startsWith("site:")) { const k = x.owner + x.app; site[k] = Math.max(site[k] || 0, x.s); } else sec += x.s;
+    }
+    sec += Object.values(site).reduce((n, v) => n + v, 0);
+    return sec > 0 ? { ...r, away: { day: today, sec } } : r;
+  });
 }
 
 const CORS = {
@@ -389,25 +413,15 @@ Deno.serve(async (req) => {
       site_usage = {};
       for (const r of su || []) site_usage[r.app] = Math.max(site_usage[r.app] || 0, r.seconds || 0);
     }
-    // Bugun BOSHQA qurilmalarda o'tgan vaqt. Saytlar — eng kattasi, dasturlar — yig'indi.
-    let others: Record<string, number> | undefined;
-    // Endi barcha qurilmalarga: umumiy kunlik limit (kompyuter + telefon + kengaytma) hamma joyda bir xil hisoblansin
-    if (DAY_RE.test(String(body.today || ""))) {
-      const { data: ou } = await sb.from("fg_usage").select("app,seconds").eq("user_id", dev.user_id).eq("day", String(body.today)).neq("device_id", dev.id);
-      others = {};
-      for (const r of ou || []) {
-        const v = r.seconds || 0;
-        others[r.app] = r.app.startsWith("site:") ? Math.max(others[r.app] || 0, v) : (others[r.app] || 0) + v;
-      }
-    }
     // 🧮 Barcha qurilmalar bo'yicha hisoblanadigan bloklar: haftalik limit, ochilishlar soni, umumiy ekran vaqti
     const conf = Object.assign({}, cfg?.config || {});
     const fam = await familyRules(sb, dev.user_id);
     if (fam.length) { conf.rules = fam.concat(Array.isArray(conf.rules) ? conf.rules : []); conf.pauseUntil = 0; conf.track = true; }
     try { conf.over = await overOf(sb, dev.user_id, conf, String(body.today || "")); } catch (_) { /* hisoblab bo'lmasa — bloklarsiz */ }
+    try { await awayOf(sb, dev, conf, String(body.today || "")); } catch (_) { /* har qurilma o'zinikini sanaydi */ }
     let friend_reqs: { id: string; name: string }[] = [];
     try { [conf.calEvents, friend_reqs] = await Promise.all([calEventsOf(sb, dev.user_id), friendReqs(sb, dev.user_id)]); } catch (_) { /* kalendar va so'rovlar sinxronlashni to'xtatmasin */ }
-    return json({ config: conf, config_at: cfg?.updated_at || null, device: { id: dev.id, name: dev.label || dev.name, kind, parent: (upd.parent_id as string | undefined) || dev.parent_id || null }, now: Date.now(), site_usage, others, friend_reqs });
+    return json({ config: conf, config_at: cfg?.updated_at || null, device: { id: dev.id, name: dev.label || dev.name, kind, parent: (upd.parent_id as string | undefined) || dev.parent_id || null }, now: Date.now(), site_usage, friend_reqs });
   }
 
   // ---------- 🧹 Statistikani tozalash (sayt, foydalanuvchi JWT) ----------

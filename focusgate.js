@@ -150,18 +150,26 @@
     x = devById(rowDev);
     return !!(x && devKind(x) === 'ext' && ids.indexOf(x.parent_id) !== -1);
   }
+  // Sayt vaqti: bir kompyuterdagi dastur va kengaytma bir vaqtni sanaydi (eng kattasi), alohida qurilmalar esa qo'shiladi.
+  // rs — bitta saytning qatorlari; qaytadi: qo'shiladigan qatorlar (server: _fg_away bilan bir xil)
+  function siteRows(rs) {
+    var g = {}, sum = function (l) { return l.reduce(function (n, r) { return n + (r.seconds || 0); }, 0); };
+    rs.forEach(function (r) { var d = devById(r.device_id), k = d && d.parent_id || (d && devKind(d) === 'ext' ? 'x' : r.device_id), b = g[k]; if (!b || (r.seconds || 0) > (b.seconds || 0) || (!b.seconds && (r.opens || 0) > (b.opens || 0))) g[k] = r; });
+    var x = g.x; delete g.x; var l = Object.keys(g).map(function (k) { return g[k]; });
+    return x && sum([x]) > sum(l) ? [x] : l.length ? l : x ? [x] : [];
+  }
   function devSel() { return UI.dev && UI.dev !== 'all' ? String(UI.dev).split(',') : []; }
   function statDevs() { return FG.devices.filter(function (d) { return devKind(d) !== 'ext'; }); }
   // Bir ilovaning soatlar bo'yicha vaqti (daqiqa) — tanlangan kun va qurilma uchun
   function appHours(id, off, dev) {
-    var d = dayStr(off), out = new Array(24).fill(0), best = null, site = id.indexOf('site:') === 0;
+    var d = dayStr(off), out = new Array(24).fill(0), best = [], site = id.indexOf('site:') === 0;
     if (!real()) return out;
     FG.rows.forEach(function (r) {
       if (r.day !== d || r.app !== id || !inDev(r.device_id, dev)) return;
-      if (site) { if (!best || (r.seconds || 0) > (best.seconds || 0)) best = r; return; }
+      if (site) { best.push(r); return; }
       (r.hours || []).forEach(function (v, i) { if (i < 24) out[i] += (v || 0) / 60; });
     });
-    if (best) (best.hours || []).forEach(function (v, i) { if (i < 24) out[i] += (v || 0) / 60; });
+    siteRows(best).forEach(function (b) { (b.hours || []).forEach(function (v, i) { if (i < 24) out[i] += (v || 0) / 60; }); });
     return out;
   }
   // Soatlarni "09:00–11:00, 20:00–21:00" kabi oraliqlarga yig'adi
@@ -198,7 +206,7 @@
     var ck = off + '|' + dev + '|' + (raw ? 'r' : '') + '|' + FG.at + '|' + (FG.cfgAt || 0) + '|' + JSON.stringify([cfg().hideApps || [], cfg().merge || {}]);
     if (_dmCache[ck]) return _dmCache[ck];
     var d = dayStr(off), by = {}, hA = z(), hS = z(), ohA = z(), ohS = z();
-    // Saytlarni Windows agenti ham, kengaytma ham hisoblaydi — sayt uchun eng katta qiymat olinadi, dasturlar qo'shiladi
+    // Saytlarni Windows agenti ham, kengaytma ham hisoblaydi — siteRows ga qarang; dasturlar qo'shiladi
     var siteBest = {};
     FG.rows.forEach(function (r) {
       if (r.day !== d || isSec(r.app)) return;
@@ -207,14 +215,17 @@
       var site = id.indexOf('site:') === 0;
       var x = by[id] || (by[id] = { label: id === r.app ? r.label : '', s: 0, o: 0 });
       if (r.label && id === r.app) x.label = r.label;
-      if (site) { if ((r.seconds || 0) > x.s || (!x.s && (r.opens || 0) > x.o)) { x.s = r.seconds || 0; x.o = r.opens || 0; siteBest[id] = r; } return; }
+      if (site) { (siteBest[id] = siteBest[id] || []).push(r); return; }
       x.s += r.seconds || 0; x.o += r.opens || 0;
       (r.hours || []).forEach(function (v, i) { if (i < 24) hA[i] += (v || 0) / 60; });
       (r.open_hours || []).forEach(function (v, i) { if (i < 24) ohA[i] += v || 0; });
     });
     Object.keys(siteBest).forEach(function (k) {
-      (siteBest[k].hours || []).forEach(function (v, i) { if (i < 24) hS[i] += (v || 0) / 60; });
-      (siteBest[k].open_hours || []).forEach(function (v, i) { if (i < 24) ohS[i] += v || 0; });
+      siteRows(siteBest[k]).forEach(function (r) {
+        by[k].s += r.seconds || 0; by[k].o += r.opens || 0;
+        (r.hours || []).forEach(function (v, i) { if (i < 24) hS[i] += (v || 0) / 60; });
+        (r.open_hours || []).forEach(function (v, i) { if (i < 24) ohS[i] += v || 0; });
+      });
     });
     var apps = Object.keys(by).map(function (k) { var a = mkApp(k, by[k].label || plainLabel(k), by[k].s / 60); a.o = by[k].o; return a; }).filter(function (a) { return a.m >= 0.5 || a.o > 0; }).sort(function (a, b) { return b.m - a.m; });
     var sum = function (a, b) { return a.map(function (v, i) { return v + b[i]; }); };

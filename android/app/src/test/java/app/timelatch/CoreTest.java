@@ -35,6 +35,11 @@ public class CoreTest {
         assertEquals("", why(j("{'rules':[{'app':'" + YT + "','kind':'daily','minutes':1,'on':true,'devs':['pc']}]}"), new U().put(t, YT, 999), YT, t));
         assertEquals("", why(j("{'rules':[{'app':'" + YT + "','kind':'daily','minutes':10,'on':true,'extra':{'day':'2026-12-21','min':10}}]}"), new U().put(t, YT, 900), YT, t));
     }
+    @Test public void otherDevices() throws Exception {
+        long t = at(21, 12, 0); JSONObject c = j("{'rules':[{'app':'site:youtube','kind':'daily','minutes':30,'on':true,'away':{'day':'2026-12-21','sec':1200}}]}");
+        assertEquals("", why(c, new U().put(t, YT, 599), YT, t)); assertEquals("daily", why(c, new U().put(t, YT, 600), YT, t)); // kompyuterda 20 + telefonda 10 daqiqa
+        assertEquals("", why(c, new U().put(at(22, 12, 0), YT, 600), YT, at(22, 12, 0)));
+    }
     @Test public void dayStart() throws Exception {
         JSONObject c = j("{'dayStart':4,'rules':[{'app':'" + YT + "','kind':'daily','minutes':10,'on':true}]}"); long t = at(22, 1, 0);
         assertEquals("daily", why(c, new U().put(at(21, 20, 0), YT, 600), YT, t));
