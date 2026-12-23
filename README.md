@@ -12,6 +12,9 @@ Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Mac/Linux dasturi va brau
 |---|---|
 | `index.html`, `app.css`, `app.js` | Qobiq: kirish, til (uz/en/ru), mavzu, akkaunt menyusi, do'stlar, Telegram |
 | `focusgate.js`, `focusgate.css` | Asosiy qism: statistika, limitlar, bloklash, fokus, reyting, sozlamalar |
+| `more.js` | Pomodoro, fokus ovozi, vaqt ishlab olish, kalendar, maslahatlar, hisobotlar, bildirishnoma, tanishuv |
+| `privacy.html` | Maxfiylik siyosati (uz/en/ru) |
+| `store/` | Chrome Web Store va Firefox uchun matn va rasmlar |
 | `fg-icons.js`, `vendor/` | Ilova ikonkalari, Supabase va Sortable kutubxonalari |
 | `sw.js`, `manifest.json` | Ilova sifatida o'rnatish va oflayn ochilish |
 | `agent/` | Windows, macOS va Linux dasturi (Go) |

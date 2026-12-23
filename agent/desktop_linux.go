@@ -84,6 +84,7 @@ func uninstall() {
 	killOthers()
 	_ = SetAutostart(false, "")
 	_ = os.Remove(menuFile())
+	gnomeRemove()
 	_ = os.RemoveAll(filepath.Dir(statePath()))
 	_ = os.RemoveAll(installDir()) // Linux'da ishlab turgan faylni ham o'chirish mumkin
 	MessageBox("FocusGate", Tr("uninst_done"), 0x40)
@@ -103,10 +104,19 @@ func activeSession() bool {
 	return s == "" || s == "active"
 }
 
-// platformNote — toza Wayland sessiyasida faol oynani bilib bo'lmaydi: foydalanuvchiga aytamiz.
+// platformNote — Wayland'da faol oynani bilish yo'li topilmasa, foydalanuvchiga aytamiz (GNOME'da kengaytma taklif qilamiz).
 func platformNote() string {
-	if waylandOnly() {
-		return Tr("wayland")
+	if !isWayland() {
+		return ""
 	}
-	return ""
+	for i := 0; i < 3; i++ { // kirish paytida grafik muhit hali tayyor bo'lmasligi mumkin
+		if wlWorks() {
+			return ""
+		}
+		time.Sleep(7 * time.Second)
+	}
+	if desktopHas("gnome") {
+		return gnomeOffer()
+	}
+	return Tr("wayland")
 }

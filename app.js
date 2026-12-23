@@ -192,7 +192,9 @@ var FGApp = (function () {
       (HAS.tg ? '<button type="button" data-m="tg"><span>✈️</span><span>Telegram<small data-tg>…</small></span></button>' : '') +
       '<button type="button" data-m="csv"><span>📄</span><span>' + E(L('Statistikani yuklab olish (CSV)', 'Download statistics (CSV)', 'Скачать статистику (CSV)')) + '</span></button>' +
       '<button type="button" data-m="reset"><span>🧹</span><span>' + E(L('Statistikani tozalash', 'Clear statistics', 'Очистить статистику')) + '</span></button>' +
-      '<button type="button" class="danger" data-m="out"><span>⎋</span><span>' + E(L('Chiqish', 'Sign out', 'Выйти')) + '</span></button></div>');
+      '<a href="privacy.html"><span>🔒</span><span>' + E(L('Maxfiylik siyosati', 'Privacy policy', 'Политика конфиденциальности')) + '</span></a>' +
+      '<button type="button" class="danger" data-m="out"><span>⎋</span><span>' + E(L('Chiqish', 'Sign out', 'Выйти')) + '</span></button>' +
+      '<button type="button" class="danger" data-m="del"><span>🗑</span><span>' + E(L('Akkauntni o\'chirish', 'Delete account', 'Удалить аккаунт')) + '</span></button></div>');
     var tgs = d.querySelector('[data-tg]');
     if (HAS.tg) supabase.from('telegram_links').select('username').maybeSingle().then(function (r) {
       d._tg = r.data; tgs.textContent = r.data ? (r.data.username ? '@' + r.data.username : L('ulangan', 'connected', 'подключён')) : L('ulanmagan — ulash uchun bosing', 'not connected — tap to connect', 'не подключён — нажмите, чтобы подключить');
@@ -203,6 +205,7 @@ var FGApp = (function () {
       else if (m === 'tg') tgLink(d, tgs);
       else if (m === 'csv') { d.close(); window.LUFocusgate.exportCsv(); }
       else if (m === 'reset') askReset();
+      else if (m === 'del') { d.close(); window.LUFocusgate.guard(askDelete); }
       else if (m === 'out') { d.close(); supabase.auth.signOut({ scope: 'local' }); }
     }; });
   }
@@ -210,6 +213,19 @@ var FGApp = (function () {
     var d = dialog(L('Statistika tozalansinmi?', 'Clear statistics?', 'Очистить статистику?'), '<p>' + E(L('Ekran vaqti, bloklash tarixi va fokus sessiyalari o\'chadi. Limitlar va qurilmalar qoladi. Buni qaytarib bo\'lmaydi.', 'Screen time, block history and focus sessions will be deleted. Limits and devices stay. This can\'t be undone.', 'Экранное время, история блокировок и сессии фокуса удалятся. Лимиты и устройства останутся. Отменить нельзя.')) + '</p><form>' +
       '<div class="dlg-err" role="alert"></div><button class="btn danger" type="submit">' + E(L('Tozalash', 'Clear statistics', 'Очистить')) + '</button></form>');
     onSubmit(d, async function () { await window.LUFocusgate.resetStats(); d.close(); toast(L('Statistika tozalandi', 'Statistics cleared', 'Статистика очищена')); });
+  }
+  // Akkauntni o'chirish: so'z yozib tasdiqlanadi; server barcha ma'lumotni o'chiradi (delete_account)
+  function askDelete() {
+    var word = L('ochirish', 'delete', 'удалить'), uid = S.cloudUserId;
+    var d = dialog(L('Akkaunt o\'chirilsinmi?', 'Delete your account?', 'Удалить аккаунт?'), '<p>' + E(L('Limitlar, statistika, qurilmalar, do\'stlar va kalendar butunlay o\'chadi. Qurilmalardagi FocusGate bloklashni to\'xtatadi. Buni qaytarib bo\'lmaydi.', 'Your limits, statistics, devices, friends and calendar are deleted for good. FocusGate on your devices stops blocking. This can\'t be undone.', 'Лимиты, статистика, устройства, друзья и календарь удалятся навсегда. FocusGate на устройствах перестанет блокировать. Это нельзя отменить.')) + '</p><form novalidate>' +
+      field(L('Tasdiqlash uchun «' + word + '» deb yozing', 'Type “' + word + '” to confirm', 'Для подтверждения введите «' + word + '»'), 'name="w" autocomplete="off" autocapitalize="off"') + '<div class="dlg-err" role="alert"></div><button class="btn danger" type="submit">' + E(L('Butunlay o\'chirish', 'Delete for good', 'Удалить навсегда')) + '</button></form>');
+    onSubmit(d, async function (v) {
+      if (v.w.toLowerCase().replace(/['’‘`]/g, '') !== word) return L('So\'z mos kelmadi', 'The word does not match', 'Слово не совпадает');
+      var r = await supabase.functions.invoke('focusgate', { body: { action: 'delete_account', confirm: true } });
+      if (r.error || !r.data || !r.data.ok) return L('O\'chirib bo\'lmadi. Qayta urinib ko\'ring.', 'Could not delete it. Try again.', 'Не удалось удалить. Попробуйте ещё раз.');
+      ['fgState_', 'fgDev_'].forEach(function (k) { try { localStorage.removeItem(k + uid); } catch (e) {} });
+      d.close(); await supabase.auth.signOut({ scope: 'local' }); toast(L('Akkaunt o\'chirildi', 'Account deleted', 'Аккаунт удалён'));
+    });
   }
   var _tgPoll = 0;
   async function tgLink(d, label) {
@@ -346,7 +362,7 @@ var FGApp = (function () {
         '<div class="d-use"><div>' + us.map(function (u) { return u.bar; }).join('') + '</div><ul>' + us.map(function (u) { return u.li; }).join('') + '</ul></div>') +
       '</section>' +
       '<section class="land-get"><h2>' + E(L('Qurilmaga o\'rnating', 'Install on your device', 'Установите на устройство')) + '</h2><div class="land-dl">' +
-      dl.map(function (d) { return '<div' + (d[0] === mine ? ' class="mine"' : '') + '><b>' + E(d[1]) + '</b><small>' + E(d[2]) + '</small>' + d[3] + '</div>'; }).join('') + '</div></section></div>';
+      dl.map(function (d) { return '<div' + (d[0] === mine ? ' class="mine"' : '') + '><b>' + E(d[1]) + '</b><small>' + E(d[2]) + '</small>' + d[3] + '</div>'; }).join('') + '</div></section><footer class="land-foot"><a href="privacy.html">' + E(L('Maxfiylik siyosati', 'Privacy policy', 'Политика конфиденциальности')) + '</a><a href="https://github.com/LevelUpDay/FocusGate">GitHub</a></footer></div>';
     $('landing').querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { openAuth(b.dataset.go); }; });
     gateBind();
   }

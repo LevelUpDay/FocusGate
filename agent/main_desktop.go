@@ -231,9 +231,12 @@ func onReady() {
 	if st.Token == "" {
 		go startPairing()
 	}
-	if n := platformNote(); n != "" {
-		go func() { time.Sleep(8 * time.Second); notify("!platform", "FocusGate", n) }()
-	}
+	go func() {
+		time.Sleep(8 * time.Second)
+		if n := platformNote(); n != "" {
+			notify("!platform", "FocusGate", n)
+		}
+	}()
 	for _, a := range os.Args[1:] {
 		if a == "--first-run" {
 			if st.Token != "" {

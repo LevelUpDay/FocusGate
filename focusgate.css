@@ -1039,3 +1039,25 @@ button.fg-cmp { cursor: pointer; } button.fg-cmp:hover { background: var(--surfa
 }
 .fg-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px 20px; align-items: start; } .fg-groups > .fg-pn { background: none; border: 0; padding: 0; } .fg-groups .fg-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media (max-width: 600px) { .fg-groups { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- more.js: Pomodoro, ovoz, ishlab olish, kalendar, maslahat, hisobot, tanishuv ---------- */
+.fgm-tabs { align-self: flex-start; } .fgm-tabs button { width: auto; min-width: 96px; height: 36px; padding: 0 16px; font-size: 14px; font-weight: 600; }
+.fgm-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 96px)); gap: 10px; } .fgm-nums label { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; font-size: 12px; color: var(--band-muted); min-width: 0; } .fgm-nums .fg-in { margin: 0; width: 100%; }
+.fgm-snd { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; padding: 16px 32px; border-top: 1px solid var(--band-line); font-size: 14px; }
+.fgm-snd > label { display: flex; align-items: center; gap: 8px; color: var(--band-muted); font-size: 13px; } .fgm-snd .fg-range { width: 120px; margin: 0; } .fgm-auto { cursor: pointer; } .fgm-auto input { width: 18px; height: 18px; accent-color: var(--bar); }
+.fgm-in { align-self: flex-start; margin: 4px 0 0; }
+.fgm-earn { display: flex; flex-direction: column; gap: 10px; } .fgm-earn small { color: var(--text-muted); } .fgm-earn .fg-acts { margin: 4px 0 0; } .fgm-earn .fg-btn { white-space: normal; }
+.fgm-bal { display: flex; align-items: baseline; gap: 10px; } .fgm-bal b { font: 800 56px/1 'FG Display', 'Arial Narrow', sans-serif; } .fgm-bal span { color: var(--text-muted); }
+.fgm-f { display: block; margin: 12px 0; font-size: 13px; color: var(--text-muted); } .fgm-f .fg-in { display: block; width: 100%; margin: 6px 0 0; }
+.fgm-rep .fg-lbl { justify-content: flex-start; gap: 6px; } .fgm-rate .fg-sel { flex: 0 0 116px; width: 116px; }
+.fgm-wide { width: 100%; max-width: none; } .fgm-rate { display: grid; gap: 10px; margin: 16px 0; } .fgm-rate span { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fgm-how { margin: 12px 0; } .fgm-how summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: 32px; } .fgm-how ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--text-muted); }
+.fgm-tips { display: grid; } .fgm-tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 14px 0; } .fgm-tip + .fgm-tip { border-top: 1px solid var(--border); } .fgm-tip:first-child { padding-top: 2px; } .fgm-tip p { margin: 0; } .fgm-tip > div { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .fgm-tip p:first-child { grid-column: 1 / -1; }
+.fgm-per { justify-content: center; margin: 12px 0; } .fgm-per b { min-width: 150px; text-align: center; }
+.fgm-rep .fg-seg.wide { margin-bottom: 14px; }
+.fgm-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; height: 150px; margin: 16px 0 12px; } .fgm-bars.year { gap: 8px; } .fgm-bars div { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; } .fgm-bars i { background: var(--accent); border-radius: 3px 3px 0 0; } .fgm-bars span { height: 18px; font-size: 11px; line-height: 18px; color: var(--text-muted); text-align: center; white-space: nowrap; overflow: visible; }
+.fgm-dots { display: flex; gap: 6px; margin: 2px 0 18px; } .fgm-dots i { width: 28px; height: 4px; border-radius: 2px; background: var(--border); } .fgm-dots i.on { background: var(--accent); }
+.fgm-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0 4px; } .fgm-pick button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text); cursor: pointer; text-align: left; } .fgm-pick button:hover { border-color: var(--border-hover); } .fgm-pick button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-glow); box-shadow: inset 0 0 0 1px var(--accent); }
+.fgm-big { margin: 16px 0 8px; } .fgm-big button { font-size: 15px; min-height: 44px; padding: 0 18px; }
+.fgm-ol { display: grid; gap: 14px; margin: 12px 0 8px; padding-left: 22px; } .fgm-ol span { display: block; color: var(--text-muted); }
+@media (max-width: 720px) { .fgm-snd { padding: 14px 16px; } .fgm-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } }

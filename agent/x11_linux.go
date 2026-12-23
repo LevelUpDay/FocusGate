@@ -1,5 +1,5 @@
 // Linux: faol oyna, bo'sh turish vaqti, tabni yopish, oynani yig'ish — X11 orqali (Xorg sessiyasi yoki XWayland oynalari).
-// Toza Wayland'da faol oynani bilib bo'lmaydi: u holda vaqt hisoblanmaydi, lekin dasturlarni bloklash (jarayonni yopish) ishlayveradi.
+// Wayland sessiyasida avval wayland_linux.go dagi yo'llar sinaladi; ular ishlamasa — faqat XWayland oynalari ko'rinadi.
 package main
 
 import (
@@ -88,6 +88,9 @@ func prop(c *xgb.Conn, w xproto.Window, name string) *xproto.GetPropertyReply {
 
 // GetForeground — faol oyna (_NET_ACTIVE_WINDOW) → PID (_NET_WM_PID) → /proc/PID/exe.
 func GetForeground() (Foreground, bool) {
+	if fg, ok, handled := wlForeground(); handled {
+		return fg, ok
+	}
 	xMu.Lock()
 	defer xMu.Unlock()
 	c := xconn()
@@ -137,6 +140,14 @@ func GetForeground() (Foreground, bool) {
 
 // IdleSeconds — klaviatura/sichqoncha oxirgi marta qachon ishlatilgan (X11 ScreenSaver yoki GNOME Mutter).
 func IdleSeconds() uint32 {
+	if isWayland() { // XWayland'dagi hisob native oynalarni ko'rmaydi
+		if ms, ok := mutterIdle(); ok {
+			return ms / 1000
+		}
+		if s, ok := wlIdle(); ok {
+			return s
+		}
+	}
 	xMu.Lock()
 	c := xconn()
 	if c != nil && xSS {
@@ -148,13 +159,18 @@ func IdleSeconds() uint32 {
 	} else {
 		xMu.Unlock()
 	}
+	ms, _ := mutterIdle()
+	return ms / 1000
+}
+
+func mutterIdle() (uint32, bool) {
 	if conn, err := dbus.SessionBus(); err == nil {
 		var ms uint64
-		if conn.Object("org.gnome.Mutter.IdleMonitor", "/org/gnome/Mutter/IdleMonitor/Core").Call("org.gnome.Mutter.IdleMonitor.GetIdletime", 0).Store(&ms) == nil {
-			return uint32(ms / 1000)
+		if conn.Object("org.gnome.Mutter.IdleMonitor", "/org/gnome/Mutter/IdleMonitor/Core").Call("org.gnome.Mutter.IdleMonitor.GetIdletime", dbus.FlagNoAutoStart).Store(&ms) == nil {
+			return uint32(ms), true
 		}
 	}
-	return 0
+	return 0, false
 }
 
 // keycode — keysym uchun klaviatura kodi.
@@ -178,6 +194,12 @@ func keycode(c *xgb.Conn, sym xproto.Keysym) xproto.Keycode {
 
 // CloseTab — faol brauzer oynasida Ctrl+W (joriy tabni yopish).
 func CloseTab() {
+	if wlWorks() { // Wayland boshqa oynaga tugma bosishga ruxsat bermaydi: brauzer oynasi yig'iladi (tabni kengaytma yopadi)
+		if fg, ok := GetForeground(); ok {
+			Minimize(fg.HWND)
+		}
+		return
+	}
 	xMu.Lock()
 	defer xMu.Unlock()
 	c := xconn()
@@ -207,7 +229,7 @@ func clientMsg(c *xgb.Conn, w xproto.Window, typ string, data ...uint32) {
 
 // Minimize — oynani panelga yig'adi (WM_CHANGE_STATE → IconicState).
 func Minimize(hwnd uintptr) {
-	if hwnd == 0 {
+	if hwnd == 0 || wlWindow(hwnd, true) {
 		return
 	}
 	xMu.Lock()
@@ -219,7 +241,7 @@ func Minimize(hwnd uintptr) {
 
 // Restore — yig'ilgan oynani qaytaradi va oldinga chiqaradi (_NET_ACTIVE_WINDOW).
 func Restore(hwnd uintptr) {
-	if hwnd == 0 {
+	if hwnd == 0 || wlWindow(hwnd, false) {
 		return
 	}
 	xMu.Lock()
@@ -227,14 +249,4 @@ func Restore(hwnd uintptr) {
 	if c := xconn(); c != nil {
 		clientMsg(c, xproto.Window(hwnd), "_NET_ACTIVE_WINDOW", 2)
 	}
-}
-
-// waylandOnly — toza Wayland sessiyasi (X11 oynalari ko'rinmaydi): vaqt hisoblash ishlamaydi.
-func waylandOnly() bool {
-	if os.Getenv("WAYLAND_DISPLAY") == "" {
-		return false
-	}
-	xMu.Lock()
-	defer xMu.Unlock()
-	return xconn() == nil
 }
