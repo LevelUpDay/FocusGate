@@ -17,8 +17,8 @@
     }
   },
   "mac": {
-    "version": "0.11.1",
-    "sha256": "c51a4e1a0235c6e4733e046b4c63668738050011739a5bc1b2a71b5ff6e9afe7",
+    "version": "0.12.0",
+    "sha256": "7c05bff433f76f6b6187c7ab90eedd0a8c69184e5aa2752ef30b6b594a52196d",
     "url": "https://levelupday.github.io/FocusGate/downloads/FocusGate-mac.zip"
   }
 }
