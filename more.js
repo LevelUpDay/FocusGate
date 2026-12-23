@@ -346,7 +346,7 @@ var FGMore = (function () {
   var OB = [['site:youtube', 'YouTube'], ['site:instagram', 'Instagram'], ['site:tiktok', 'TikTok'], ['site:facebook', 'Facebook'], ['telegram.exe', 'Telegram'], ['cat:games', ''], ['site:netflix', 'Netflix'], ['site:x', 'X (Twitter)']];
   function onboard() {
     var x = X(), c = x.FG.cfg;
-    if (!x.sbOk() || !c || c.onb || x.FG.err || (c.rules || []).length || x.FG.devices.length || document.querySelector('.fg-ov, dialog[open]') || sessionStorage.getItem('fgPendingPair')) return;
+    if (!x.sbOk() || !c || c.onb || x.FG.err || (c.rules || []).length || x.FG.devices.length || document.body.classList.contains('guest') || document.querySelector('.fg-ov, dialog[open]') || sessionStorage.getItem('fgPendingPair')) return;
     var step = 0, pick = {}, mins = 30, o = x.openSheet('<div data-ob></div>'), box = o.querySelector('[data-ob]');
     o.querySelector('.fg-x').hidden = true;
     var done = function () { c.onb = 1; x.saveCfg(true); };
@@ -408,7 +408,7 @@ var FGMore = (function () {
     oldDev: oldDev, focusTabs: focusTabs, pomoCard: pomoCard, soundHtml: soundHtml, earnHtml: earnHtml, calHtml: calHtml, tipsHtml: tipsHtml, notifRow: notifRow, graceRow: graceRow, report: report, earn: earn, tick: tick, drawCard: drawCard,
     focusStart: function () { var p = sndPref(); if (p.auto && p.k && !AU.src) { sndPlay(p.k); X().rerender(); } },
     focusEnd: function (s) { if (AU.src) sndStop(); if (s) push('done', L('Fokus yakunlandi', 'Focus complete', 'Фокус завершён'), min(s.min)); },
-    loaded: function () { calLoad(); checkReqs(); setTimeout(onboard, 400); },
+    loaded: function () { FGLand.mine(); calLoad(); checkReqs(); setTimeout(onboard, 400); },
     reset: function () { CAL = { at: 0, row: null }; NT = { pomo: null, warned: {}, reqs: null, at: 0 }; TIPC.key = ''; sndStop(); }
   };
 })();

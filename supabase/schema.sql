@@ -531,3 +531,88 @@ revoke execute on function public._cron_call(text) from public, anon, authentica
 select cron.schedule('fg-offline-check', '*/10 * * * *', $$select public._cron_call('offline_check')$$);
 select cron.schedule('fg-weekly-report', '5 15 * * 0', $$select public._cron_call('weekly_report')$$);
 select cron.schedule('fg-retention', '17 3 * * *', $$select public.fg_retention_run()$$);
+
+-- ============ Admin panel (admin.html) ============
+-- Ro'yxatdagi emailning o'zi yetarli emas: ro'yxatdan o'tishda email tasdiqlanmaydi, begona odam ham shu email bilan akkaunt ochishi mumkin.
+-- Shuning uchun ruxsat aniq akkauntga (user_id) bog'lanadi; yangisini mavjud admin tasdiqlaydi. Emaillar repoda yozilmaydi, faqat bazada.
+create table public.fg_admins (
+  email text primary key check (email = lower(email)),
+  user_id uuid unique references auth.users(id) on delete set null,
+  approved_by uuid references auth.users(id) on delete set null, approved_at timestamptz
+);
+alter table public.fg_admins enable row level security;
+revoke all on public.fg_admins from anon, authenticated;
+
+create function public._fg_admin() returns boolean language sql stable security definer set search_path = 'public' as $$
+  select exists (select 1 from fg_admins a join auth.users u on u.id = a.user_id where a.user_id = auth.uid() and lower(u.email) = a.email) $$;
+
+create function public.fg_admin_me() returns text language sql stable security definer set search_path = 'public' as $$
+  select case when _fg_admin() then 'ok' when exists (select 1 from fg_admins a join auth.users u on lower(u.email) = a.email where u.id = auth.uid()) then 'pending' else 'none' end $$;
+
+create function public.fg_admin_stats(p_days int default 30) returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
+declare n int := greatest(7, least(coalesce(p_days, 30), 90)); t date := (now() at time zone 'Asia/Tashkent')::date; r jsonb;
+begin
+  if not _fg_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  with u as (select user_id, day, app, max(label) label, case when app like 'site:%' then max(seconds) else sum(seconds) end s
+      from fg_usage where day > t - 2 * n and day <= t and position('#' in app) = 0 group by user_id, day, app),
+  ud as (select day, count(distinct user_id) act, sum(s) s from u group by day),
+  nu as (select (created_at at time zone 'Asia/Tashkent')::date d, count(*) c from auth.users group by 1),
+  fo as (select (started_at at time zone 'Asia/Tashkent')::date d, sum(least(planned_min, greatest(0, extract(epoch from coalesce(ended_at, least(now(), started_at + make_interval(mins => planned_min))) - started_at) / 60))) m
+      from fg_sessions where started_at > now() - make_interval(days => 2 * n + 1) group by 1),
+  bl as (select (at at time zone 'Asia/Tashkent')::date d, count(*) c from fg_events where kind <> 'warn' and at > now() - make_interval(days => 2 * n + 1) group by 1),
+  days as (select g::date d, coalesce(ud.act, 0) act, coalesce(nu.c, 0) nu, round(coalesce(ud.s, 0) / 60.0) scr, round(coalesce(fo.m, 0)) foc, coalesce(bl.c, 0) blk
+      from generate_series(t - 2 * n + 1, t, interval '1 day') g left join ud on ud.day = g::date left join nu on nu.d = g::date left join fo on fo.d = g::date left join bl on bl.d = g::date),
+  per as (select user_id, day > t - n cur from u group by 1, 2)
+  select jsonb_build_object(
+    'today', t, 'days', n,
+    'users', (select count(*) from auth.users),
+    'online', (select count(*) from fg_devices where last_seen > now() - interval '3 minutes'),
+    'online_users', (select count(distinct user_id) from fg_devices where last_seen > now() - interval '3 minutes'),
+    'active', jsonb_build_object('cur', (select count(*) from per where cur), 'prev', (select count(*) from per where not cur)),
+    'series', (select jsonb_agg(jsonb_build_array(d, act, nu, scr, foc, blk) order by d) from days where d > t - n),
+    'prev', (select jsonb_build_array(sum(nu), sum(scr), sum(foc), sum(blk)) from days where d <= t - n),
+    'hours', (select coalesce(jsonb_agg(m order by h), '[]') from (select h, round(sum(v) / 60.0) m from fg_usage x, unnest(x.hours) with ordinality as z(v, h) where x.day > t - n and position('#' in x.app) = 0 and h <= 24 group by h) q),
+    'apps', (select coalesce(jsonb_agg(jsonb_build_array(app, label, users, m) order by m desc), '[]') from (select app, max(label) label, count(distinct user_id) users, round(sum(s) / 60.0) m from u where day > t - n group by app order by 4 desc limit 12) q),
+    'devices', (select coalesce(jsonb_agg(jsonb_build_array(k, v, c, onl) order by c desc), '[]') from (
+        select case when agent_version like 'ext-%' or kind = 'ext' then 'ext' when agent_version like 'android-%' or kind = 'phone' then 'phone' when name ilike 'win%' then 'win' when name ilike 'mac%' then 'mac' when name ilike 'linux%' then 'linux' else 'pc' end k,
+          regexp_replace(coalesce(agent_version, '?'), '^(ext|android)-', '') v, count(*) c, count(*) filter (where last_seen > now() - interval '3 minutes') onl from fg_devices group by 1, 2) q),
+    'funnel', jsonb_build_array((select count(*) from auth.users), (select count(distinct user_id) from fg_devices),
+        (select count(*) from fg_config where jsonb_typeof(config->'rules') = 'array' and jsonb_array_length(config->'rules') > 0),
+        (select count(distinct user_id) from fg_usage where day > t - 7)),
+    'features', jsonb_build_object('focus', (select count(distinct user_id) from fg_sessions), 'pomo', (select count(*) from fg_config where (config->'pomo'->>'work') is not null), 'calendar', (select count(*) from fg_calendar),
+        'strict', (select count(*) from fg_config where config->>'strict' = 'true'), 'earn', (select count(*) from fg_config where config->'earn'->>'on' = 'true'), 'friends', (select count(distinct user_id) from friendships), 'telegram', (select count(*) from telegram_links))
+  ) into r;
+  return r;
+end $$;
+
+create function public.fg_admin_users(p_q text default '', p_sort text default 'new', p_off int default 0) returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
+declare t date := (now() at time zone 'Asia/Tashkent')::date; q text := lower(btrim(coalesce(p_q, ''))); r jsonb;
+begin
+  if not _fg_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  with s as (select user_id, sum(x) sec from (select user_id, case when app like 'site:%' then max(seconds) else sum(seconds) end x from fg_usage where day > t - 7 and day <= t and position('#' in app) = 0 group by user_id, day, app) a group by user_id),
+  d as (select user_id, count(*) n, max(last_seen) seen from fg_devices group by user_id),
+  f as (select u.id, p.name, u.email, u.created_at, d.seen, coalesce(d.n, 0) dev, round(coalesce(s.sec, 0) / 60.0) m,
+      case when jsonb_typeof(c.config->'rules') = 'array' then jsonb_array_length(c.config->'rules') else 0 end lim
+    from auth.users u left join profiles p on p.id = u.id left join d on d.user_id = u.id left join s on s.user_id = u.id left join fg_config c on c.user_id = u.id
+    where q = '' or strpos(lower(coalesce(u.email, '')), q) > 0 or strpos(lower(coalesce(p.name, '')), q) > 0),
+  o as (select *, row_number() over (order by case when p_sort = 'time' then m end desc nulls last, case when p_sort = 'seen' then seen end desc nulls last, created_at desc) rn from f)
+  select jsonb_build_object('total', (select count(*) from f), 'rows', coalesce(jsonb_agg(jsonb_build_object('name', name, 'email', email, 'created', created_at, 'seen', seen, 'dev', dev, 'min', m, 'lim', lim) order by rn), '[]')) into r
+    from o where rn > greatest(0, coalesce(p_off, 0)) and rn <= greatest(0, coalesce(p_off, 0)) + 25;
+  return r;
+end $$;
+
+create function public.fg_admin_access() returns jsonb language plpgsql stable security definer set search_path = 'public' as $$
+begin
+  if not _fg_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  return (select jsonb_agg(jsonb_build_object('email', a.email, 'me', a.user_id = auth.uid(), 'st', case when a.user_id is not null then 'ok' when u.id is not null then 'wait' else 'none' end, 'name', p.name, 'created', u.created_at) order by a.user_id is null, a.email)
+    from fg_admins a left join auth.users u on lower(u.email) = a.email left join profiles p on p.id = u.id);
+end $$;
+
+create function public.fg_admin_approve(p_email text) returns boolean language plpgsql security definer set search_path = 'public' as $$
+begin
+  if not _fg_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  update fg_admins a set user_id = u.id, approved_by = auth.uid(), approved_at = now() from auth.users u where a.email = lower(btrim(p_email)) and lower(u.email) = a.email and a.user_id is null;
+  return found;
+end $$;
+revoke execute on function public._fg_admin(), public.fg_admin_me(), public.fg_admin_stats(int), public.fg_admin_users(text, text, int), public.fg_admin_access(), public.fg_admin_approve(text) from public, anon, authenticated;
+grant execute on function public.fg_admin_me(), public.fg_admin_stats(int), public.fg_admin_users(text, text, int), public.fg_admin_access(), public.fg_admin_approve(text) to authenticated;

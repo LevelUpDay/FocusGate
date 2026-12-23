@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FocusGate — admin</title>
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<script>(function () { var t = null; try { t = localStorage.getItem('fgTheme2'); } catch (e) {} document.documentElement.dataset.theme = t || 'light'; })();</script>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="guest">
+<header class="top">
+  <a class="top-brand" href="./"><img src="icons/logo.svg" alt="" width="32" height="32"><b>FocusGate</b></a>
+  <div class="top-acts">
+    <select id="lang" class="top-btn" aria-label="Til / Language / Язык"><option value="uz">UZ</option><option value="en">EN</option><option value="ru">RU</option></select>
+    <button type="button" id="theme" class="top-btn top-ic"></button>
+    <a class="top-btn ad-back" href="./" id="back"></a>
+  </div>
+</header>
+<main id="adm"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="tip" role="tooltip" hidden></div>
+<script src="vendor/supabase-2.117.2.js"></script>
+<script src="fg-icons.js"></script>
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

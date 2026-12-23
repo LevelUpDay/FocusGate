@@ -192,9 +192,11 @@ var FGApp = (function () {
       (HAS.tg ? '<button type="button" data-m="tg"><span>✈️</span><span>Telegram<small data-tg>…</small></span></button>' : '') +
       '<button type="button" data-m="csv"><span>📄</span><span>' + E(L('Statistikani yuklab olish (CSV)', 'Download statistics (CSV)', 'Скачать статистику (CSV)')) + '</span></button>' +
       '<button type="button" data-m="reset"><span>🧹</span><span>' + E(L('Statistikani tozalash', 'Clear statistics', 'Очистить статистику')) + '</span></button>' +
+      '<a href="admin.html" data-adm hidden><span>📊</span><span>' + E(L('Admin panel', 'Admin panel', 'Панель администратора')) + '</span></a>' +
       '<a href="privacy.html"><span>🔒</span><span>' + E(L('Maxfiylik siyosati', 'Privacy policy', 'Политика конфиденциальности')) + '</span></a>' +
       '<button type="button" class="danger" data-m="out"><span>⎋</span><span>' + E(L('Chiqish', 'Sign out', 'Выйти')) + '</span></button>' +
       '<button type="button" class="danger" data-m="del"><span>🗑</span><span>' + E(L('Akkauntni o\'chirish', 'Delete account', 'Удалить аккаунт')) + '</span></button></div>');
+    supabase.rpc('fg_admin_me').then(function (r) { if (r.data === 'ok' || r.data === 'pending') d.querySelector('[data-adm]').hidden = false; });
     var tgs = d.querySelector('[data-tg]');
     if (HAS.tg) supabase.from('telegram_links').select('username').maybeSingle().then(function (r) {
       d._tg = r.data; tgs.textContent = r.data ? (r.data.username ? '@' + r.data.username : L('ulangan', 'connected', 'подключён')) : L('ulanmagan — ulash uchun bosing', 'not connected — tap to connect', 'не подключён — нажмите, чтобы подключить');
@@ -286,86 +288,11 @@ var FGApp = (function () {
     await syncFriends(); draw();
   }
 
-  // ---------- Mehmon sahifasi ----------
-  // Darvoza: 24 ta panjara = 24 soat. Yopiq soatda panjara to'liq tushadi. Bosib yoki sudrab o'zgartiriladi (namuna, saqlanmaydi).
-  var GATE = { app: 0, sets: [[[9, 18]], [[8, 12], [13, 19]], [[0, 17], [21, 24]]], on: null, timer: 0 };
-  function gateFill(i) { GATE.app = i; GATE.on = []; for (var h = 0; h < 24; h++) GATE.on[h] = GATE.sets[i].some(function (r) { return h >= r[0] && h < r[1]; }); }
-  function gateApps() { return ['Instagram', 'YouTube', L('O\'yinlar', 'Games', 'Игры')]; }
-  function hh(h) { return ('0' + (h % 24)).slice(-2) + ':00'; }
-  function gateText() {
-    var d = new Date(), h = d.getHours(), on = GATE.on, n = gateApps()[GATE.app], t = ('0' + h).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), k = 1;
-    var total = on.filter(Boolean).length, pl = GATE.app === 2; // "O'yinlar" — ko'plik (ru/en)
-    if (total === 24) return [t, L(n + ' kun bo\'yi yopiq.', n + (pl ? ' are' : ' is') + ' closed all day.', pl ? 'Игры закрыты весь день.' : n + ' закрыт весь день.')];
-    if (!total) return [t, L(n + ' kun bo\'yi ochiq.', n + (pl ? ' are' : ' is') + ' open all day.', pl ? 'Игры открыты весь день.' : n + ' открыт весь день.')];
-    while (on[(h + k) % 24] === on[h]) k++;
-    var at = hh(h + k);
-    return [t, on[h] ? L(n + ' yopiq. ' + at + ' da ochiladi.', n + (pl ? ' are' : ' is') + ' closed. ' + (pl ? 'Open' : 'Opens') + ' at ' + at + '.', (pl ? 'Игры закрыты. Откроются в ' : n + ' закрыт. Откроется в ') + at + '.')
-      : L(n + ' ochiq. ' + at + ' da yopiladi.', n + (pl ? ' are' : ' is') + ' open. ' + (pl ? 'Close' : 'Closes') + ' at ' + at + '.', (pl ? 'Игры открыты. Закроются в ' : n + ' открыт. Закроется в ') + at + '.')];
-  }
-  function gateDraw() {
-    var g = $('gate'); if (!g) return clearInterval(GATE.timer);
-    var d = new Date(), h = d.getHours(), x = gateText();
-    g.querySelectorAll('[data-h]').forEach(function (b, i) { b.setAttribute('aria-pressed', GATE.on[i]); b.classList.toggle('now', i === h); });
-    g.querySelectorAll('[data-gapp]').forEach(function (b, i) { b.setAttribute('aria-pressed', i === GATE.app); });
-    $('gate-now').textContent = x[0]; $('gate-st').textContent = x[1];
-    g.style.setProperty('--now', (h + d.getMinutes() / 60) / 24);
-  }
-  function gateBind() {
-    var g = $('gate'), bars = g.querySelector('.gate-bars'), paint = null;
-    var at = function (e) { var r = bars.getBoundingClientRect(); return Math.max(0, Math.min(23, Math.floor((e.clientX - r.left) / r.width * 24))); };
-    bars.addEventListener('pointerdown', function (e) { if (e.button) return; paint = !GATE.on[at(e)]; GATE.on[at(e)] = paint; bars.setPointerCapture(e.pointerId); gateDraw(); });
-    bars.addEventListener('pointermove', function (e) { if (paint === null || GATE.on[at(e)] === paint) return; GATE.on[at(e)] = paint; gateDraw(); });
-    ['pointerup', 'pointercancel'].forEach(function (n) { bars.addEventListener(n, function () { paint = null; }); });
-    // Klaviatura: ←/→ soatni tanlaydi, Enter yoki probel yopadi/ochadi
-    bars.addEventListener('click', function (e) { if (e.detail === 0) { var b = e.target.closest('[data-h]'); if (b) { GATE.on[+b.dataset.h] = !GATE.on[+b.dataset.h]; gateDraw(); } } });
-    bars.addEventListener('keydown', function (e) {
-      var k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, b = e.target.closest('[data-h]'); if (!k || !b) return;
-      e.preventDefault(); var n = bars.children[(+b.dataset.h + k + 24) % 24]; b.tabIndex = -1; n.tabIndex = 0; n.focus();
-    });
-    g.querySelectorAll('[data-gapp]').forEach(function (b) { b.onclick = function () { gateFill(+b.dataset.gapp); gateDraw(); }; });
-    clearInterval(GATE.timer); GATE.timer = setInterval(gateDraw, 20000);
-    gateDraw();
-  }
-  function landing() {
-    var fg = window.LUFocusgate || {}, v = fg.version || '', ua = navigator.userAgent || '';
-    if (!GATE.on) gateFill(0);
-    var bars = '';
-    for (var h = 0; h < 24; h++) bars += '<button type="button" data-h="' + h + '" tabindex="' + (h ? -1 : 0) + '" aria-label="' + hh(h) + '–' + hh(h + 1) + '" style="--i:' + h + '"></button>';
-    var row = function (t, d, demo) { return '<article><h3>' + E(t) + '</h3><p>' + E(d) + '</p><div class="demo">' + demo + '</div></article>'; };
-    var pair = function (site, ok, no) { return '<li><b>' + site + '</b><span>' + E(ok) + ' <em class="is-open">' + E(L('ochiq', 'open', 'открыто')) + '</em></span><span>' + no + ' <em class="is-shut">' + E(L('yopiq', 'closed', 'закрыто')) + '</em></span></li>'; };
-    var hm = function (h, m) { return (h ? h + ' ' + L('soat', 'h', 'ч') + ' ' : '') + m + ' ' + L('daq', 'min', 'мин'); };
-    var use = function (c, n, t, w) { return { bar: '<i class="' + c + '" style="flex:' + w + '"></i>', li: '<li><i class="' + c + '"></i><b>' + n + '</b><span>' + t + '</span></li>' }; };
-    var us = [use('u1', 'VS Code', hm(2, 10), 130), use('u2', 'Chrome', hm(1, 5), 65), use('u3', 'YouTube', hm(0, 40), 40), use('u4', 'Telegram', hm(0, 25), 25)];
-    var ins = E(L('O\'rnatish', 'Install', 'Установить'));
-    var dl = [
-      ['win', 'Windows', '10 / 11', '<a class="btn" href="downloads/FocusGate.exe?v=' + E(v) + '" download="FocusGate.exe">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a>'],
-      ['linux', 'Linux', 'Ubuntu, Mint, Fedora, Debian, Arch', '<button type="button" class="btn" data-fg-linuxsheet>' + ins + '</button>'],
-      ['ext', L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера'), 'Chrome, Edge, Brave, Opera, Yandex, Firefox', '<button type="button" class="btn" data-fg-extinstall>' + ins + '</button>']];
-    if (fg.mac) dl.splice(1, 0, ['mac', 'Mac', 'macOS 11+, Intel, Apple Silicon', '<button type="button" class="btn" data-fg-macsheet>' + ins + '</button>']);
-    var mine = /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : '';
-    dl.sort(function (a, b) { return (b[0] === mine) - (a[0] === mine); });
-    $('landing').innerHTML = '<div class="land">' +
-      '<div class="land-hero"><h1>' + E(L('Siz ishlayotganda chalg\'ituvchi narsa yopiq turadi', 'Distractions stay closed while you work', 'Пока вы работаете, отвлекающее закрыто')) + '</h1>' +
-      '<div class="land-side"><p>' + E(L('FocusGate ilova va saytlarni siz belgilagan soatda yopadi va o\'zi qayta ochadi. Har birida qancha vaqt o\'tganini ham ko\'rsatadi.', 'FocusGate closes apps and sites at the hours you set, then opens them again. It also shows how long you spent in each one.', 'FocusGate закрывает приложения и сайты в заданные вами часы и сам открывает их снова. И показывает, сколько времени ушло на каждое.')) + '</p>' +
-      '<div class="land-cta"><button type="button" class="btn primary" data-go="register">' + E(L('Bepul boshlash', 'Start for free', 'Начать бесплатно')) + '</button><button type="button" class="btn" data-go="login">' + E(L('Kirish', 'Sign in', 'Войти')) + '</button></div></div></div>' +
-      '<section class="gate" id="gate" aria-label="' + E(L('Bir kunlik jadval namunasi', 'Sample one-day schedule', 'Пример расписания на день')) + '">' +
-      '<div class="gate-h"><p><time id="gate-now"></time><span id="gate-st" aria-live="polite"></span></p><div class="gate-apps">' + gateApps().map(function (n, i) { return '<button type="button" data-gapp="' + i + '">' + E(n) + '</button>'; }).join('') + '</div></div>' +
-      '<div class="gate-box"><div class="gate-bars">' + bars + '</div><i class="gate-line"></i></div>' +
-      '<div class="gate-scale" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>' +
-      '<p class="gate-tip">' + E(L('Har bir panjara — bir soat. Yopish yoki ochish uchun bosing yoki sudrang.', 'Each bar is one hour. Click or drag to close or open it.', 'Каждый прут — один час. Нажмите или проведите, чтобы закрыть или открыть.')) + '</p></section>' +
-      '<section class="land-feats">' +
-      row(L('Kunlik limit', 'Daily limit', 'Дневной лимит'), L('YouTube\'ga kuniga 30 daqiqa bering. Vaqt tugasa, ertagacha yopiladi.', 'Give YouTube 30 minutes a day. When they run out, it closes until tomorrow.', 'Дайте YouTube 30 минут в день. Когда они закончатся, он закроется до завтра.'),
-        '<div class="d-lim"><b>YouTube</b><span>22 / 30 ' + E(L('daq', 'min', 'мин')) + '</span><i><u style="width:73%"></u></i></div>') +
-      row(L('Shorts va Reels\'siz', 'No Shorts, no Reels', 'Без Shorts и Reels'), L('Saytning o\'zi ishlayveradi. Faqat cheksiz lenta yopiladi.', 'The site itself keeps working. Only the endless feed is closed.', 'Сам сайт работает. Закрыта только бесконечная лента.'),
-        '<ul class="d-pair">' + pair('YouTube', L('Videolar', 'Videos', 'Видео'), 'Shorts') + pair('Instagram', L('Xabarlar', 'Messages', 'Сообщения'), 'Reels') + '</ul>') +
-      row(L('Vaqt hisobi', 'Time record', 'Учёт времени'), L('Kun oxirida vaqt qayerga ketganini ko\'rasiz: kun, hafta va soat bo\'yicha.', 'At the end of the day you see where it went: by day, week and hour.', 'В конце дня видно, куда ушло время: по дням, неделям и часам.'),
-        '<div class="d-use"><div>' + us.map(function (u) { return u.bar; }).join('') + '</div><ul>' + us.map(function (u) { return u.li; }).join('') + '</ul></div>') +
-      '</section>' +
-      '<section class="land-get"><h2>' + E(L('Qurilmaga o\'rnating', 'Install on your device', 'Установите на устройство')) + '</h2><div class="land-dl">' +
-      dl.map(function (d) { return '<div' + (d[0] === mine ? ' class="mine"' : '') + '><b>' + E(d[1]) + '</b><small>' + E(d[2]) + '</small>' + d[3] + '</div>'; }).join('') + '</div></section><footer class="land-foot"><a href="privacy.html">' + E(L('Maxfiylik siyosati', 'Privacy policy', 'Политика конфиденциальности')) + '</a><a href="https://github.com/LevelUpDay/FocusGate">GitHub</a></footer></div>';
-    $('landing').querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { openAuth(b.dataset.go); }; });
-    gateBind();
-  }
+  // ---------- Bosh sahifa ↔ ilova ----------
+  // Akkauntga kirgan odam ham logotip orqali bosh sahifani ko'ra oladi (#home)
+  function home() { return location.hash === '#home'; }
+  function goHome() { if (S.cloudUserId && !home()) location.hash = 'home'; window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  function goApp(tab) { if (home()) history.pushState(null, '', location.pathname); draw(); window.scrollTo(0, 0); if (tab) window.xOpenBlocker(tab); }
 
   // ---------- Chizish ----------
   function draw() {
@@ -379,8 +306,9 @@ var FGApp = (function () {
     var a = $('account'), on = !!S.cloudUserId, ph = on && me && photo(me.photo);
     a.hidden = false; a.classList.toggle('primary', !on);
     a.innerHTML = on ? (ph ? '<img src="' + E(ph) + '" alt="">' : '👤') + '<span>' + E((me && me.name) || L('Akkaunt', 'Account', 'Аккаунт')) + '</span>' : '<span>' + E(L('Kirish', 'Sign in', 'Войти')) + '</span>';
-    $('landing').hidden = on; document.body.classList.toggle('guest', !on); $('view-blocker').hidden = !on;
-    if (!on) landing();
+    var land = !on || home();
+    $('landing').hidden = !land; document.body.classList.toggle('guest', land); $('view-blocker').hidden = land;
+    if (land) FGLand.draw(on ? { name: (me && me.name) || '' } : null); else FGLand.stop();
   }
 
   // ---------- Sessiya ----------
@@ -406,6 +334,8 @@ var FGApp = (function () {
     draw(); loadHas();
     $('lang').onchange = function () { LANG = this.value; lsSet('fgLang', LANG); draw(); window.LUFocusgate.setLang(LANG); };
     $('theme').onclick = function () { var t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; lsSet('fgTheme2', t); draw(); };
+    document.querySelector('.top-brand').onclick = function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); goHome(); };
+    window.addEventListener('hashchange', draw);
     $('account').onclick = function () { if (S.cloudUserId) openMenu(); else openAuth(); };
     // Qayta yo'naltirishdagi xato (masalan, eskirgan havola) jim qolib ketmasin
     var he = /error_description=([^&]+)/.exec(location.hash + location.search);
@@ -419,5 +349,5 @@ var FGApp = (function () {
     });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
-  return { boot: boot, openAuth: openAuth, openFriends: openFriends, syncFriends: syncFriends };
+  return { boot: boot, openAuth: openAuth, openFriends: openFriends, syncFriends: syncFriends, goApp: goApp };
 })();

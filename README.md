@@ -12,6 +12,8 @@ Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Mac/Linux dasturi va brau
 |---|---|
 | `index.html`, `app.css`, `app.js` | Qobiq: kirish, til (uz/en/ru), mavzu, akkaunt menyusi, do'stlar, Telegram |
 | `focusgate.js`, `focusgate.css` | Asosiy qism: statistika, limitlar, bloklash, fokus, reyting, sozlamalar |
+| `land.js` | Bosh sahifa: jonli darvoza, yil hisobi, namunalar. Kirgan odamga logotip orqali (`#home`) ochiladi |
+| `admin.html`, `admin.js`, `admin.css` | Admin panel. Ruxsat bazada tekshiriladi (`fg_admins`, `_fg_admin()`), emaillar repoda yo'q |
 | `more.js` | Pomodoro, fokus ovozi, vaqt ishlab olish, kalendar, maslahatlar, hisobotlar, bildirishnoma, tanishuv |
 | `privacy.html` | Maxfiylik siyosati (uz/en/ru) |
 | `store/` | Chrome Web Store va Firefox uchun matn va rasmlar |
