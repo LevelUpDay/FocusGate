@@ -26,7 +26,7 @@ Edge, Brave, Opera va Yandex foydalanuvchilari ham Chrome Web Store'dan o'rnata 
 ### Description (English)
 
 ```
-FocusGate closes distracting sites on time, so you don't have to rely on willpower.
+Timelatch closes distracting sites on time, so you don't have to rely on willpower.
 
 • Daily limits: for example, 45 minutes of YouTube a day. When time is up, the site closes until tomorrow.
 • Block sites always, on a schedule, or only while you focus.
@@ -36,15 +36,15 @@ FocusGate closes distracting sites on time, so you don't have to rely on willpow
 • See how much time each site takes, by day, week, month and year.
 • Add the free Windows, Mac or Linux app to limit programs and games too.
 
-A free FocusGate account is required: limits and statistics are shared between your browsers and computers.
+A free Timelatch account is required: limits and statistics are shared between your browsers and computers.
 
-Privacy: FocusGate sends the site name (for example, "youtube") and the time spent on it. It never sends full page addresses, page content or anything you type. Data is not sold and is not used for ads. You can delete your account and all data at any time.
+Privacy: Timelatch sends the site name (for example, "youtube") and the time spent on it. It never sends full page addresses, page content or anything you type. Data is not sold and is not used for ads. You can delete your account and all data at any time.
 ```
 
 ### Description (Russian)
 
 ```
-FocusGate вовремя закрывает отвлекающие сайты, чтобы не полагаться на силу воли.
+Timelatch вовремя закрывает отвлекающие сайты, чтобы не полагаться на силу воли.
 
 • Дневные лимиты: например, 45 минут YouTube в день. Когда время закончится, сайт закроется до завтра.
 • Блокировка навсегда, по расписанию или только во время фокуса.
@@ -54,9 +54,9 @@ FocusGate вовремя закрывает отвлекающие сайты, �
 • Сколько времени уходит на каждый сайт: за день, неделю, месяц и год.
 • Бесплатная программа для Windows, Mac и Linux ограничит и приложения с играми.
 
-Нужен бесплатный аккаунт FocusGate: лимиты и статистика общие для ваших браузеров и компьютеров.
+Нужен бесплатный аккаунт Timelatch: лимиты и статистика общие для ваших браузеров и компьютеров.
 
-Конфиденциальность: FocusGate передаёт название сайта (например, «youtube») и время на нём. Полные адреса страниц, их содержимое и набранный текст не передаются. Данные не продаются и не используются для рекламы. Аккаунт и все данные можно удалить в любой момент.
+Конфиденциальность: Timelatch передаёт название сайта (например, «youtube») и время на нём. Полные адреса страниц, их содержимое и набранный текст не передаются. Данные не продаются и не используются для рекламы. Аккаунт и все данные можно удалить в любой момент.
 ```
 
 ### Single purpose

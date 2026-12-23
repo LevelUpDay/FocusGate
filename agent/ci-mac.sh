@@ -31,7 +31,7 @@ grep -q '"textedit' "$SUP/state.json" && cat "$SUP/state.json" | head -c 1500
 pkill -f "$EXE" || true; launchctl bootout "gui/$(id -u)/io.github.levelupday.focusgate" || true; sleep 1
 rm -rf "$HOME/Applications/FocusGate.app" "$SUP/desk.log"
 hdiutil attach -nobrowse -mountpoint /tmp/fgdmg downloads/FocusGate.dmg
-open /tmp/fgdmg/FocusGate.app; sleep 12
+open /tmp/fgdmg/Timelatch.app; sleep 12
 screencapture -x shot3.png || true
 pgrep -f "$EXE"; grep -q hello "$SUP/desk.log"
 hdiutil detach /tmp/fgdmg -force

@@ -18,7 +18,8 @@ cat > "$APP/Contents/Info.plist" <<P
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>io.github.levelupday.focusgate</string>
-<key>CFBundleName</key><string>FocusGate</string>
+<key>CFBundleName</key><string>Timelatch</string>
+<key>CFBundleDisplayName</key><string>Timelatch</string>
 <key>CFBundleExecutable</key><string>FocusGate</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
@@ -35,7 +36,7 @@ Z=../downloads/FocusGate-mac.zip; rm -f "$Z"
 ditto -c -k --norsrc --keepParent "$APP" "$Z"
 (cd ../downloads && shasum -a 256 FocusGate-mac.zip > FocusGate-mac.zip.sha256)
 # DMG: ochiladi, belgini Applications papkasiga tortiladi
-M="$OUT/dmg"; mkdir "$M"; ditto "$APP" "$M/FocusGate.app"; ln -s /Applications "$M/Applications"
-for i in 1 2 3 4; do hdiutil create -volname FocusGate -srcfolder "$M" -format UDZO -ov ../downloads/FocusGate.dmg && break; sleep 5; done
+M="$OUT/dmg"; mkdir "$M"; ditto "$APP" "$M/Timelatch.app"; ln -s /Applications "$M/Applications"
+for i in 1 2 3 4; do hdiutil create -volname Timelatch -srcfolder "$M" -format UDZO -ov ../downloads/FocusGate.dmg && break; sleep 5; done
 ls ../downloads/FocusGate.dmg
 echo "v$V"; ls -l "$Z"

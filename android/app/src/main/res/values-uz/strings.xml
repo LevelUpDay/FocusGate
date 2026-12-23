@@ -1,0 +1,4 @@
+<resources>
+    <string name="a11y_name">Timelatch: saytlar</string>
+    <string name="a11y_desc">Ixtiyoriy. Brauzerning manzil qatorini o\'qiydi: sayt vaqtini hisoblaydi, bloklangan saytni yopadi, Shorts va Reels ochilganini biladi. Akkauntingizga faqat sayt nomi va vaqti yuboriladi. Sahifa matni, parol va yozishmalar o\'qilmaydi ham, yuborilmaydi ham.</string>
+</resources>

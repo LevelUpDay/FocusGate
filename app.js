@@ -1,8 +1,8 @@
 // ============================================================
-// FocusGate — qobiq: Supabase ulanishi, kirish/ro'yxatdan o'tish, til, mavzu, akkaunt menyusi, do'stlar, Telegram.
+// Timelatch — qobiq: Supabase ulanishi, kirish/ro'yxatdan o'tish, til, mavzu, akkaunt menyusi, do'stlar, Telegram.
 // Bo'limning o'zi — focusgate.js. U shu yerdagi global'lardan foydalanadi: S, save, toast, getLang, _cl, supabase, FGApp.
 //
-// Baza — FocusGate'ning o'z Supabase loyihasi (supabase/schema.sql). LevelUpDay bilan akkaunt ham, ma'lumot ham umumiy emas.
+// Baza — Timelatch'ning o'z Supabase loyihasi (supabase/schema.sql). LevelUpDay bilan akkaunt ham, ma'lumot ham umumiy emas.
 // ============================================================
 var SB_URL = 'https://fhfffabubxoqfwerawom.supabase.co';
 var SB_KEY = 'sb_publishable_Sr17nbfJeG2uhaKpT1AtOw_-w-3bnm6'; // ochiq (publishable) kalit — himoya RLS qoidalarida
@@ -41,7 +41,7 @@ function toast(msg) {
 // ---------- Supabase ----------
 var sbCreate = window.supabase.createClient; // pastda window.supabase klientning o'zi bo'ladi
 var supabase = sbCreate(SB_URL, SB_KEY, { global: { fetch: function (url, opts) {
-  // FocusGate paroli: ishonchli qurilma tokeni (server triggerlari tekshiradi)
+  // Timelatch paroli: ishonchli qurilma tokeni (server triggerlari tekshiradi)
   if (S.cloudUserId && /\/rest\/v1\/(fg_|rpc\/fg_)/.test(String(url))) {
     var tok = lsGet('fgDev_' + S.cloudUserId);
     if (tok) { var h = new Headers((opts && opts.headers) || {}); h.set('x-fg-dev', tok); opts = Object.assign({}, opts, { headers: h }); }
@@ -229,7 +229,7 @@ var FGApp = (function () {
   function askDelete() {
     if (famNo()) return;
     var word = L('ochirish', 'delete', 'удалить'), uid = S.cloudUserId;
-    var d = dialog(L('Akkaunt o\'chirilsinmi?', 'Delete your account?', 'Удалить аккаунт?'), '<p>' + E(L('Limitlar, statistika, qurilmalar, do\'stlar va kalendar butunlay o\'chadi. Qurilmalardagi FocusGate bloklashni to\'xtatadi. Buni qaytarib bo\'lmaydi.', 'Your limits, statistics, devices, friends and calendar are deleted for good. FocusGate on your devices stops blocking. This can\'t be undone.', 'Лимиты, статистика, устройства, друзья и календарь удалятся навсегда. FocusGate на устройствах перестанет блокировать. Это нельзя отменить.')) + '</p><form novalidate>' +
+    var d = dialog(L('Akkaunt o\'chirilsinmi?', 'Delete your account?', 'Удалить аккаунт?'), '<p>' + E(L('Limitlar, statistika, qurilmalar, do\'stlar va kalendar butunlay o\'chadi. Qurilmalardagi Timelatch bloklashni to\'xtatadi. Buni qaytarib bo\'lmaydi.', 'Your limits, statistics, devices, friends and calendar are deleted for good. Timelatch on your devices stops blocking. This can\'t be undone.', 'Лимиты, статистика, устройства, друзья и календарь удалятся навсегда. Timelatch на устройствах перестанет блокировать. Это нельзя отменить.')) + '</p><form novalidate>' +
       field(L('Tasdiqlash uchun «' + word + '» deb yozing', 'Type “' + word + '” to confirm', 'Для подтверждения введите «' + word + '»'), 'name="w" autocomplete="off" autocapitalize="off"') + '<div class="dlg-err" role="alert"></div><button class="btn danger" type="submit">' + E(L('Butunlay o\'chirish', 'Delete for good', 'Удалить навсегда')) + '</button></form>');
     onSubmit(d, async function (v) {
       if (v.w.toLowerCase().replace(/['’‘`]/g, '') !== word) return L('So\'z mos kelmadi', 'The word does not match', 'Слово не совпадает');
@@ -308,7 +308,7 @@ var FGApp = (function () {
   // ---------- Chizish ----------
   function draw() {
     document.documentElement.lang = LANG; $('lang').value = LANG;
-    document.title = 'FocusGate — ' + L('ilova va sayt blokeri', 'app and site blocker', 'блокировщик приложений и сайтов');
+    document.title = 'Timelatch — ' + L('ilova va sayt blokeri', 'app and site blocker', 'блокировщик приложений и сайтов');
     var light = document.documentElement.dataset.theme === 'light', th = $('theme');
     th.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (light ? '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>') + '</svg>'; th.title = light ? L('Qorong\'i mavzu', 'Dark theme', 'Тёмная тема') : L('Yorug\' mavzu', 'Light theme', 'Светлая тема'); th.setAttribute('aria-label', th.title);
     document.body.classList.toggle('light', light); // focusgate.css shu klassga qaraydi

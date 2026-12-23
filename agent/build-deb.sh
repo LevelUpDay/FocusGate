@@ -12,7 +12,7 @@ mkdir -p "$D/usr/share/applications" "$D/DEBIAN"
 cat > "$D/usr/share/applications/focusgate.desktop" <<X
 [Desktop Entry]
 Type=Application
-Name=FocusGate
+Name=Timelatch
 Comment=App and site blocker
 Exec=/opt/focusgate/focusgate --app
 Icon=focusgate
@@ -24,7 +24,7 @@ cat > "$D/DEBIAN/control" <<X
 Package: focusgate
 Version: $V
 Architecture: amd64
-Maintainer: FocusGate <noreply@levelupday.github.io>
+Maintainer: Timelatch <noreply@levelupday.github.io>
 Section: utils
 Priority: optional
 Homepage: https://levelupday.github.io/FocusGate/

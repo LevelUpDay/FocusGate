@@ -1,4 +1,4 @@
-// FocusGate — admin panel. Himoya shu faylda emas, bazada: har bir so'rov _fg_admin() bilan tekshiriladi (supabase/schema.sql).
+// Timelatch — admin panel. Himoya shu faylda emas, bazada: har bir so'rov _fg_admin() bilan tekshiriladi (supabase/schema.sql).
 (function () {
   'use strict';
   var L = _cl, $ = function (id) { return document.getElementById(id); };

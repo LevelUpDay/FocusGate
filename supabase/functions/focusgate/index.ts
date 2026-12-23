@@ -24,9 +24,9 @@ const APP_URL = "https://levelupday.github.io/FocusGate/";
 // ---------- ✈️ Telegram: bloklash / ogohlantirish xabarlari ----------
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!));
 const TX: Record<string, Record<string, string>> = {
-  uz: { head: "🛡 <b>FocusGate</b>", block: "yopildi", site: "sayt tabi yopildi", warn: "kunlik limitga 5 daqiqa qoldi", warnp: "kunlik limitning {p}% ishlatildi", daily: "bugungi limit tugadi", always: "doimiy bloklangan", schedule: "jadval bo'yicha bloklangan", focus: "fokus vaqtida", session: "seans vaqti tugadi", mode: "rejim bo'yicha bloklangan", allow: "fokusda faqat ruxsat etilganlar", mindful: "«kerak emas» deb yopdingiz 👏", break: "majburiy tanaffus", weekly: "haftalik limit tugadi", opens: "bugungi ochilishlar tugadi", total: "umumiy ekran vaqti limiti", keyword: "taqiqlangan so'z", adult: "kattalar kontenti", btn: "📊 FocusGate'ni ochish", more: "yana", off: "⚠️ <b>{d}</b> bilan aloqa uzildi — FocusGate yopilgan yoki kengaytma o'chirilgan bo'lishi mumkin." },
-  en: { head: "🛡 <b>FocusGate</b>", block: "was closed", site: "tab was closed", warn: "5 minutes left of your daily limit", warnp: "{p}% of the daily limit used", daily: "daily limit reached", always: "always blocked", schedule: "blocked by schedule", focus: "during focus", session: "session time is up", mode: "blocked by a mode", allow: "only allowed apps during focus", mindful: "you chose not to open it 👏", break: "mandatory break", weekly: "weekly limit reached", opens: "today's opens used up", total: "total screen-time limit", keyword: "blocked keyword", adult: "adult content", btn: "📊 Open FocusGate", more: "more", off: "⚠️ Lost contact with <b>{d}</b> — FocusGate may have been closed or the extension turned off." },
-  ru: { head: "🛡 <b>FocusGate</b>", block: "закрыто", site: "вкладка закрыта", warn: "до дневного лимита 5 минут", warnp: "использовано {p}% дневного лимита", daily: "дневной лимит исчерпан", always: "заблокировано навсегда", schedule: "заблокировано по расписанию", focus: "во время фокуса", session: "время сессии вышло", mode: "заблокировано режимом", allow: "в фокусе только разрешённые", mindful: "вы решили не открывать 👏", break: "обязательный перерыв", weekly: "недельный лимит исчерпан", opens: "открытия на сегодня закончились", total: "общий лимит экранного времени", keyword: "запрещённое слово", adult: "контент для взрослых", btn: "📊 Открыть FocusGate", more: "ещё", off: "⚠️ Связь с <b>{d}</b> потеряна — возможно, FocusGate закрыт или расширение выключено." },
+  uz: { head: "🛡 <b>Timelatch</b>", block: "yopildi", site: "sayt tabi yopildi", warn: "kunlik limitga 5 daqiqa qoldi", warnp: "kunlik limitning {p}% ishlatildi", daily: "bugungi limit tugadi", always: "doimiy bloklangan", schedule: "jadval bo'yicha bloklangan", focus: "fokus vaqtida", session: "seans vaqti tugadi", mode: "rejim bo'yicha bloklangan", allow: "fokusda faqat ruxsat etilganlar", mindful: "«kerak emas» deb yopdingiz 👏", break: "majburiy tanaffus", weekly: "haftalik limit tugadi", opens: "bugungi ochilishlar tugadi", total: "umumiy ekran vaqti limiti", keyword: "taqiqlangan so'z", adult: "kattalar kontenti", btn: "📊 Timelatch'ni ochish", more: "yana", off: "⚠️ <b>{d}</b> bilan aloqa uzildi — Timelatch yopilgan yoki kengaytma o'chirilgan bo'lishi mumkin." },
+  en: { head: "🛡 <b>Timelatch</b>", block: "was closed", site: "tab was closed", warn: "5 minutes left of your daily limit", warnp: "{p}% of the daily limit used", daily: "daily limit reached", always: "always blocked", schedule: "blocked by schedule", focus: "during focus", session: "session time is up", mode: "blocked by a mode", allow: "only allowed apps during focus", mindful: "you chose not to open it 👏", break: "mandatory break", weekly: "weekly limit reached", opens: "today's opens used up", total: "total screen-time limit", keyword: "blocked keyword", adult: "adult content", btn: "📊 Open Timelatch", more: "more", off: "⚠️ Lost contact with <b>{d}</b> — Timelatch may have been closed or the extension turned off." },
+  ru: { head: "🛡 <b>Timelatch</b>", block: "закрыто", site: "вкладка закрыта", warn: "до дневного лимита 5 минут", warnp: "использовано {p}% дневного лимита", daily: "дневной лимит исчерпан", always: "заблокировано навсегда", schedule: "заблокировано по расписанию", focus: "во время фокуса", session: "время сессии вышло", mode: "заблокировано режимом", allow: "в фокусе только разрешённые", mindful: "вы решили не открывать 👏", break: "обязательный перерыв", weekly: "недельный лимит исчерпан", opens: "открытия на сегодня закончились", total: "общий лимит экранного времени", keyword: "запрещённое слово", adult: "контент для взрослых", btn: "📊 Открыть Timelatch", more: "ещё", off: "⚠️ Связь с <b>{d}</b> потеряна — возможно, Timelatch закрыт или расширение выключено." },
 };
 // 👪 Ota-ona qo'ygan limitlar: farzandning o'z sozlamasiga yozilmaydi, har sinxronlashda ustiga qo'shiladi
 async function familyRules(sb: any, uid: string): Promise<any[]> {
@@ -73,9 +73,9 @@ async function tgNotify(sb: any, userId: string, events: { id: number; kind: str
 
 // ---------- 📊 Haftalik hisobot (cron, yakshanba kechqurun) ----------
 const WK: Record<string, Record<string, string>> = {
-  uz: { head: "📊 <b>FocusGate · haftalik hisobot</b>", total: "Bu hafta ekran vaqti", less: "o'tgan haftadan kam", more: "o'tgan haftadan ko'p", same: "o'tgan hafta bilan bir xil", top: "Eng ko'p vaqt", h: "s", m: "daq", btn: "📊 Batafsil" },
-  en: { head: "📊 <b>FocusGate · weekly report</b>", total: "Screen time this week", less: "less than last week", more: "more than last week", same: "same as last week", top: "Top apps", h: "h", m: "m", btn: "📊 Details" },
-  ru: { head: "📊 <b>FocusGate · недельный отчёт</b>", total: "Экранное время за неделю", less: "меньше, чем на прошлой неделе", more: "больше, чем на прошлой неделе", same: "как на прошлой неделе", top: "Больше всего времени", h: "ч", m: "мин", btn: "📊 Подробнее" },
+  uz: { head: "📊 <b>Timelatch · haftalik hisobot</b>", total: "Bu hafta ekran vaqti", less: "o'tgan haftadan kam", more: "o'tgan haftadan ko'p", same: "o'tgan hafta bilan bir xil", top: "Eng ko'p vaqt", h: "s", m: "daq", btn: "📊 Batafsil" },
+  en: { head: "📊 <b>Timelatch · weekly report</b>", total: "Screen time this week", less: "less than last week", more: "more than last week", same: "same as last week", top: "Top apps", h: "h", m: "m", btn: "📊 Details" },
+  ru: { head: "📊 <b>Timelatch · недельный отчёт</b>", total: "Экранное время за неделю", less: "меньше, чем на прошлой неделе", more: "больше, чем на прошлой неделе", same: "как на прошлой неделе", top: "Больше всего времени", h: "ч", m: "мин", btn: "📊 Подробнее" },
 };
 function fmtHM(sec: number, t: Record<string, string>) { const m = Math.round(sec / 60), h = Math.floor(m / 60); return h ? `${h} ${t.h} ${m % 60} ${t.m}` : `${m} ${t.m}`; }
 async function weeklyReport(sb: any) {
@@ -259,6 +259,8 @@ Deno.serve(async (req) => {
         await sb.from("fg_devices").delete().in("id", ids);
       }
     }
+    // Telefon: ilova qayta o'rnatilgan bo'lsa eskisi o'chadi. Bir xil modelli ikkita telefon bo'lishi mumkin — hozir ishlab turganiga tegmaymiz
+    if (kind === "phone") await sb.from("fg_devices").delete().eq("user_id", uid).eq("kind", "phone").eq("name", p.device_name).neq("id", dev.id).lt("last_seen", new Date(Date.now() - 180000).toISOString());
     return json({ ok: true, device: dev });
   }
 
@@ -313,7 +315,7 @@ Deno.serve(async (req) => {
     }
     const upd: Record<string, unknown> = { last_seen: new Date().toISOString(), agent_version: body.version ? String(body.version).slice(0, 20) : null, kind, ip_hash: ipHash, offline_alert_at: null };
     if (typeof body.incognito === "boolean") upd.incognito = body.incognito;
-    // 🧩 Kengaytma qaysi kompyuterda: 1) shu kompyuterdagi FocusGate agenti aytdi (pc_id), 2) bir xil tarmoq, faqat bitta kompyuter bo'lsa
+    // 🧩 Kengaytma qaysi kompyuterda: 1) shu kompyuterdagi Timelatch agenti aytdi (pc_id), 2) bir xil tarmoq, faqat bitta kompyuter bo'lsa
     if (kind === "ext" && dev.link_src !== "manual" && dev.link_src !== "none") {
       let parent: string | null = null, src = "";
       const pcId = String(body.pc_id || "");

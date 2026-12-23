@@ -1,7 +1,7 @@
 // Sayt ichida bloklash: YouTube (Shorts, tavsiyalar, izohlar, qidiruv, PiP), Instagram (Reels, Explore, Stories),
 // Facebook (Reels, Stories, lenta, Marketplace), TikTok (For You, izohlar, qidiruv, Live), X (Explore, trendlar, For you),
 // Reddit (Popular/All, izohlar, bosh lenta), LinkedIn (lenta, yangiliklar), Twitch (tavsiyalar, chat).
-// Sozlamalar FocusGate → Bloklash'da (cfg.inSite), kunlik limit — cfg.inSiteLim (daqiqa; 0 — to'liq blok).
+// Sozlamalar Timelatch → Bloklash'da (cfg.inSite), kunlik limit — cfg.inSiteLim (daqiqa; 0 — to'liq blok).
 // Bo'limlarda o'tgan vaqt (Shorts, qidiruv, PiP ...) fonga yuboriladi: "site:youtube#shorts" — statistikadagi donut uchun.
 (function () {
   const host = location.hostname.replace(/^www\./, '').replace(/^m\./, '').replace(/^mobile\./, '');

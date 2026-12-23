@@ -204,10 +204,10 @@ func uninstall() {
 	s := LoadState()
 	SetLang(s.Config.Lang)
 	if s.Config.Strict && FocusBusy(&s.Config, time.Now()) {
-		MessageBox("FocusGate", Tr("strict_uninst"), 0x30)
+		MessageBox("Timelatch", Tr("strict_uninst"), 0x30)
 		return
 	}
-	if MessageBox("FocusGate", Tr("uninst_confirm"), 0x04|0x20) != 6 {
+	if MessageBox("Timelatch", Tr("uninst_confirm"), 0x04|0x20) != 6 {
 		return
 	}
 	killOthers()
@@ -215,7 +215,7 @@ func uninstall() {
 	_ = exec.Command("/usr/bin/tccutil", "reset", "Accessibility", bundleID).Run()
 	_ = os.RemoveAll(filepath.Dir(statePath()))
 	_ = os.RemoveAll(installDir())
-	MessageBox("FocusGate", Tr("uninst_done"), 0x40)
+	MessageBox("Timelatch", Tr("uninst_done"), 0x40)
 }
 
 // CheckUpdate — yangi versiyani yuklab, sha256 va imzo butunligini tekshirib, .app ni almashtiradi.

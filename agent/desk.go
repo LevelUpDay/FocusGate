@@ -184,6 +184,6 @@ func saveDownload(name, b64 string) {
 
 // offlineHTML — internet bo'lmasa oynada ko'rinadigan sahifa.
 func offlineHTML() string {
-	return `<!doctype html><meta charset="utf-8"><title>FocusGate</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#fff;color:#2C1D12;font:16px system-ui,sans-serif;text-align:center"><div><h2 style="margin:0 0 8px">` +
+	return `<!doctype html><meta charset="utf-8"><title>Timelatch</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#fff;color:#2C1D12;font:16px system-ui,sans-serif;text-align:center"><div><h2 style="margin:0 0 8px">` +
 		Tr("off_title") + `</h2><p style="margin:0 0 20px;color:#6b5a4c">` + Tr("off_body") + `</p><button onclick="location.href='` + deskURL + `'" style="border:0;border-radius:10px;background:#6F4323;color:#fff;font:600 15px system-ui,sans-serif;padding:12px 22px;cursor:pointer">` + Tr("off_retry") + `</button></div>`
 }

@@ -503,7 +503,7 @@ func gnomeOffer() string {
 	if _, err := os.Stat(gnomeAsked()); err == nil {
 		return Tr("wayland")
 	}
-	yes := MessageBox("FocusGate", Tr("gnome_ask"), 0x04|0x20) == 6
+	yes := MessageBox("Timelatch", Tr("gnome_ask"), 0x04|0x20) == 6
 	_ = os.WriteFile(gnomeAsked(), []byte("1"), 0o600)
 	if !yes {
 		return Tr("wayland")

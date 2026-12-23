@@ -124,5 +124,5 @@ func showRunning() bool {
 }
 
 func donePage(msg string) string {
-	return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>FocusGate</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#fff;color:#2C1D12;font:20px system-ui,sans-serif;text-align:center"><p style="padding:24px;max-width:32em">` + msg + `</p>`
+	return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Timelatch</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#fff;color:#2C1D12;font:20px system-ui,sans-serif;text-align:center"><p style="padding:24px;max-width:32em">` + msg + `</p>`
 }

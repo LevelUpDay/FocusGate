@@ -81,7 +81,7 @@ func startMenuDir() string {
 	return filepath.Join(os.Getenv("APPDATA"), `Microsoft\Windows\Start Menu\Programs`)
 }
 func shortcutPaths() []string {
-	return []string{filepath.Join(startMenuDir(), "FocusGate.lnk"), filepath.Join(desktopDir(), "FocusGate.lnk")}
+	return []string{filepath.Join(startMenuDir(), "Timelatch.lnk"), filepath.Join(desktopDir(), "Timelatch.lnk")}
 }
 
 // ensureDesktop — yorliqlar va "Dasturlar" yozuvi. Ish stolidagi yorliq faqat bir marta yaratiladi
@@ -94,6 +94,15 @@ func ensureDesktop() {
 	icon := appIconPath()
 	marker := filepath.Join(installDir(), "shortcuts.v1")
 	paths := shortcutPaths()
+	for _, lnk := range paths { // 0.12.0 gacha nomi FocusGate edi: yorliq joyida qoladi, faqat nomi o'zgaradi
+		old := filepath.Join(filepath.Dir(lnk), "FocusGate.lnk")
+		if _, err := os.Stat(old); err != nil {
+			continue
+		}
+		if _, err := os.Stat(lnk); err == nil || os.Rename(old, lnk) != nil {
+			_ = os.Remove(old)
+		}
+	}
 	for i, lnk := range paths {
 		if i == 1 {
 			if _, err := os.Stat(marker); err == nil {
@@ -102,7 +111,7 @@ func ensureDesktop() {
 		} else if _, err := os.Stat(lnk); err == nil {
 			continue
 		}
-		_ = shortcut(lnk, exe, "--app", icon, "FocusGate")
+		_ = shortcut(lnk, exe, "--app", icon, "Timelatch")
 	}
 	_ = os.WriteFile(marker, []byte(Version), 0o644)
 	registerUninstall(exe, icon)
@@ -114,9 +123,9 @@ func registerUninstall(exe, icon string) {
 		return
 	}
 	defer k.Close()
-	_ = k.SetStringValue("DisplayName", "FocusGate")
+	_ = k.SetStringValue("DisplayName", "Timelatch")
 	_ = k.SetStringValue("DisplayVersion", Version)
-	_ = k.SetStringValue("Publisher", "FocusGate")
+	_ = k.SetStringValue("Publisher", "Timelatch")
 	_ = k.SetStringValue("DisplayIcon", icon)
 	_ = k.SetStringValue("URLInfoAbout", AppURL)
 	_ = k.SetStringValue("InstallLocation", filepath.Dir(exe))
@@ -133,16 +142,17 @@ func uninstall() {
 	s := LoadState()
 	SetLang(s.Config.Lang)
 	if s.Config.Strict && FocusBusy(&s.Config, time.Now()) {
-		MessageBox("FocusGate", Tr("strict_uninst"), 0x30)
+		MessageBox("Timelatch", Tr("strict_uninst"), 0x30)
 		return
 	}
-	if MessageBox("FocusGate", Tr("uninst_confirm"), 0x04|0x20) != 6 {
+	if MessageBox("Timelatch", Tr("uninst_confirm"), 0x04|0x20) != 6 {
 		return
 	}
 	killOthers()
 	_ = SetAutostart(false, "")
 	for _, p := range shortcutPaths() {
 		_ = os.Remove(p)
+		_ = os.Remove(filepath.Join(filepath.Dir(p), "FocusGate.lnk"))
 	}
 	_ = registry.DeleteKey(registry.CURRENT_USER, uninstKey)
 	_ = os.RemoveAll(filepath.Dir(statePath()))
@@ -152,7 +162,7 @@ func uninstall() {
 	cmd := exec.Command("cmd.exe", "/C", "ping -n 3 127.0.0.1 >nul & rmdir /S /Q \""+dir+"\"")
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	_ = cmd.Start()
-	MessageBox("FocusGate", Tr("uninst_done"), 0x40)
+	MessageBox("Timelatch", Tr("uninst_done"), 0x40)
 }
 
 func debGone() bool { return false }

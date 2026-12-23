@@ -24,7 +24,7 @@ $('q').textContent = '“' + t.quotes[Math.floor(Math.random() * t.quotes.length
 // 🌬 Ongli ochish: N soniya nafas, keyin "Ha, kerak" / "Yo'q"
 if (q.get('mode') === 'mindful') {
   const secs = Math.min(60, Math.max(3, +q.get('s') || 10)), mins = Math.min(240, Math.max(1, +q.get('m') || 15)), url = q.get('u') || '';
-  document.title = 'FocusGate — ' + t.mt;
+  document.title = 'Timelatch — ' + t.mt;
   $('t').textContent = t.mt;
   $('why').textContent = t.mwhy(secs);
   $('go').hidden = true;

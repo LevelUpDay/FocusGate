@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.timelatch'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.timelatch'   // Play Market'dagi doimiy manzil — o'zgartirib bo'lmaydi
+        minSdk 28
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'SITE', '"https://levelupday.github.io/FocusGate/"'
+        buildConfigField 'String', 'API', '"https://fhfffabubxoqfwerawom.supabase.co/functions/v1/focusgate"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.dev'
+            // Sinovda (emulyator) mahalliy sayt va server: -PdevSite=http://10.0.2.2:8123/
+            if (project.hasProperty('devSite')) {
+                buildConfigField 'String', 'SITE', "\"${project.property('devSite')}\""
+                buildConfigField 'String', 'API', "\"${project.property('devSite')}functions/v1/focusgate\""
+            }
+        }
+        // Imzo shu yerda emas: kalit omborda turmaydi, tayyor fayl alohida imzolanadi (README)
+        release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') }
+    }
+    lint { abortOnError true; disable 'OldTargetApi', 'GradleDependency' }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

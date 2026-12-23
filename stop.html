@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Timelatch</title>
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<style>
+:root{--bg:#fff;--ink:#2C1D12;--soft:#6B5647;color-scheme:light dark}@media(prefers-color-scheme:dark){:root{--bg:#17110D;--ink:#F3E8DC;--soft:#C4B09D}}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,sans-serif;text-align:center}main{padding:28px;max-width:26em}h1{font-size:32px;line-height:1.15;margin:24px 0 10px;overflow-wrap:anywhere}p{margin:0 0 6px;color:var(--soft)}#o{color:var(--ink);font-weight:700}
+</style>
+</head>
+<body><main><img src="icons/logo.svg" alt="" width="88" height="88"><h1 id="n"></h1><p id="r"></p><p id="o"></p></main>
+<script>
+/* Telefonda bloklangan sayt o'rnida ochiladi (android/…/Watch.java → closeSite). Matn # dan keyin keladi, serverga yuborilmaydi. */
+(function () {
+  var q = new URLSearchParams(location.hash.slice(1)), l = q.get('l') || 'uz', n = (q.get('n') || '').slice(0, 80);
+  document.documentElement.lang = l;
+  document.getElementById('n').textContent = n ? (l === 'ru' ? n + ' закрыто' : l === 'en' ? n + ' is closed' : n + ' yopiq') : 'Timelatch';
+  document.getElementById('r').textContent = (q.get('r') || '').slice(0, 160); document.getElementById('o').textContent = (q.get('o') || '').slice(0, 80);
+})();
+</script>
+</body>
+</html>

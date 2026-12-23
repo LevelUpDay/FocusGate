@@ -31,7 +31,7 @@ static void addMenu(NSMenu *bar, NSString *title, NSArray *items) {
   if (!self.win) {
     if (!NSApp.mainMenu) { // ⌘C, ⌘V, ⌘W ishlashi uchun; ⌘Q oynani yopadi (bloklash to'xtamaydi)
       NSMenu *bar = [NSMenu new];
-      addMenu(bar, @"FocusGate", @[ @[ @"Hide FocusGate", @"hide:", @"h" ], @[], @[ @"Close window", @"performClose:", @"q" ] ]);
+      addMenu(bar, @"Timelatch", @[ @[ @"Hide Timelatch", @"hide:", @"h" ], @[], @[ @"Close window", @"performClose:", @"q" ] ]);
       addMenu(bar, @"Edit", @[ @[ @"Undo", @"undo:", @"z" ], @[ @"Redo", @"redo:", @"z", @1 ], @[], @[ @"Cut", @"cut:", @"x" ], @[ @"Copy", @"copy:", @"c" ],
                                @[ @"Paste", @"paste:", @"v" ], @[ @"Select All", @"selectAll:", @"a" ] ]);
       addMenu(bar, @"Window", @[ @[ @"Minimize", @"performMiniaturize:", @"m" ], @[ @"Close", @"performClose:", @"w" ] ]);
@@ -42,7 +42,7 @@ static void addMenu(NSMenu *bar, NSString *title, NSArray *items) {
                                            styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable
                                              backing:NSBackingStoreBuffered defer:NO];
     self.win.releasedWhenClosed = NO;
-    self.win.title = @"FocusGate";
+    self.win.title = @"Timelatch";
     self.win.minSize = NSMakeSize(420, 520);
     self.win.delegate = self;
     [self.win center];

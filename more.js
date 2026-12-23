@@ -1,5 +1,5 @@
 // ============================================================
-// FocusGate — qo'shimcha bo'limlar: Pomodoro, fokus ovozi, vaqt ishlab olish, kalendar, maslahatlar, hisobotlar,
+// Timelatch — qo'shimcha bo'limlar: Pomodoro, fokus ovozi, vaqt ishlab olish, kalendar, maslahatlar, hisobotlar,
 // brauzer bildirishnomalari va yangi foydalanuvchi uchun tanishuv. focusgate.js chaqiradi (FGMore), ichki funksiyalari — LUFocusgate._x.
 // ============================================================
 var FGMore = (function () {
@@ -273,7 +273,7 @@ var FGMore = (function () {
     cv.width = W; cv.height = H;
     x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H); x.fillStyle = '#DDC3A5'; x.fillRect(0, 0, W, 760);
     var fit = function (t, w) { t = String(t); if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
-    x.fillStyle = '#59402C'; x.font = F(38); x.fillText('FocusGate', 80, 112); x.textAlign = 'right'; x.fillText(d.title, W - 80, 112); x.textAlign = 'left';
+    x.fillStyle = '#59402C'; x.font = F(38); x.fillText('Timelatch', 80, 112); x.textAlign = 'right'; x.fillText(d.title, W - 80, 112); x.textAlign = 'left';
     x.fillStyle = '#2C1D12'; x.font = D(190); x.fillText(X().fmt(d.total >= 6000 ? Math.round(d.total / 60) * 60 : d.total), 74, 330);
     x.fillStyle = '#59402C'; x.font = F(36); x.fillText(L('ekran vaqti', 'screen time', 'у экрана') + ' · ' + L('kuniga ', '', 'в день ') + X().fmt(d.avg) + L('', ' a day', ''), 80, 396);
     var n = d.bars.length, bw = (W - 160) / n, mx = Math.max.apply(null, d.bars.concat([0.001]));
@@ -289,7 +289,7 @@ var FGMore = (function () {
     try { await Promise.all(['800 60px "FG Display"', '500 30px "FG Text"', '700 30px "FG Text"'].map(function (f) { return document.fonts.load(f); })); } catch (e) {}
     drawCard(d).toBlob(function (bl) {
       var f = new File([bl], 'focusgate.png', { type: 'image/png' });
-      if (/Android|iPhone|iPad/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], text: 'FocusGate ' + FGPlus.linkNow() }).catch(function () {}); return; }
+      if (/Android|iPhone|iPad/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], text: 'Timelatch ' + FGPlus.linkNow() }).catch(function () {}); return; }
       var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'focusgate-' + d.title.replace(/\s+/g, '-') + '.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
       toast('🖼 ' + L('Rasm yuklandi', 'Image downloaded', 'Картинка скачана'));
     }, 'image/png');
@@ -306,7 +306,7 @@ var FGMore = (function () {
   async function notifyToggle() {
     if (ntOn()) { lsSet('fgNotify', '0'); X().rerender(); return; }
     var p = await Notification.requestPermission(); lsSet('fgNotify', p === 'granted' ? '1' : '0'); X().rerender();
-    if (p === 'granted') push('ok', L('Bildirishnomalar yoqildi', 'Notifications are on', 'Уведомления включены'), 'FocusGate');
+    if (p === 'granted') push('ok', L('Bildirishnomalar yoqildi', 'Notifications are on', 'Уведомления включены'), 'Timelatch');
   }
   async function push(tag, title, body) {
     if (!ntOn()) return;
@@ -330,7 +330,7 @@ var FGMore = (function () {
     if (Date.now() - NT.at < 20000) return; NT.at = Date.now();
     if (!ntOn() || other()) return;
     var d = x.dayStr(0);
-    dailyRules().forEach(function (r) { var lm = x.ruleMin(r, 0), u = x.usedMin(r.app, 0), left = lm - u, k = d + r.id + (left <= 0 ? 'x' : 'w'); if (!(lm > 0) || r.skip === d || left > 5 || (left > 0 && lm <= 5) || NT.warned[k]) return; NT.warned[k] = 1; var nm = r.label || x.labelOf(r.app); push('lim' + r.id, left > 0 ? L(nm + ': ' + min(Math.ceil(left)) + ' qoldi', nm + ': ' + min(Math.ceil(left)) + ' left', nm + ': осталось ' + min(Math.ceil(left))) : L(nm + ': bugungi limit tugadi', nm + ': today\'s limit is used up', nm + ': лимит на сегодня исчерпан'), 'FocusGate'); });
+    dailyRules().forEach(function (r) { var lm = x.ruleMin(r, 0), u = x.usedMin(r.app, 0), left = lm - u, k = d + r.id + (left <= 0 ? 'x' : 'w'); if (!(lm > 0) || r.skip === d || left > 5 || (left > 0 && lm <= 5) || NT.warned[k]) return; NT.warned[k] = 1; var nm = r.label || x.labelOf(r.app); push('lim' + r.id, left > 0 ? L(nm + ': ' + min(Math.ceil(left)) + ' qoldi', nm + ': ' + min(Math.ceil(left)) + ' left', nm + ': осталось ' + min(Math.ceil(left))) : L(nm + ': bugungi limit tugadi', nm + ': today\'s limit is used up', nm + ': лимит на сегодня исчерпан'), 'Timelatch'); });
   }
   function beep() { // raund almashganda qisqa ohang (faqat ovoz yoqilgan bo'lsa)
     if (!AU.src || !AU.ctx) return;
@@ -346,25 +346,26 @@ var FGMore = (function () {
   var OB = [['site:youtube', 'YouTube'], ['site:instagram', 'Instagram'], ['site:tiktok', 'TikTok'], ['site:facebook', 'Facebook'], ['telegram.exe', 'Telegram'], ['cat:games', ''], ['site:netflix', 'Netflix'], ['site:x', 'X (Twitter)']];
   function onboard() {
     var x = X(), c = x.FG.cfg;
-    if (!x.sbOk() || !c || c.onb || x.FG.err || (c.rules || []).length || x.FG.devices.length || document.body.classList.contains('guest') || document.querySelector('.fg-ov, dialog[open]') || sessionStorage.getItem('fgPendingPair')) return;
+    if (!x.sbOk() || !c || c.onb || x.FG.err || (c.rules || []).length || (x.FG.devices.length && !window.FGDeskUI) || document.body.classList.contains('guest') || document.querySelector('.fg-ov, dialog[open]') || sessionStorage.getItem('fgPendingPair')) return;
     var step = 0, pick = {}, mins = 30, o = x.openSheet('<div data-ob></div>'), box = o.querySelector('[data-ob]');
     o.querySelector('.fg-x').hidden = true;
     var done = function () { c.onb = 1; x.saveCfg(true); };
     var name = function (a) { return a[1] || L('O\'yinlar', 'Games', 'Игры'); };
     var ua = navigator.userAgent, os = /Windows/.test(ua) ? 'Windows' : /Android|iPhone|iPad/.test(ua) ? '' : /Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
     function draw() {
-      var h = '<div class="fgm-dots" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i class="' + (i <= step ? 'on' : '') + '"></i>'; }).join('') + '</div>', n = Object.keys(pick).length;
+      var h = '<div class="fgm-dots" aria-hidden="true">' + (window.FGDeskUI ? [0, 1] : [0, 1, 2]).map(function (i) { return '<i class="' + (i <= step ? 'on' : '') + '"></i>'; }).join('') + '</div>', n = Object.keys(pick).length;
       if (step === 0) h += '<h3>' + E(L('Sizni nima ko\'proq chalg\'itadi?', 'What distracts you most?', 'Что вас больше всего отвлекает?')) + '</h3><p class="fg-p">' + E(L('Bir nechtasini tanlang. Keyin istalgan payt o\'zgartirasiz.', 'Pick a few. You can change this any time.', 'Выберите несколько. Потом можно изменить.')) + '</p><div class="fgm-pick">' + OB.map(function (a) { return '<button type="button" aria-pressed="' + !!pick[a[0]] + '" data-p="' + a[0] + '">' + x.tileFor(a[0], 'sm') + '<b>' + E(name(a)) + '</b></button>'; }).join('') + '</div>';
-      if (step === 1) h += '<h3>' + E(L('Har biriga kuniga qancha vaqt?', 'How much time a day for each?', 'Сколько времени в день на каждое?')) + '</h3><p class="fg-p">' + E(L('Vaqt tugasa, FocusGate uni ertagacha yopadi. Yopishdan oldin ogohlantiradi.', 'When it runs out, FocusGate closes it until tomorrow. It warns you first.', 'Когда время закончится, FocusGate закроет его до завтра. Сначала предупредит.')) + '</p><div class="fg-chips fgm-big">' + [15, 30, 45, 60, 90].map(function (m) { return '<button type="button" class="' + (m === mins ? 'on' : '') + '" data-m="' + m + '">' + min(m) + '</button>'; }).join('') + '</div>';
-      if (step === 2) h += '<h3>' + E(L('Endi kompyuterga o\'rnating', 'Now install it on your computer', 'Теперь установите на компьютер')) + '</h3><ol class="fgm-ol"><li><b>' + E(L('Dastur' + (os ? ' (' + os + ')' : ''), 'The app' + (os ? ' (' + os + ')' : ''), 'Программа' + (os ? ' (' + os + ')' : ''))) + '</b><span>' + E(L('Ilovalarni kuzatadi va yopadi.', 'Tracks and closes apps.', 'Следит за приложениями и закрывает их.')) + '</span></li><li><b>' + E(L('Brauzer kengaytmasi', 'The browser extension', 'Расширение браузера')) + '</b><span>' + E(L('Saytlarni, Shorts va Reels\'ni yopadi.', 'Closes sites, Shorts and Reels.', 'Закрывает сайты, Shorts и Reels.')) + '</span></li><li><b>' + E(L('Tasdiqlash', 'Confirm', 'Подтверждение')) + '</b><span>' + E(L('Ochilgan sahifada «Ulash» ni bosasiz. Tamom.', 'Press “Connect” on the page that opens. Done.', 'На открывшейся странице нажмите «Подключить». Готово.')) + '</span></li></ol>';
+      if (step === 1) h += '<h3>' + E(L('Har biriga kuniga qancha vaqt?', 'How much time a day for each?', 'Сколько времени в день на каждое?')) + '</h3><p class="fg-p">' + E(L('Vaqt tugasa, Timelatch uni ertagacha yopadi. Yopishdan oldin ogohlantiradi.', 'When it runs out, Timelatch closes it until tomorrow. It warns you first.', 'Когда время закончится, Timelatch закроет его до завтра. Сначала предупредит.')) + '</p><div class="fg-chips fgm-big">' + [15, 30, 45, 60, 90].map(function (m) { return '<button type="button" class="' + (m === mins ? 'on' : '') + '" data-m="' + m + '">' + min(m) + '</button>'; }).join('') + '</div>';
+      if (step === 2) h += '<h3>' + E(L('Endi qurilmaga o\'rnating', 'Now install it on your device', 'Теперь установите на устройство')) + '</h3><ol class="fgm-ol"><li><b>' + E(L('Dastur' + (os ? ' (' + os + ')' : ''), 'The app' + (os ? ' (' + os + ')' : ''), 'Программа' + (os ? ' (' + os + ')' : ''))) + '</b><span>' + E(L('Ilovalarni kuzatadi va yopadi.', 'Tracks and closes apps.', 'Следит за приложениями и закрывает их.')) + '</span></li><li><b>' + E(L('Akkaunt', 'Account', 'Аккаунт')) + '</b><span>' + E(L('Ilovada shu akkauntga kirasiz, qurilma o\'zi ulanadi.', 'Sign in to this account in the app and the device connects by itself.', 'Войдите в приложении в этот аккаунт, устройство подключится само.')) + '</span></li></ol>';
       h += '<div class="fg-acts"><button type="button" class="fg-btn ghost" data-skip>' + E(step === 2 ? L('Keyinroq', 'Later', 'Позже') : L('O\'tkazib yuborish', 'Skip', 'Пропустить')) + '</button><button type="button" class="fg-btn" data-next' + (step === 0 && !n ? ' disabled' : '') + '>' + E(step === 2 ? L('O\'rnatishga o\'tish', 'Go to install', 'К установке') : L('Davom etish', 'Continue', 'Продолжить')) + '</button></div>';
       box.innerHTML = h;
       box.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { if (pick[b.dataset.p]) delete pick[b.dataset.p]; else pick[b.dataset.p] = 1; draw(); }; });
       box.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { mins = +b.dataset.m; draw(); }; });
-      box.querySelector('[data-skip]').onclick = function () { if (step < 2) { step = 2; draw(); return; } done(); x.closeSheet(); };
+      box.querySelector('[data-skip]').onclick = function () { if (step < 2 && !window.FGDeskUI) { step = 2; draw(); return; } done(); x.closeSheet(); };
       box.querySelector('[data-next]').onclick = function () {
         if (step === 1) { c.rules = OB.filter(function (a) { return pick[a[0]]; }).map(function (a, i) { return { id: 'r' + Date.now().toString(36) + i, app: a[0], label: name(a), kind: 'daily', minutes: mins, on: true }; }); if (!(c.focusApps || []).length) c.focusApps = c.rules.map(function (r) { return { app: r.app, label: r.label, on: true }; }); done(); }
         if (step === 2) { done(); x.closeSheet(); x.today(); window.scrollTo(0, 0); return; }
+        if (step === 1 && window.FGDeskUI) { x.closeSheet(); x.rerender(); return; } // dastur ichida: o'rnatish qadami kerak emas
         step++; draw();
       };
     }

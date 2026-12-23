@@ -146,7 +146,7 @@ func runWindow() {
 	_ = os.MkdirAll(data, 0o700)
 	setIcon(appIconPath(), 0)
 	win := winNew(0)
-	setTitle(win, "FocusGate")
+	setTitle(win, "Timelatch")
 	setSize(win, 1180, 800)
 	view := viewCtx(ctxNew(dmNew("base-data-directory", data, "base-cache-directory", filepath.Join(cache, "focusgate"), 0)))
 	devTools(getSettings(view), os.Getenv("FOCUSGATE_DEV") != "")

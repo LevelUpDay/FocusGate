@@ -11,7 +11,7 @@
   function L(uz, en, ru) { try { if (typeof _cl === 'function') return _cl(uz, en, ru); } catch (e) {} return uz; }
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function T(a) { return L(a[0], a[1], a[2]); }
-  var AGENT_VERSION = '0.11.1'; // downloads/version.json bilan bir xil bo'lsin
+  var AGENT_VERSION = '0.12.0'; // downloads/version.json bilan bir xil bo'lsin
   var AGENT_MIN = '0.8.0', EXT_MIN = '0.10.1'; // shundan eskisi "eskirgan" deb ko'rsatiladi
   var DOWNLOAD_URL = 'downloads/FocusGate.exe?v=' + AGENT_VERSION;
   // 🐧 Linux: bir qatorli o'rnatish (arxitekturani o'zi tanlaydi, sha256 ni tekshiradi) yoki to'g'ridan-to'g'ri fayl
@@ -19,6 +19,7 @@
   var LINUX_URL = 'downloads/FocusGate-linux.deb?v=' + AGENT_VERSION, MAC_URL = 'downloads/FocusGate.dmg?v=' + AGENT_VERSION;
   // 🍎 macOS: faqat terminal orqali — brauzerdan yuklangan imzosiz ilovani macOS ochmaydi
   var MAC_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-mac.sh | sh';
+  var APK_READY = false, APK_URL = 'downloads/Timelatch.apk?v=1.0.0', IS_ANDROID = /Android/.test(navigator.userAgent || ''); // APK_READY — imzolangan fayl downloads/ ga qo'yilganda true
   var MAC_READY = true; // downloads/FocusGate-mac.zip (CI chiqaradi: .github/workflows/mac.yml)
   var IS_MAC = MAC_READY && /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouchPoints > 1); // iPad ham o'zini Mac deydi
   var IS_LINUX = /Linux/.test(navigator.userAgent || '') && !/Android|CrOS/.test(navigator.userAgent || '');
@@ -234,10 +235,14 @@
   // Kunlik limit shu kuni necha daqiqa (r.perDay — hafta kuni bo'yicha)
   function wdOf(off) { var d = new Date(); d.setDate(d.getDate() + (off || 0)); var w = d.getDay(); return w === 0 ? 7 : w; }
   function ruleMin(r, off) { var v = r && r.perDay && r.perDay[String(wdOf(off))], m = v != null ? +v : ((r && r.minutes) || 0); if (m > 0 && r.extra && r.extra.day === dayStr(off || 0)) m += +r.extra.min || 0; return m; }
+  // 📱 Sayt yoki kompyuter dasturiga qo'yilgan limit telefondagi o'sha ilovani ham sanaydi.
+  // android/…/Core.java → ALIAS bilan bir xil (teskari tartibda): birini o'zgartirsangiz, ikkinchisini ham.
+  var PHONE_ALIAS = { 'site:youtube': 'com.google.android.youtube', 'site:instagram': 'com.instagram.android com.instagram.lite', 'instagram.exe': 'com.instagram.android com.instagram.lite', 'site:tiktok': 'com.zhiliaoapp.musically com.ss.android.ugc.trill com.zhiliaoapp.musically.go', 'tiktok.exe': 'com.zhiliaoapp.musically com.ss.android.ugc.trill com.zhiliaoapp.musically.go', 'site:facebook': 'com.facebook.katana com.facebook.lite', 'site:x': 'com.twitter.android', 'site:twitter': 'com.twitter.android', 'site:reddit': 'com.reddit.frontpage', 'site:twitch': 'tv.twitch.android.app', 'site:netflix': 'com.netflix.mediaclient', 'netflix.exe': 'com.netflix.mediaclient', 'site:vk': 'com.vkontakte.android', 'site:telegram': 'org.telegram.messenger org.telegram.messenger.web org.thunderdog.challegram', 'telegram.exe': 'org.telegram.messenger org.telegram.messenger.web org.thunderdog.challegram', 'site:discord': 'com.discord', 'discord.exe': 'com.discord', 'site:pinterest': 'com.pinterest', 'site:kinopoisk': 'ru.kinopoisk', 'site:roblox': 'com.roblox.client', 'robloxplayerbeta.exe': 'com.roblox.client', 'site:web.whatsapp.com': 'com.whatsapp', 'whatsapp.exe': 'com.whatsapp', 'viber.exe': 'com.viber.voip', 'site:spotify.com': 'com.spotify.music', 'spotify.exe': 'com.spotify.music', 'site:snapchat.com': 'com.snapchat.android', 'site:linkedin.com': 'com.linkedin.android', 'site:threads.net': 'com.instagram.barcelona', 'site:duolingo': 'com.duolingo', 'site:chatgpt.com': 'com.openai.chatgpt', 'messenger.exe': 'com.facebook.orca', 'signal.exe': 'org.thoughtcrime.securesms' };
   function usedMin(app, off) {
     var apps = dayModel(off || 0, 'all', true).apps;
     if (app && app.indexOf('cat:') === 0) { var k = app.slice(4); return apps.filter(function (x) { return x.cat === k; }).reduce(function (s, x) { return s + x.m; }, 0); }
-    var a = apps.filter(function (x) { return x.id === app; })[0]; return a ? a.m : 0;
+    var ids = [app].concat(PHONE_ALIAS[app] ? PHONE_ALIAS[app].split(' ') : []);
+    return apps.reduce(function (s, x) { return ids.indexOf(x.id) !== -1 ? s + x.m : s; }, 0);
   }
   function weekOf(app) {
     var out = [];
@@ -305,7 +310,7 @@
       var c = res[1] && res[1].data && res[1].data.config;
       // Yaqinda saqlangan bo'lsa — serverdan kelgan (eskirgan bo'lishi mumkin) nusxa ustiga yozilmaydi
       if (!FG.cfg || Date.now() - (FG.dirtyAt || 0) > 10000) FG.cfg = Object.assign({ track: true, notif: true, strict: false, rules: [], focusApps: [], focusUntil: 0 }, c || {});
-      // 📥 Mehmon holatida import qilingan FocusGate sozlamalari — akkaunt ulangach qo'llanadi
+      // 📥 Mehmon holatida import qilingan Timelatch sozlamalari — akkaunt ulangach qo'llanadi
       try {
         var pend = localStorage.getItem('fgImport');
         if (pend && S.cloudUserId) {
@@ -347,9 +352,9 @@
       try {
         var r = await supabase.from('fg_config').upsert({ user_id: S.cloudUserId, config: FG.cfg, updated_at: new Date().toISOString() });
         if (r.error) throw r.error;
-        FG.dirtyAt = Date.now();
+        FG.dirtyAt = Date.now(); if (window.FGDeskUI) FGDeskUI.sync();
         try { badgeFlags(); } catch (e) {}
-      } catch (e) { try { toast('⚠️ FocusGate: ' + L('saqlab bo\'lmadi', 'could not save', 'не удалось сохранить')); } catch (e2) {} }
+      } catch (e) { try { toast('⚠️ Timelatch: ' + L('saqlab bo\'lmadi', 'could not save', 'не удалось сохранить')); } catch (e2) {} }
     }, 350);
   }
 
@@ -412,10 +417,12 @@
     return Math.round(s / 86400) + ' ' + L('kun oldin', 'd ago', 'дн. назад');
   }
   function online() { return FG.devices.some(devOn); }
-  // Kompyuterlar bo'lsa — faqat ularning holati (kengaytma onlayn bo'lsa ham kompyuter oflayn bo'lishi mumkin)
+  // Kompyuter yoki telefon bo'lsa — faqat ularning holati (kengaytma onlayn bo'lsa ham kompyuter oflayn bo'lishi mumkin)
+  function hasPhone() { return FG.devices.some(function (d) { return devKind(d) === 'phone'; }); }
+  function hasPc() { return FG.devices.some(function (d) { return devKind(d) === 'pc'; }); }
   function liveState() {
-    var pcs = FG.devices.filter(function (d) { return devKind(d) === 'pc'; });
-    if (pcs.length) return pcs.some(devOn) ? 'on' : 'pcoff';
+    var pcs = FG.devices.filter(function (d) { return devKind(d) !== 'ext'; });
+    if (pcs.length) return pcs.some(devOn) ? 'on' : hasPhone() ? 'devoff' : 'pcoff';
     return online() ? 'on' : 'off';
   }
   var DAYS = function () { return L('Du Se Ch Pa Ju Sh Ya', 'Mo Tu We Th Fr Sa Su', 'Пн Вт Ср Чт Пт Сб Вс').split(' '); };
@@ -430,7 +437,7 @@
   }
   function demoNote() {
     if (window.FGDeskUI) return '';
-    return '<div class="fg-demo fg-nodev">💻 ' + E(L('Hali hech qanday qurilma ulanmagan — shuning uchun statistika bo\'sh. Kompyuterga FocusGate dasturini yoki brauzerga kengaytmani o\'rnating: haqiqiy vaqtlaringiz shu yerda paydo bo\'ladi.', 'No device is connected yet, so there are no stats. Install the FocusGate app on your computer or the browser extension — your real time will show up here.', 'Ни одно устройство не подключено, поэтому статистики нет. Установите программу FocusGate на компьютер или расширение в браузер — здесь появится ваше реальное время.')) + '</div>';
+    return '<div class="fg-demo fg-nodev">💻 ' + E(L('Hali hech qanday qurilma ulanmagan — shuning uchun statistika bo\'sh. Timelatch\'ni kompyuter yoki telefonga o\'rnating: haqiqiy vaqtlaringiz shu yerda paydo bo\'ladi.', 'No device is connected yet, so there are no stats. Install Timelatch on your computer or phone — your real time will show up here.', 'Ни одно устройство не подключено, поэтому статистики нет. Установите Timelatch на компьютер или телефон — здесь появится ваше реальное время.')) + '</div>';
   }
 
   // ---------- Shapka ----------
@@ -440,7 +447,7 @@
   // Sahifa sarlavhasi: nom, holat, qidiruv va shu sahifaning asosiy tugmasi
   function headHtml() {
     var ms = (cfg().modes || []).filter(modeOnNow), st = liveState();
-    var live = !real() ? [' off', L('Kompyuter ulanmagan', 'No computer connected', 'Компьютер не подключён')]
+    var live = !real() ? [' off', L('Qurilma ulanmagan', 'No device connected', 'Устройство не подключено')]
       : ms.length ? ['', ms.map(function (m) { return m.name; }).join(', ')]
       : st === 'on' ? ['', L('Kuzatuv faol', 'Tracking on', 'Отслеживание вкл.')]
       : [' warn', st === 'pcoff' ? L('Kompyuter oflayn', 'Computer offline', 'Компьютер офлайн') : L('Qurilmalar oflayn', 'Devices offline', 'Устройства офлайн')];
@@ -456,9 +463,9 @@
   function linkRow(attr, icon, label, val) { return '<button type="button" class="fg-link-r" ' + attr + '>' + ico(icon) + '<b>' + E(label) + '</b>' + (val != null ? '<em>' + E(String(val)) + '</em>' : '') + ico('chevron-right') + '</button>'; }
   function plus(attr) { return '<button type="button" class="fg-plus" ' + attr + '>' + ico('plus') + E(L('Qo\'shish', 'Add', 'Добавить')) + '</button>'; }
   function cols(main, side) { return '<div class="fg-grid"><div class="fg-main">' + main + '</div><aside class="fg-side">' + side + '</aside></div>'; }
-  // 🔢 Kod bilan ulash — brauzer o'zi ochilmasa (FocusGate bildirishnomasidagi / tray menyusidagi kod)
+  // 🔢 Kod bilan ulash — brauzer o'zi ochilmasa (Timelatch bildirishnomasidagi / tray menyusidagi kod)
   function codeFormHtml() {
-    return '<div class="fg-codeform"><span>🔢 ' + E(L('FocusGate kod ko\'rsatsa, shu yerga yozing:', 'If FocusGate shows a code, type it here:', 'Если FocusGate показывает код, введите его здесь:')) + '</span>' +
+    return '<div class="fg-codeform"><span>🔢 ' + E(L('Timelatch kod ko\'rsatsa, shu yerga yozing:', 'If Timelatch shows a code, type it here:', 'Если Timelatch показывает код, введите его здесь:')) + '</span>' +
       '<div class="fg-codeform-r"><input class="fg-in" data-fg-codein maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EF23">' +
       '<button type="button" class="fg-btn" data-fg-codego>' + E(L('Ulash', 'Connect', 'Подключить')) + '</button></div></div>';
   }
@@ -470,8 +477,8 @@
     location.hash = '#fgpair=' + v.slice(0, 4) + '-' + v.slice(4);
   }
   function osTabs() {
-    var os = UI.os || (IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win');
-    return '<div class="fg-ostabs">' + [['win', '🪟 Windows'], ['mac', '🍎 Mac'], ['linux', '🐧 Linux']].filter(function (o) { return o[0] !== 'mac' || MAC_READY; }).map(function (o) { return '<button type="button" class="' + (os === o[0] ? 'on' : '') + '" data-fg-os="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    var os = UI.os || (IS_ANDROID && APK_READY ? 'android' : IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win');
+    return '<div class="fg-ostabs">' + [['win', '🪟 Windows'], ['mac', '🍎 Mac'], ['linux', '🐧 Linux']].concat(APK_READY ? [['android', '📱 Android']] : []).filter(function (o) { return o[0] !== 'mac' || MAC_READY; }).map(function (o) { return '<button type="button" class="' + (os === o[0] ? 'on' : '') + '" data-fg-os="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
   }
   function dlBtn(url, name, label) { return '<a class="fg-btn big fg-dl" href="' + url + '" download="' + name + '" rel="noopener">⬇ ' + E(label) + '</a>'; }
   function signStep() { return '<li><b>' + E(L('Ochilgan oynada akkauntga kiring. Kompyuter o\'zi ulanadi', 'Sign in in the window that opens. The computer connects by itself', 'Войдите в открывшемся окне. Компьютер подключится сам')) + '</b></li>'; }
@@ -479,28 +486,35 @@
   function linuxSteps() {
     return '<ol class="fg-steps">' +
       '<li><b>' + E(L('Faylni yuklab oling', 'Download the file', 'Скачайте файл')) + '</b><small>Ubuntu, Debian, Mint (x86_64)</small></li>' +
-      '<li><b>' + E(L('Ikki marta bosing va «Install» ni tanlang, keyin menyudan FocusGate\'ni oching', 'Double-click it and choose “Install”, then open FocusGate from the menu', 'Дважды щёлкните и выберите «Установить», затем откройте FocusGate из меню')) + '</b></li>' + signStep() + '</ol>' +
+      '<li><b>' + E(L('Ikki marta bosing va «Install» ni tanlang, keyin menyudan Timelatch\'ni oching', 'Double-click it and choose “Install”, then open Timelatch from the menu', 'Дважды щёлкните и выберите «Установить», затем откройте Timelatch из меню')) + '</b></li>' + signStep() + '</ol>' +
       dlBtn(LINUX_URL, 'FocusGate-linux.deb', L('Linux uchun yuklab olish', 'Download for Linux', 'Скачать для Linux')) +
       '<details class="fg-p"><summary>' + E(L('Fedora, Arch, ARM va boshqalar: bitta buyruq', 'Fedora, Arch, ARM and others: one command', 'Fedora, Arch, ARM и другие: одна команда')) + '</summary>' + cmdBox(LINUX_CMD, '') + '</details>';
   }
   function macSteps() {
     return '<ol class="fg-steps">' +
       '<li><b>' + E(L('Faylni yuklab oling va oching', 'Download and open the file', 'Скачайте и откройте файл')) + '</b><small>' + E(L('macOS 11 va yangiroq, Intel va Apple Silicon.', 'macOS 11 or newer, Intel and Apple Silicon.', 'macOS 11 и новее, Intel и Apple Silicon.')) + '</small></li>' +
-      '<li><b>' + E(L('FocusGate belgisini Applications papkasiga torting va oching', 'Drag FocusGate to Applications and open it', 'Перетащите FocusGate в Applications и откройте')) + '</b><small>' + E(L('Mac ochishga ruxsat bermasa: System Settings → Privacy & Security → pastda «Open Anyway». Bu bir marta kerak.', 'If macOS blocks it: System Settings → Privacy & Security → “Open Anyway” at the bottom. You do this once.', 'Если macOS не открывает: Системные настройки → Конфиденциальность и безопасность → внизу «Всё равно открыть». Это нужно один раз.')) + '</small></li>' + signStep() +
-      '<li><b>' + E(L('Saytlar uchun ruxsat bering: Privacy & Security → Accessibility → FocusGate', 'Allow it to see sites: Privacy & Security → Accessibility → FocusGate', 'Разрешите видеть сайты: Конфиденциальность и безопасность → Универсальный доступ → FocusGate')) + '</b><small>' + E(L('Ruxsatsiz ham ilovalar bloklanadi va hisoblanadi.', 'Apps are tracked and blocked even without it.', 'Приложения учитываются и блокируются и без него.')) + '</small></li></ol>' +
+      '<li><b>' + E(L('Timelatch belgisini Applications papkasiga torting va oching', 'Drag Timelatch to Applications and open it', 'Перетащите Timelatch в Applications и откройте')) + '</b><small>' + E(L('Mac ochishga ruxsat bermasa: System Settings → Privacy & Security → pastda «Open Anyway». Bu bir marta kerak.', 'If macOS blocks it: System Settings → Privacy & Security → “Open Anyway” at the bottom. You do this once.', 'Если macOS не открывает: Системные настройки → Конфиденциальность и безопасность → внизу «Всё равно открыть». Это нужно один раз.')) + '</small></li>' + signStep() +
+      '<li><b>' + E(L('Saytlar uchun ruxsat bering: Privacy & Security → Accessibility → Timelatch', 'Allow it to see sites: Privacy & Security → Accessibility → Timelatch', 'Разрешите видеть сайты: Конфиденциальность и безопасность → Универсальный доступ → Timelatch')) + '</b><small>' + E(L('Ruxsatsiz ham ilovalar bloklanadi va hisoblanadi.', 'Apps are tracked and blocked even without it.', 'Приложения учитываются и блокируются и без него.')) + '</small></li></ol>' +
       dlBtn(MAC_URL, 'FocusGate.dmg', L('Mac uchun yuklab olish', 'Download for Mac', 'Скачать для Mac')) +
       '<details class="fg-p"><summary>' + E(L('«Open Anyway» siz: Terminalda bitta buyruq', 'Without “Open Anyway”: one Terminal command', 'Без «Всё равно открыть»: одна команда в Терминале')) + '</summary>' + cmdBox(MAC_CMD, '="mac"') + '</details>';
   }
   function winSteps() {
     return '<ol class="fg-steps">' +
       '<li><b>' + E(L('Faylni yuklab oling va oching', 'Download and open the file', 'Скачайте и откройте файл')) + '</b><small>' + E(L('O\'zi o\'rnatiladi, ish stolida belgisi chiqadi. Windows «Kompyuteringiz himoyalandi» desa: «More info / Подробнее» → «Run anyway».', 'It installs itself and adds a desktop icon. If Windows says “Windows protected your PC”: More info → Run anyway.', 'Установится сам, на рабочем столе появится значок. Если Windows пишет «Система защитила ваш ПК»: «Подробнее» → «Выполнить в любом случае».')) + '</small></li>' + signStep() + '</ol>' +
-      dlBtn(DOWNLOAD_URL, 'FocusGate-Setup.exe', L('Windows uchun yuklab olish', 'Download for Windows', 'Скачать для Windows'));
+      dlBtn(DOWNLOAD_URL, 'Timelatch-Setup.exe', L('Windows uchun yuklab olish', 'Download for Windows', 'Скачать для Windows'));
+  }
+  function androidSteps() {
+    return '<ol class="fg-steps">' +
+      '<li><b>' + E(L('Faylni telefonda yuklab oling va oching', 'Download the file on your phone and open it', 'Скачайте файл на телефоне и откройте')) + '</b><small>' + E(L('Android 9 va yangiroq. Telefon so\'rasa, brauzerga «noma\'lum ilovalarni o\'rnatish» ruxsatini bering.', 'Android 9 or newer. If asked, let the browser “install unknown apps”.', 'Android 9 и новее. Если телефон спросит, разрешите браузеру «установку неизвестных приложений».')) + '</small></li>' +
+      '<li><b>' + E(L('Shu akkauntga kiring. Telefon o\'zi ulanadi', 'Sign in to this same account. The phone connects by itself', 'Войдите в этот же аккаунт. Телефон подключится сам')) + '</b></li>' +
+      '<li><b>' + E(L('Ilova so\'ragan ruxsatlarni yoqing', 'Turn on the permissions the app asks for', 'Включите разрешения, которые попросит приложение')) + '</b></li></ol>' +
+      dlBtn(APK_URL, 'Timelatch.apk', L('Android uchun yuklab olish', 'Download for Android', 'Скачать для Android'));
   }
   function connectCard() {
     if (real()) return '';
     if (window.FGDeskUI) return FGDeskUI.card(FG.devices);
-    var os = UI.os || (IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win'), i = { mac: ['🍎', 'macOS 11+', macSteps], linux: ['🐧', 'Linux', linuxSteps], win: ['💻', 'Windows 10/11', winSteps] }[os];
-    return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>' + i[0] + '</span><div><b>' + E(L('FocusGate\'ni kompyuterga o\'rnating', 'Install FocusGate on your computer', 'Установите FocusGate на компьютер')) + '</b><small>' + E(i[1] + ' · ' + L('bepul', 'free', 'бесплатно') + ' · v' + AGENT_VERSION) + '</small></div></div>' +
+    var os = UI.os || (IS_MAC ? 'mac' : IS_LINUX ? 'linux' : 'win'), i = { android: ['📱', 'Android 9+', androidSteps], mac: ['🍎', 'macOS 11+', macSteps], linux: ['🐧', 'Linux', linuxSteps], win: ['💻', 'Windows 10/11', winSteps] }[os];
+    return '<div class="fg-card fg-connect"><div class="fg-connect-h"><span>' + i[0] + '</span><div><b>' + E(os === 'android' ? L('Timelatch\'ni telefonga o\'rnating', 'Install Timelatch on your phone', 'Установите Timelatch на телефон') : L('Timelatch\'ni kompyuterga o\'rnating', 'Install Timelatch on your computer', 'Установите Timelatch на компьютер')) + '</b><small>' + E(i[1] + ' · ' + L('bepul', 'free', 'бесплатно') + (os === 'android' ? '' : ' · v' + AGENT_VERSION)) + '</small></div></div>' +
       osTabs() + i[2]() + (sbOk() ? codeFormHtml() : '') + '</div>';
   }
   function nav() {
@@ -525,10 +539,10 @@
 
   // 🧭 Sozlash bosqichlari: akkaunt → kompyuter dasturi
   function setupSteps() {
-    var pc = FG.devices.some(function (d) { return devKind(d) === 'pc'; });
+    var pc = hasPc() || hasPhone();
     return [
       ['acc', sbOk(), '🔐', ['Akkauntga kiring', 'Sign in to your account', 'Войдите в аккаунт'], ['O\'ng yuqoridagi «Kirish» tugmasi', 'The “Sign in” button, top right', 'Кнопка «Войти» справа вверху']],
-      ['pc', pc, '💻', ['Kompyuterga FocusGate dasturi', 'FocusGate app on your computer', 'Программа FocusGate на компьютер'], ['Dasturlarni kuzatadi va bloklaydi', 'Tracks and blocks programs', 'Отслеживает и блокирует программы']]
+      ['pc', pc, '💻', ['Kompyuterga Timelatch dasturi', 'Timelatch app on your computer', 'Программа Timelatch на компьютер'], ['Dasturlarni kuzatadi va bloklaydi', 'Tracks and blocks programs', 'Отслеживает и блокирует программы']]
     ];
   }
   function setupCard() {
@@ -536,7 +550,7 @@
     if (!real()) return ''; // ulanmagan bo'lsa — ulash kartasining o'zi yetarli
     var st = setupSteps(), done = st.filter(function (x) { return x[1]; }).length;
     if (done === st.length) return '';
-    var h = '<div class="fg-card fg-setup' + (UI.setupOpen ? ' open' : '') + '"><button type="button" class="fg-setup-h" data-fg-setup><b>' + E(L('FocusGate\'ni sozlashni yakunlang', 'Complete FocusGate setup', 'Завершите настройку FocusGate')) + ' (' + done + '/' + st.length + ')</b>' +
+    var h = '<div class="fg-card fg-setup' + (UI.setupOpen ? ' open' : '') + '"><button type="button" class="fg-setup-h" data-fg-setup><b>' + E(L('Timelatch\'ni sozlashni yakunlang', 'Complete Timelatch setup', 'Завершите настройку Timelatch')) + ' (' + done + '/' + st.length + ')</b>' +
       '<span class="fg-setup-bar"><i style="width:' + (done / st.length * 100) + '%"></i></span><em>' + E(UI.setupOpen ? L('Yashirish', 'Hide', 'Скрыть') : L('Ko\'rsatish', 'Show', 'Показать')) + ' <span class="fg-chev">⌄</span></em></button>';
     if (UI.setupOpen) h += '<div class="fg-setup-l">' + st.map(function (x) {
       return '<button type="button" class="fg-setup-s' + (x[1] ? ' ok' : '') + '" data-fg-setupstep="' + x[0] + '"' + (x[1] ? ' disabled' : '') + '><span>' + (x[1] ? '✅' : x[2]) + '</span><span class="fg-setup-n"><b>' + E(T(x[3])) + '</b><small>' + E(T(x[4])) + '</small></span>' + (x[1] ? '' : '<i>›</i>') + '</button>';
@@ -549,9 +563,9 @@
     if (k === 'ext') openExtInstall();
   }
 
-  // 🔍 FocusGate ichida qidiruv: ilova yoki sayt → bugungi vaqt, limit, bosilsa — batafsil
+  // 🔍 Timelatch ichida qidiruv: ilova yoki sayt → bugungi vaqt, limit, bosilsa — batafsil
   function searchHtml() {
-    return '<div class="fg-search"><input class="fg-in" data-fg-search type="search" autocomplete="off" placeholder="🔍 ' + E(L('FocusGate\'da qidirish: ilova yoki sayt…', 'Search FocusGate: app or site…', 'Поиск в FocusGate: приложение или сайт…')) + '"><div class="fg-search-r" hidden></div></div>';
+    return '<div class="fg-search"><input class="fg-in" data-fg-search type="search" autocomplete="off" placeholder="🔍 ' + E(L('Timelatch\'da qidirish: ilova yoki sayt…', 'Search Timelatch: app or site…', 'Поиск в Timelatch: приложение или сайт…')) + '"><div class="fg-search-r" hidden></div></div>';
   }
   function searchRun(inp) {
     var box = inp.parentNode.querySelector('.fg-search-r'), q = inp.value.trim().toLowerCase();
@@ -926,7 +940,7 @@
     if (opens) list = list.slice().sort(function (a, b) { return (b.o || 0) - (a.o || 0); });
     var total = sumArr(list.map(metricVal)) || 1;
     var sm = summaryCard(dm), many = list.length > 9 && !UI.allList, rows = '';
-    if (!list.length) rows = '<div class="fg-empty">' + E(opens && dm.apps.length ? L('Ochilishlar soni FocusGate v0.6 va kengaytma v0.6 dan boshlab hisoblanadi.', 'Session counts are recorded from FocusGate v0.6 and extension v0.6.', 'Число запусков считается с FocusGate v0.6 и расширения v0.6.') : L('Bu kun uchun ma\'lumot yo\'q. FocusGate kompyuterda ishlayotganiga ishonch hosil qiling.', 'No data for this day yet. Make sure FocusGate is running on your PC.', 'Нет данных за этот день. Проверьте, что FocusGate работает на ПК.')) + '</div>';
+    if (!list.length) rows = '<div class="fg-empty">' + E(opens && dm.apps.length ? L('Ochilishlar soni Timelatch v0.6 va kengaytma v0.6 dan boshlab hisoblanadi.', 'Session counts are recorded from Timelatch v0.6 and extension v0.6.', 'Число запусков считается с Timelatch v0.6 и расширения v0.6.') : L('Bu kun uchun ma\'lumot yo\'q. Timelatch kompyuterda ishlayotganiga ishonch hosil qiling.', 'No data for this day yet. Make sure Timelatch is running on your PC.', 'Нет данных за этот день. Проверьте, что Timelatch работает на ПК.')) + '</div>';
     (many ? list.slice(0, 8) : list).forEach(function (a) {
       var v = metricVal(a);
       rows += '<div class="fg-row fg-app" role="button" tabindex="0" data-fg-app="' + E(a.id) + '">' + tile(a) + '<span class="fg-row-m"><span class="fg-row-n"><b>' + E(a.n) + '</b>' + appBadges(a.id) + '</span>' +
@@ -1050,7 +1064,7 @@
       if (rows.length) gr += pn(g[1], rows.length, '', null, '<div class="fg-list" data-sort="' + g[0] + '">' + rows.join('') + '</div>');
     });
     if (gr) h += '<div class="fg-groups">' + gr + '</div>';
-    if (!rules.length) h += '<section class="fg-pn fg-none"><h2>' + E(L('Hali limit yo\'q', 'No limits yet', 'Лимитов пока нет')) + '</h2><p>' + E(L('Ilova yoki saytni tanlang va kuniga qancha ishlatishni belgilang. Vaqt tugasa, FocusGate uni yopadi. Tez boshlash uchun tayyor shablondan foydalaning.', 'Pick an app or site and decide how long you want to use it each day. When time is up, FocusGate closes it. A template is the quickest start.', 'Выберите приложение или сайт и задайте время на день. Когда оно закончится, FocusGate всё закроет. Быстрее всего начать с шаблона.')) + '</p><button type="button" class="fg-btn" data-fg-addlimit>' + E(L('Limit qo\'shish', 'Add limit', 'Добавить лимит')) + '</button></section>';
+    if (!rules.length) h += '<section class="fg-pn fg-none"><h2>' + E(L('Hali limit yo\'q', 'No limits yet', 'Лимитов пока нет')) + '</h2><p>' + E(L('Ilova yoki saytni tanlang va kuniga qancha ishlatishni belgilang. Vaqt tugasa, Timelatch uni yopadi. Tez boshlash uchun tayyor shablondan foydalaning.', 'Pick an app or site and decide how long you want to use it each day. When time is up, Timelatch closes it. A template is the quickest start.', 'Выберите приложение или сайт и задайте время на день. Когда оно закончится, Timelatch всё закроет. Быстрее всего начать с шаблона.')) + '</p><button type="button" class="fg-btn" data-fg-addlimit>' + E(L('Limit qo\'shish', 'Add limit', 'Добавить лимит')) + '</button></section>';
     if (rules.length > 1) h += '<div class="fg-hint">↕️ ' + E(L('Tartibni o\'zgartirish uchun qatorni bosib turib suring.', 'Press and hold a row, then drag to reorder.', 'Зажмите строку и перетащите, чтобы изменить порядок.')) + '</div>';
     if (c.strict && real()) h += '<div class="fg-hint">🔐 ' + E(L('Qat\'iy rejim: yoqilgan limitlarni o\'chirib yoki kamaytirib bo\'lmaydi.', 'Strict mode: active limits can\'t be turned off or loosened.', 'Строгий режим: активные лимиты нельзя выключить или ослабить.')) + '</div>';
     // Tepada umumiy vaqt tasmasi, ostida limit plitkalari va shablonlar
@@ -1149,7 +1163,7 @@
     if (!real()) return ['', '', ''];
     var c = cfg(), h = '';
     var noIncog = FG.devices.filter(function (d) { return devKind(d) === 'ext' && d.incognito === false; });
-    if (noIncog.length) h += '<div class="fg-extnote"><span>🕶</span><div><b>' + E(L('Inkognito oynada kengaytma ishlamaydi', 'The extension is off in incognito', 'Расширение выключено в инкогнито')) + '</b><small>' + E(noIncog.map(devName).join(', ') + ' — ' + L('chrome://extensions → FocusGate → "Details" → "Allow in Incognito" ni yoqing, aks holda inkognitoda bloklar ishlamaydi.', 'chrome://extensions → FocusGate → Details → turn on "Allow in Incognito", otherwise blocks don\'t work there.', 'chrome://extensions → FocusGate → «Сведения» → включите «Разрешить в режиме инкогнито».')) + '</small></div></div>';
+    if (noIncog.length) h += '<div class="fg-extnote"><span>🕶</span><div><b>' + E(L('Inkognito oynada kengaytma ishlamaydi', 'The extension is off in incognito', 'Расширение выключено в инкогнито')) + '</b><small>' + E(noIncog.map(devName).join(', ') + ' — ' + L('chrome://extensions → Timelatch → "Details" → "Allow in Incognito" ni yoqing, aks holda inkognitoda bloklar ishlamaydi.', 'chrome://extensions → Timelatch → Details → turn on "Allow in Incognito", otherwise blocks don\'t work there.', 'chrome://extensions → Timelatch → «Сведения» → включите «Разрешить в режиме инкогнито».')) + '</small></div></div>';
     // 🔤 Kalit so'zlar
     var kw = c.keywords || [], notes = h; h = '';
     h += '<section class="fg-pn"><div class="fg-pn-h"><h2>' + E(L('Kalit so\'zlar', 'Keywords', 'Ключевые слова')) + ' <em>' + kw.length + '</em></h2></div><div><div class="fg-chips fg-kw">' + kw.map(function (k, i) { return '<button type="button" data-fg-kwdel="' + i + '">' + E(k) + ' ✕</button>'; }).join('') + '</div>' +
@@ -1273,13 +1287,13 @@
     var c = cfg();
     var rows = [
       ['track', '👁', ['Foydalanish vaqtini kuzatish', 'Track usage time', 'Отслеживать время'], ['Dastur va saytlarda o\'tkazilgan vaqt hisoblanadi', 'Counts time spent in apps and sites', 'Считает время в приложениях и на сайтах'], c.track !== false],
-      ['notif', '🔔', ['Kompyuter bildirishnomalari', 'Desktop notifications', 'Уведомления на компьютере'], ['Limit tugashiga 5 daqiqa qolganda va bloklanganda', '5 minutes before a limit ends and when blocking', 'За 5 минут до лимита и при блокировке'], c.notif !== false],
+      ['notif', '🔔', ['Bildirishnomalar', 'Notifications', 'Уведомления'], ['Limit tugashiga 5 daqiqa qolganda va bloklanganda', '5 minutes before a limit ends and when blocking', 'За 5 минут до лимита и при блокировке'], c.notif !== false],
       ['strict', '🔐', ['Qat\'iy rejim', 'Strict mode', 'Строгий режим'], c.strictOffAt ? ['⏳ O\'chadi: ' + new Date(c.strictOffAt).toLocaleString(), '⏳ Turns off: ' + new Date(c.strictOffAt).toLocaleString(), '⏳ Выключится: ' + new Date(c.strictOffAt).toLocaleString()] : ['Limitlarni o\'chirib va fokusni to\'xtatib bo\'lmaydi', 'No turning off limits or stopping focus', 'Нельзя отключить лимиты или остановить фокус'], !!c.strict],
       ['share', '👥', ['Do\'stlarim ko\'rsin', 'Visible to friends', 'Видно друзьям'], ['Fokus va ekran vaqti do\'stlar reytingida chiqadi (dasturlar ko\'rinmaydi)', 'Focus and screen time appear in the friends board (apps stay private)', 'Фокус и экранное время видны в рейтинге друзей (приложения скрыты)'], c.share !== false],
       ['tg', '✈️', ['Telegram\'ga xabar', 'Telegram alerts', 'Сообщения в Telegram'], [FG.tg ? 'Dastur bloklansa yoki limit tugasa — botdan xabar' : 'Telegram ulanmagan — yuqoridagi akkaunt menyusi → Telegram', FG.tg ? 'Message from the bot when something is blocked or a limit ends' : 'Telegram not connected — account menu at the top → Telegram', FG.tg ? 'Сообщение от бота при блокировке или исчерпании лимита' : 'Telegram не подключён — меню аккаунта вверху → Telegram'], !!(FG.tg && FG.tg.enabled && !(FG.tg.prefs && FG.tg.prefs.fg === false))],
-      ['eye', '👁', ['Ko\'z uchun 20-20-20', 'Eye break 20-20-20', 'Глаза: 20-20-20'], ['Har 20 daqiqa uzluksiz ekranda — 20 soniya uzoqqa qarash eslatmasi (FocusGate dasturi)', 'Every 20 minutes on screen — a reminder to look away for 20 seconds (FocusGate app)', 'Каждые 20 минут — напоминание посмотреть вдаль 20 секунд'], !!c.eye],
-      ['offlineAlert', '🚨', ['Qurilma o\'chsa — Telegram', 'Device went offline — Telegram', 'Устройство офлайн — Telegram'], ['FocusGate yopilsa yoki kengaytma o\'chirilsa (12 daqiqa aloqa yo\'q) — botdan xabar', 'If FocusGate is closed or the extension is turned off (12 min without contact) — a bot message', 'Если FocusGate закрыт или расширение выключено (12 мин без связи) — сообщение бота'], c.offlineAlert !== false],
-      ['notifBlock', '⛔', ['Bloklanganda xabar', 'Notify on block', 'Сообщать о блокировке'], ['Dastur yopilsa yoki sayt bloklansa (kompyuter va Telegram)', 'When an app is closed or a site blocked (computer and Telegram)', 'Когда приложение закрыто или сайт заблокирован'], c.notifBlock !== false],
+      ['eye', '👁', ['Ko\'z uchun 20-20-20', 'Eye break 20-20-20', 'Глаза: 20-20-20'], ['Har 20 daqiqa uzluksiz ekranda — 20 soniya uzoqqa qarash eslatmasi (Timelatch dasturi)', 'Every 20 minutes on screen — a reminder to look away for 20 seconds (Timelatch app)', 'Каждые 20 минут — напоминание посмотреть вдаль 20 секунд'], !!c.eye],
+      ['offlineAlert', '🚨', ['Qurilma o\'chsa — Telegram', 'Device went offline — Telegram', 'Устройство офлайн — Telegram'], ['Timelatch yopilsa yoki kengaytma o\'chirilsa (12 daqiqa aloqa yo\'q) — botdan xabar', 'If Timelatch is closed or the extension is turned off (12 min without contact) — a bot message', 'Если Timelatch закрыт или расширение выключено (12 мин без связи) — сообщение бота'], c.offlineAlert !== false],
+      ['notifBlock', '⛔', ['Bloklanganda xabar', 'Notify on block', 'Сообщать о блокировке'], ['Dastur yopilsa yoki sayt bloklansa (qurilma va Telegram)', 'When an app is closed or a site blocked (device and Telegram)', 'Когда приложение закрыто или сайт заблокирован'], c.notifBlock !== false],
       ['notifWarn', '⏳', ['Limit ogohlantirishi', 'Limit warnings', 'Предупреждения о лимите'], ['Limit tugashiga oz qolganda', 'When a limit is about to run out', 'Когда лимит заканчивается'], c.notifWarn !== false],
       ['focusPing', '📣', ['Fokusni do\'stlarga xabar qilish', 'Tell friends when I focus', 'Сообщать друзьям о фокусе'], ['Fokus boshlasangiz — Telegram\'dagi do\'stlarga "qo\'shiling" xabari', 'When you start focus — friends on Telegram get a "join" message', 'При старте фокуса друзья в Telegram получат приглашение'], c.focusPing !== false],
       ['shareScreen', '📱', ['Ekran vaqtimni ko\'rsatish', 'Show my screen time', 'Показывать экранное время'], ['O\'chirilsa — do\'stlar faqat fokus vaqtingizni ko\'radi', 'Off — friends only see your focus time', 'Выкл — друзья видят только фокус'], c.shareScreen !== false],
@@ -1316,7 +1330,7 @@
         '<small class="fg-ok">✅ ' + E(L('Ulangan', 'Connected', 'Подключено')) + '</small> ' + devStatus(x) + '</span>' + unpairBtn(x, true) + '</div>';
     };
     var h = '<div class="fg-group-t">🔗 ' + E(L('Ulangan qurilmalar', 'Connected devices', 'Подключённые устройства')) + ' <em>' + (pcs.length + phones.length + (pcs.length ? 0 : exts.length)) + '</em></div>' +
-      '<div class="fg-hint">' + E(L('Har bir kompyuterda FocusGate dasturi va brauzer kengaytmasi birga ishlaydi: dastur — ilovalarni, kengaytma — saytlarni boshqaradi.', 'On each computer the FocusGate app and the browser extension work together: the app handles programs, the extension handles websites.', 'На каждом компьютере работают вместе программа FocusGate и расширение: программа — приложения, расширение — сайты.')) + '</div><div class="fg-list">';
+      (!pcs.length ? '' : '<div class="fg-hint">' + E(L('Har bir kompyuterda Timelatch dasturi va brauzer kengaytmasi birga ishlaydi: dastur — ilovalarni, kengaytma — saytlarni boshqaradi.', 'On each computer the Timelatch app and the browser extension work together: the app handles programs, the extension handles websites.', 'На каждом компьютере работают вместе программа Timelatch и расширение: программа — приложения, расширение — сайты.')) + '</div>') + '<div class="fg-list">';
     pcs.forEach(function (d) {
       var k = kids[d.id] || [];
       h += '<div class="fg-devc"><div class="fg-row"><span class="fg-tile" style="--tc:' + (/^macOS/.test(d.name || '') ? '#8e8e93">🍎' : /^Linux/.test(d.name || '') ? '#f59e0b">🐧' : '#3b82f6">🪟') + '</span><span class="fg-row-m">' + nm(d, devName(d)) + devStatus(d).replace('</small>', (Array.isArray(d.apps) ? ' · ' + d.apps.length + ' ' + E(L('dastur', 'apps', 'прогр.')) : '') + '</small>') + '</span>' + unpairBtn(d) + '</div>' +
@@ -1325,11 +1339,12 @@
           '<button type="button" class="fg-btn sm" data-fg-extinstall>' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button>' + '</div>') + '</div>';
     });
     phones.forEach(function (d) {
-      h += '<div class="fg-devc"><div class="fg-row"><span class="fg-tile" style="--tc:#22c55e">📱</span><span class="fg-row-m">' + nm(d, devName(d)) + devStatus(d) + '</span>' + unpairBtn(d) + '</div></div>';
+      h += '<div class="fg-devc"><div class="fg-row"><span class="fg-tile" style="--tc:#85552F">📱</span><span class="fg-row-m">' + nm(d, devName(d)) + devStatus(d) + '</span>' + unpairBtn(d) + '</div></div>';
     });
+    if (window.FGDeskUI && FGDeskUI.phone) h += FGDeskUI.perms(true);
     if (loose.length) {
       if (pcs.length) h += '<div class="fg-group-t sm">🧩 ' + E(L('Qaysi kompyuterdaligi aniqlanmagan kengaytmalar', 'Extensions not matched to a computer', 'Расширения без компьютера')) + '</div>' +
-        '<div class="fg-hint">' + E(L('Kompyuterda FocusGate v' + AGENT_VERSION + ' va kengaytma ishlab tursa — o\'zi bog\'lanadi. Yoki qo\'lda tanlang:', 'With FocusGate v' + AGENT_VERSION + ' running on that computer it links automatically. Or pick it yourself:', 'Если на компьютере запущен FocusGate v' + AGENT_VERSION + ' — привяжется само. Или выберите вручную:')) + '</div>';
+        '<div class="fg-hint">' + E(L('Kompyuterda Timelatch v' + AGENT_VERSION + ' va kengaytma ishlab tursa — o\'zi bog\'lanadi. Yoki qo\'lda tanlang:', 'With Timelatch v' + AGENT_VERSION + ' running on that computer it links automatically. Or pick it yourself:', 'Если на компьютере запущен Timelatch v' + AGENT_VERSION + ' — привяжется само. Или выберите вручную:')) + '</div>';
       loose.forEach(function (x) {
         h += '<div class="fg-devc"><div class="fg-row"><span class="fg-tile" style="--tc:#f59e0b">🧩</span><span class="fg-row-m">' + nm(x, devName(x)) + devStatus(x) + '</span>' + unpairBtn(x) + '</div>' +
           (pcs.length ? '<div class="fg-subrow"><span class="fg-sub-ic">💻</span><select class="fg-sel" data-fg-link="' + E(x.id) + '"><option value="">' + E(L('Qaysi kompyuterda?', 'Which computer?', 'На каком компьютере?')) + '</option>' +
@@ -1339,10 +1354,11 @@
     return h + '</div>';
   }
   function getCards() {
+    if (window.FGDeskUI && FGDeskUI.phone) return ''; // telefonda kompyuter dasturlarini yuklab olish kerak emas
     return '<div class="fg-get">' +
-      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🪟</span><b>' + E(L('Windows uchun FocusGate', 'FocusGate for Windows', 'FocusGate для Windows')) + '</b><span>' + E(L('Dasturlarni kuzatadi va bloklaydi. Soat yonida (tray) ishlaydi.', 'Tracks and blocks programs. Lives in the system tray.', 'Отслеживает и блокирует программы. Работает в трее.')) + '</span><a class="fg-btn" href="' + DOWNLOAD_URL + '" download="FocusGate-Setup.exe" rel="noopener">⬇ ' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
-      (!MAC_READY ? '' : '<div class="fg-card fg-get-c"><span class="fg-get-ic">🍎</span><b>' + E(L('Mac uchun FocusGate', 'FocusGate for Mac', 'FocusGate для Mac')) + '</b><span>' + E(L('MacBook, iMac, Mac mini. macOS 11 va yangiroq.', 'MacBook, iMac, Mac mini. macOS 11 or newer.', 'MacBook, iMac, Mac mini. macOS 11 и новее.')) + '</span><button type="button" class="fg-btn" data-fg-macsheet>🍎 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>') +
-      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🐧</span><b>' + E(L('Linux uchun FocusGate', 'FocusGate for Linux', 'FocusGate для Linux')) + '</b><span>' + E(L('Ubuntu, Debian, Mint, Fedora, Arch va boshqalar.', 'Ubuntu, Debian, Mint, Fedora, Arch and more.', 'Ubuntu, Debian, Mint, Fedora, Arch и др.')) + '</span><button type="button" class="fg-btn" data-fg-linuxsheet>🐧 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>' +
+      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🪟</span><b>' + E(L('Windows uchun Timelatch', 'Timelatch for Windows', 'Timelatch для Windows')) + '</b><span>' + E(L('Dasturlarni kuzatadi va bloklaydi. Soat yonida (tray) ishlaydi.', 'Tracks and blocks programs. Lives in the system tray.', 'Отслеживает и блокирует программы. Работает в трее.')) + '</span><a class="fg-btn" href="' + DOWNLOAD_URL + '" download="Timelatch-Setup.exe" rel="noopener">⬇ ' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a></div>' +
+      (!MAC_READY ? '' : '<div class="fg-card fg-get-c"><span class="fg-get-ic">🍎</span><b>' + E(L('Mac uchun Timelatch', 'Timelatch for Mac', 'Timelatch для Mac')) + '</b><span>' + E(L('MacBook, iMac, Mac mini. macOS 11 va yangiroq.', 'MacBook, iMac, Mac mini. macOS 11 or newer.', 'MacBook, iMac, Mac mini. macOS 11 и новее.')) + '</span><button type="button" class="fg-btn" data-fg-macsheet>🍎 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>') +
+      '<div class="fg-card fg-get-c"><span class="fg-get-ic">🐧</span><b>' + E(L('Linux uchun Timelatch', 'Timelatch for Linux', 'Timelatch для Linux')) + '</b><span>' + E(L('Ubuntu, Debian, Mint, Fedora, Arch va boshqalar.', 'Ubuntu, Debian, Mint, Fedora, Arch and more.', 'Ubuntu, Debian, Mint, Fedora, Arch и др.')) + '</span><button type="button" class="fg-btn" data-fg-linuxsheet>🐧 ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div>' +
       '<div class="fg-card fg-get-c"><span class="fg-get-ic">🧩</span><b>' + E(L('Brauzer kengaytmasi', 'Browser extension', 'Расширение браузера')) + '</b><span>' + E(L('Shorts, Reels va sayt ichidagi bo\'limlarni bloklash.', 'Blocks Shorts, Reels and in-site sections.', 'Блокирует Shorts, Reels и разделы сайтов.')) + '</span><button type="button" class="fg-btn" data-fg-extinstall>⬇ ' + E(L('O\'rnatish', 'Install', 'Установить')) + '</button></div></div>';
   }
   // ⏳ Qo'shimcha ogohlantirishlar va 🔑 PIN-kod
@@ -1380,7 +1396,7 @@
       sec('other', E(L('Boshqa', 'Other', 'Другое')), card(otherRows()) + (real() ? hiddenCardHtml() : '')) +
       sec('dev', E(L('Qurilmalar', 'Devices', 'Устройства')), devHealthHtml() + devicesHtml() + (real() ? '<div class="fg-card">' + codeFormHtml() + '</div>' : '') + getCards()) + '</div></div>';
   }
-  var EXT_VERSION = '0.10.1'; // downloads/version.json → ext
+  var EXT_VERSION = '0.12.0'; // downloads/version.json → ext
   function selHtml(attr, val, opts) { return '<select class="fg-sel" ' + attr + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + E(o[1]) + '</option>'; }).join('') + '</select>'; }
   // 🌙 Tungi jim rejim (cfg.quiet; cfg.tzOff — server Telegram uchun)
   function quietRow() {
@@ -1398,7 +1414,7 @@
   // 📱 Qurilmalar holati: eskirgan versiya + masofaviy yangilash / qayta ishga tushirish (cfg.cmd)
   function verLt(a, b) { a = String(a || '').replace(/^(ext|android)-/, '').split('.'); b = String(b).split('.'); for (var i = 0; i < 3; i++) { var x = +a[i] || 0, y = +b[i] || 0; if (x !== y) return x < y; } return false; }
   function devHealthHtml() {
-    if (!real()) return '';
+    if (!real() || !FG.devices.some(function (d) { return devKind(d) !== 'phone'; })) return ''; // telefonni Play Market yangilaydi
     var old = FG.devices.filter(function (d) { var k = devKind(d); return d.agent_version && (k === 'pc' ? verLt(d.agent_version, AGENT_MIN) : k === 'ext' ? verLt(d.agent_version, EXT_MIN) : false); });
     return '<div class="fg-card fg-set">' + (old.length ? '<div class="fg-extnote"><span>⬆️</span><div><b>' + E(L('Eskirgan versiya', 'Outdated version', 'Устаревшая версия')) + ': ' + E(old.map(function (d) { return devName(d) + ' (v' + String(d.agent_version).replace(/^ext-/, '') + ')'; }).join(', ')) + '</b><small>' + E(L('Kompyuter: "Yangilash" tugmasi. Kengaytma: yangi ZIP ni qayta o\'rnating (Chrome qo\'lda o\'rnatilganini o\'zi yangilamaydi).', 'Computer: press "Update". Extension: reinstall the new ZIP (Chrome doesn\'t auto-update unpacked extensions).', 'Компьютер: «Обновить». Расширение: переустановите новый ZIP.')) + '</small></div></div>' : '') +
       '<div class="fg-opt"><span class="fg-set-ic">🔄</span><span class="fg-set-t"><b>' + E(L('Barcha qurilmalarda', 'On all devices', 'На всех устройствах')) + '</b><small>' + E(L('Buyruq 30 soniyada yetib boradi', 'The command arrives within 30 s', 'Команда дойдёт за 30 с')) + '</small></span><button type="button" class="fg-btn sm ghost" data-fg-cmd="restart">♻️ ' + E(L('Qayta ishga tushirish', 'Restart', 'Перезапустить')) + '</button><button type="button" class="fg-btn sm" data-fg-cmd="update">⬆️ ' + E(L('Yangilash', 'Update', 'Обновить')) + '</button></div></div>';
@@ -1410,6 +1426,7 @@
     ck.push([FG.devices.length > 0, L('Qurilma ulangan', 'A device is connected', 'Устройство подключено'), FG.devices.length + ' ' + L('ta', '', 'шт.')]);
     pcs.forEach(function (d) { ck.push([devOn(d), '💻 ' + devName(d), devOn(d) ? L('ishlayapti', 'running', 'работает') : L('oflayn: ', 'offline: ', 'офлайн: ') + ago(d.last_seen)]); if (d.agent_version) ck.push([!verLt(d.agent_version, AGENT_MIN), '   v' + d.agent_version, verLt(d.agent_version, AGENT_MIN) ? L('yangilash kerak → ', 'update to ', 'обновить до ') + AGENT_VERSION : 'OK']); });
     exts.forEach(function (d) { ck.push([devOn(d), '🧩 ' + devName(d), devOn(d) ? L('ishlayapti', 'running', 'работает') : ago(d.last_seen)]); ck.push([!!d.parent_id, '   ' + L('Kompyuterga bog\'langan', 'Linked to a computer', 'Привязано к компьютеру'), d.parent_id ? 'OK' : L('Qurilmalar bo\'limida bog\'lang', 'link it under Devices', 'привяжите в «Устройствах»')]); if (d.incognito === false) ck.push([false, '   🕶 ' + L('Inkognito', 'Incognito', 'Инкогнито'), L('ruxsat berilmagan', 'not allowed', 'не разрешено')]); });
+    FG.devices.filter(function (d) { return devKind(d) === 'phone'; }).forEach(function (d) { ck.push([devOn(d), '📱 ' + devName(d), devOn(d) ? L('ishlayapti', 'running', 'работает') : ago(d.last_seen)]); });
     if (pcs.length && !exts.length) ck.push([false, '🧩 ' + L('Brauzer kengaytmasi', 'Browser extension', 'Расширение'), L('o\'rnatilmagan — saytlar faqat sarlavhadan aniqlanadi', 'not installed — sites detected by title only', 'не установлено')]);
     if (HAS.tg) ck.push([!!FG.tg, '✈️ Telegram', FG.tg ? (FG.tg.enabled ? 'OK' : L('o\'chiq', 'off', 'выкл')) : L('ulanmagan', 'not linked', 'не подключён')]);
     ck.push([!!FG.at && Date.now() - FG.at < 120000, '🔄 ' + L('Sinxronlash', 'Sync', 'Синхронизация'), FG.at ? ago(new Date(FG.at).toISOString()) : '—']);
@@ -1511,10 +1528,10 @@
       var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
       var main = mode === 'focus' ? fmt(p.focus_min || 0) : mode === 'sessions' ? String(p.sessions || 0) : mode === 'blocks' ? '🛡 ' + (p.blocks || 0) : (p.days && p.screen_min != null ? fmt(p.screen_min) : p.screen_min == null && !p.me ? '🙈' : '—');
       var sub = mode === 'focus' ? (p.sessions || 0) + ' ' + L('sessiya', 'sessions', 'сессий') + (p.days ? ' · 📱 ' + fmt(p.screen_min) + '/' + L('kun', 'day', 'день') : '') : '🎯 ' + fmt(p.focus_min || 0) + (p.blocks ? ' · 🛡 ' + p.blocks : '');
-      h += '<div class="fg-brow' + (p.me ? ' me' : '') + '"><span class="fg-rank">' + medal + '</span>' + avatar(p) + '<span class="fg-bname"><b>' + E(p.me ? L('Siz', 'You', 'Вы') : (p.name || '—')) + '</b><small>' + E(sub) + (p.has_fg ? '' : ' · ' + L('FocusGate yo\'q', 'no FocusGate', 'без FocusGate')) + '</small></span><em>' + E(main) + '</em></div>';
+      h += '<div class="fg-brow' + (p.me ? ' me' : '') + '"><span class="fg-rank">' + medal + '</span>' + avatar(p) + '<span class="fg-bname"><b>' + E(p.me ? L('Siz', 'You', 'Вы') : (p.name || '—')) + '</b><small>' + E(sub) + (p.has_fg ? '' : ' · ' + L('Timelatch yo\'q', 'no Timelatch', 'без Timelatch')) + '</small></span><em>' + E(main) + '</em></div>';
     });
     if (board.length > 1) h += '<button type="button" class="fg-add sm" data-fg-share>📤 ' + E(L('Natijani ulashish', 'Share my result', 'Поделиться результатом')) + '</button>';
-    if (board.length <= 1) h += '<div class="fg-empty sm">' + E(L('Do\'stlaringiz hali yo\'q yoki ular FocusGate ishlatmayapti. Taklif qiling — birga raqobatlashing!', 'No friends here yet. Invite them and compete together!', 'Друзей пока нет. Пригласите их и соревнуйтесь!')) + '<button type="button" class="fg-btn sm" data-fg-invite>🔗 ' + E(L('Taklif qilish', 'Invite', 'Пригласить')) + '</button></div>';
+    if (board.length <= 1) h += '<div class="fg-empty sm">' + E(L('Do\'stlaringiz hali yo\'q yoki ular Timelatch ishlatmayapti. Taklif qiling — birga raqobatlashing!', 'No friends here yet. Invite them and compete together!', 'Друзей пока нет. Пригласите их и соревнуйтесь!')) + '<button type="button" class="fg-btn sm" data-fg-invite>🔗 ' + E(L('Taklif qilish', 'Invite', 'Пригласить')) + '</button></div>';
     h += '</div>';
     var friends = h; h = worldH;
     // 🤝 Hozir fokusda
@@ -1626,14 +1643,14 @@
     });
     save();
   }
-  // 🏅 FocusGate yutuqlari (mahalliy hisob va 30 kunlik statistika)
+  // 🏅 Timelatch yutuqlari (mahalliy hisob va 30 kunlik statistika)
   function badgesHtml() {
     var st = fgS(), fm = st.focusMin || 0, goodStreak = 0, i, noShorts = true;
     for (i = -1; i >= -29; i--) { var m = sumArr(dayModel(i, 'all', true).apps.map(function (a) { return a.m; })); if (!m) break; var lim = (cfg().rules || []).filter(function (r) { return r.on && r.kind === 'daily'; }); if (lim.every(function (r) { return usedMin(r.app, i) <= ruleMin(r, i); })) goodStreak++; else break; }
     var sh = sections('site:youtube', 7); if ((sh.shorts || 0) > 60) noShorts = false;
     var B = [['🌱', L('Birinchi fokus', 'First focus', 'Первый фокус'), (st.focusDone || 0) >= 1], ['🔥', L('7 kun limitda', '7 days within limits', '7 дней в лимите'), goodStreak >= 7], ['⏱', L('10 soat fokus', '10 h of focus', '10 ч фокуса'), fm >= 600], ['🏆', L('100 soat fokus', '100 h of focus', '100 ч фокуса'), fm >= 6000],
       ['🚫', L('Shorts\'siz hafta', 'A week without Shorts', 'Неделя без Shorts'), noShorts && real()], ['🎯', L('50 sessiya', '50 sessions', '50 сессий'), (st.focusDone || 0) >= 50], ['💎', L('Olmos liga', 'Diamond league', 'Алмазная лига'), weekFocus(0) >= 900 || weekFocus(1) >= 900]];
-    return '<div class="fg-card"><b>🏅 ' + E(L('FocusGate yutuqlari', 'FocusGate badges', 'Значки FocusGate')) + ' · ' + B.filter(function (x) { return x[2]; }).length + '/' + B.length + '</b><div class="fg-badges">' + B.map(function (x) { return '<span class="' + (x[2] ? 'on' : '') + '" title="' + E(x[1]) + '"><i>' + x[0] + '</i><small>' + E(x[1]) + '</small></span>'; }).join('') + '</div></div>';
+    return '<div class="fg-card"><b>🏅 ' + E(L('Timelatch yutuqlari', 'Timelatch badges', 'Значки Timelatch')) + ' · ' + B.filter(function (x) { return x[2]; }).length + '/' + B.length + '</b><div class="fg-badges">' + B.map(function (x) { return '<span class="' + (x[2] ? 'on' : '') + '" title="' + E(x[1]) + '"><i>' + x[0] + '</i><small>' + E(x[1]) + '</small></span>'; }).join('') + '</div></div>';
   }
   // 📈 Shaxsiy rekordlar (oxirgi 30 kun + fokus tarixi)
   function recordsHtml() {
@@ -1651,14 +1668,14 @@
   function shareCard() {
     var me = (SOC.board || []).filter(function (p) { return p.me; })[0] || {}, cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1080;
     var x = cv.getContext('2d'), g = x.createLinearGradient(0, 0, 1080, 1080); g.addColorStop(0, '#6F4323'); g.addColorStop(1, '#A9784C'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
-    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = 'bold 64px sans-serif'; x.fillText('🛡 FocusGate', 540, 170);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = 'bold 64px sans-serif'; x.fillText('🛡 Timelatch', 540, 170);
     x.font = '40px sans-serif'; x.fillText(L('Mening haftam', 'My week', 'Моя неделя'), 540, 250);
     var rows = [['🎯', L('Fokus', 'Focus', 'Фокус'), fmt(me.focus_min || 0)], ['📱', L('Ekran / kun', 'Screen / day', 'Экран / день'), me.days ? fmt(me.screen_min) : '—'], ['🛡', L('To\'sildi', 'Blocked', 'Остановлено'), String(me.blocks || 0)], [leagueOf(weekFocus(0))[1], L('Liga', 'League', 'Лига'), T(leagueOf(weekFocus(0))[2])]];
     rows.forEach(function (r, i) { var y = 380 + i * 150; x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(140, y - 80, 800, 120); x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = '56px sans-serif'; x.fillText(r[0], 180, y); x.font = '40px sans-serif'; x.fillText(r[1], 280, y - 6); x.textAlign = 'right'; x.font = 'bold 52px sans-serif'; x.fillText(r[2], 900, y); });
     x.textAlign = 'center'; x.font = '34px sans-serif'; x.fillText('levelupday.github.io/FocusGate', 540, 1020);
     cv.toBlob(function (bl) {
       var f = new File([bl], 'focusgate.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], text: 'FocusGate ' + FGPlus.linkNow() }).catch(function () {}); return; }
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], text: 'Timelatch ' + FGPlus.linkNow() }).catch(function () {}); return; }
       var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'focusgate.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
     }, 'image/png');
   }
@@ -1688,7 +1705,7 @@
     save(); rerender(); FGMore.focusStart();
     // 📣 Do'stlarga Telegram: "fokus boshladi — qo'shiling" (30 daqiqada bir marta, Sozlamalarda o'chiriladi)
     try { if (c.focusPing !== false && c.share !== false && !joinedFrom) supabase.functions.invoke('focusgate', { body: { action: 'focus_started', minutes: min } }).then(function () {}, function () {}); } catch (e) {}
-    try { toast('🎯 ' + L('Fokus boshlandi — ' + min + ' daqiqa. Kompyuter 30 soniyada qabul qiladi.', 'Focus started — ' + min + ' min. Your PC picks it up within 30 s.', 'Фокус начат — ' + min + ' мин. ПК получит за 30 с.')); } catch (e) {}
+    try { toast('🎯 ' + L('Fokus boshlandi — ' + min + ' daqiqa. Qurilmalar bir daqiqada qabul qiladi.', 'Focus started — ' + min + ' min. Your devices pick it up within a minute.', 'Фокус начат — ' + min + ' мин. ПК получит за 30 с.')); } catch (e) {}
     try {
       var r = await supabase.from('fg_sessions').insert({ planned_min: min, joined_from: joinedFrom || null }).select('id').single();
       if (r.data && sess()) { S.focusgate.sess.id = r.data.id; save(); }
@@ -1796,8 +1813,8 @@
         E(L(' ni yoqing' + (edge ? ' (Edge\'da chap pastda)' : '') + '.', (edge ? ' (bottom-left in Edge)' : '') + '.', (edge ? ' (в Edge — слева внизу)' : '') + '.')), 'ext-1.png') +
       step(4, q('Загрузить распакованное', 'Load unpacked') + E(L(' tugmasini bosing va papkani tanlang', ' — then choose the folder', ' — и выберите папку')),
         E(L('2-qadamdagi "focusgate-extension" papkasini tanlang (ichiga kirib, manifest.json ko\'rinadigan papka) → ', 'Pick the "focusgate-extension" folder from step 2 (the one where manifest.json is visible) → ', 'Выберите папку «focusgate-extension» из шага 2 (ту, где виден manifest.json) → ')) + q('Выбор папки', 'Select Folder'), 'ext-2.png') +
-      step('✓', E(L('Tayyor! FocusGate o\'zi ochiladi — "Ulash" ni bosing', 'Done! FocusGate opens — press "Connect"', 'Готово! Откроется FocusGate — нажмите «Подключить»')),
-        E(L('Qulaylik uchun: brauzerning o\'ng yuqorisidagi 🧩 belgisi → FocusGate yonidagi 📌 — belgi doim ko\'rinib turadi.', 'Tip: click 🧩 in the top-right of the browser → 📌 next to FocusGate to keep it visible.', 'Совет: 🧩 справа вверху браузера → 📌 рядом с FocusGate, чтобы значок был всегда виден.')), 'ext-3.png') +
+      step('✓', E(L('Tayyor! Timelatch o\'zi ochiladi — "Ulash" ni bosing', 'Done! Timelatch opens — press "Connect"', 'Готово! Откроется Timelatch — нажмите «Подключить»')),
+        E(L('Qulaylik uchun: brauzerning o\'ng yuqorisidagi 🧩 belgisi → Timelatch yonidagi 📌 — belgi doim ko\'rinib turadi.', 'Tip: click 🧩 in the top-right of the browser → 📌 next to Timelatch to keep it visible.', 'Совет: 🧩 справа вверху браузера → 📌 рядом с Timelatch, чтобы значок был всегда виден.')), 'ext-3.png') +
       '</div>' +
       '<details class="fg-trouble"' + (/Firefox\//.test(navigator.userAgent) ? ' open' : '') + '><summary>🦊 Firefox</summary><ol class="fg-ff">' +
         '<li>' + E(L('Firefox uchun faylni yuklab oling:', 'Download the Firefox build:', 'Скачайте версию для Firefox:')) + ' <a class="fg-btn sm" href="downloads/focusgate-firefox.zip" download="focusgate-firefox.zip">⬇ focusgate-firefox.zip</a></li>' +
@@ -1864,8 +1881,8 @@
   }
   function lockScreen() {
     var w = FG.lock && FG.lock.locked_until && new Date(FG.lock.locked_until) > new Date();
-    return '<div class="fg"><div class="fg-card fg-lockscr"><span class="fg-lock-ic">🔒</span><h3>' + E(L('FocusGate himoyalangan', 'FocusGate is protected', 'FocusGate защищён')) + '</h3>' +
-      '<p class="fg-p">' + E(L('Bu qurilmadan birinchi marta kiryapsiz (yoki uzoq vaqt kirilmagan). Davom etish uchun FocusGate parolini kiriting — keyin shu qurilmada boshqa so\'ralmaydi.', 'This device is new here (or hasn\'t been used for a while). Enter the FocusGate password — it won\'t be asked again on this device.', 'Это новое устройство (или давно не использовалось). Введите пароль FocusGate — больше на этом устройстве его не спросят.')) + '</p>' +
+    return '<div class="fg"><div class="fg-card fg-lockscr"><span class="fg-lock-ic">🔒</span><h3>' + E(L('Timelatch himoyalangan', 'Timelatch is protected', 'Timelatch защищён')) + '</h3>' +
+      '<p class="fg-p">' + E(L('Bu qurilmadan birinchi marta kiryapsiz (yoki uzoq vaqt kirilmagan). Davom etish uchun Timelatch parolini kiriting — keyin shu qurilmada boshqa so\'ralmaydi.', 'This device is new here (or hasn\'t been used for a while). Enter the Timelatch password — it won\'t be asked again on this device.', 'Это новое устройство (или давно не использовалось). Введите пароль Timelatch — больше на этом устройстве его не спросят.')) + '</p>' +
       '<input class="fg-in" type="password" autocomplete="current-password" data-fglk-in placeholder="' + E(L('Parol', 'Password', 'Пароль')) + '"' + (w ? ' disabled' : '') + '>' +
       '<div class="fg-lock-err" data-fglk-err>' + (w ? E(L('Ko\'p xato urinish — 15 daqiqadan keyin qayta urining', 'Too many attempts — try again in 15 minutes', 'Слишком много попыток — попробуйте через 15 минут')) : '') + '</div>' +
       '<button type="button" class="fg-btn" data-fglk="unlock"' + (w ? ' disabled' : '') + '>🔓 ' + E(L('Ochish', 'Unlock', 'Открыть')) + '</button>' +
@@ -1912,8 +1929,8 @@
   // Yangi parol (reset — email orqali qayta kirilgandan keyin; aks holda — o'rnatish/o'zgartirish)
   function lockNewPass(reset) {
     var has = FG.lock && FG.lock.set;
-    var o = openSheet('<h3>🔒 ' + E(reset ? L('Yangi parol', 'New password', 'Новый пароль') : has ? L('Parolni o\'zgartirish', 'Change the password', 'Изменить пароль') : L('FocusGate paroli', 'FocusGate password', 'Пароль FocusGate')) + '</h3>' +
-      '<p class="fg-p">' + E(L('Yangi qurilmadan FocusGate\'ni ochish va boshqarish uchun shu parol so\'raladi. Shu qurilmada so\'ralmaydi.', 'Asked when FocusGate is opened on a new device. Not asked on this device.', 'Спрашивается на новых устройствах. На этом — нет.')) + '</p>' +
+    var o = openSheet('<h3>🔒 ' + E(reset ? L('Yangi parol', 'New password', 'Новый пароль') : has ? L('Parolni o\'zgartirish', 'Change the password', 'Изменить пароль') : L('Timelatch paroli', 'Timelatch password', 'Пароль Timelatch')) + '</h3>' +
+      '<p class="fg-p">' + E(L('Yangi qurilmadan Timelatch\'ni ochish va boshqarish uchun shu parol so\'raladi. Shu qurilmada so\'ralmaydi.', 'Asked when Timelatch is opened on a new device. Not asked on this device.', 'Спрашивается на новых устройствах. На этом — нет.')) + '</p>' +
       (has && !reset ? '<input class="fg-in" type="password" autocomplete="current-password" data-fglk-old placeholder="' + E(L('Joriy parol', 'Current password', 'Текущий пароль')) + '">' : '') +
       '<input class="fg-in" type="password" autocomplete="new-password" data-fglk-new placeholder="' + E(L('Yangi parol (kamida 4 belgi)', 'New password (4+ characters)', 'Новый пароль (от 4 символов)')) + '">' +
       '<input class="fg-in" type="password" autocomplete="new-password" data-fglk-new2 placeholder="' + E(L('Yana bir marta', 'Repeat', 'Ещё раз')) + '">' +
@@ -1949,8 +1966,8 @@
   function lockCardHtml() {
     if (!sbOk()) return '';
     var on = !!(FG.lock && FG.lock.set), ttl = (FG.lock && FG.lock.ttl) || 30;
-    var h = '<div class="fg-card fg-set"><div class="fg-opt"><span class="fg-set-ic">🔒</span><span class="fg-set-t"><b>' + E(L('FocusGate paroli', 'FocusGate password', 'Пароль FocusGate')) + '</b><small>' +
-      E(on ? L('Yoqilgan: yangi qurilmada bir marta so\'raladi', 'On: asked once on each new device', 'Включён: спрашивается один раз на новом устройстве') : L('Boshqa qurilmadan akkauntingizga kirib FocusGate\'ni o\'zgartira olmasliklari uchun', 'So nobody can change FocusGate from another device signed in to your account', 'Чтобы с другого устройства нельзя было менять FocusGate')) + '</small></span>' +
+    var h = '<div class="fg-card fg-set"><div class="fg-opt"><span class="fg-set-ic">🔒</span><span class="fg-set-t"><b>' + E(L('Timelatch paroli', 'Timelatch password', 'Пароль Timelatch')) + '</b><small>' +
+      E(on ? L('Yoqilgan: yangi qurilmada bir marta so\'raladi', 'On: asked once on each new device', 'Включён: спрашивается один раз на новом устройстве') : L('Boshqa qurilmadan akkauntingizga kirib Timelatch\'ni o\'zgartira olmasliklari uchun', 'So nobody can change Timelatch from another device signed in to your account', 'Чтобы с другого устройства нельзя было менять Timelatch')) + '</small></span>' +
       '<button type="button" class="fg-btn sm' + (on ? ' ghost' : '') + '" data-fglk="set">' + E(on ? L('O\'zgartirish', 'Change', 'Изменить') : L('O\'rnatish', 'Set', 'Установить')) + '</button></div>';
     if (on) {
       h += '<div class="fg-opt"><span class="fg-set-ic">⏳</span><span class="fg-set-t"><b>' + E(L('Qayta so\'rash', 'Ask again after', 'Спросить снова через')) + '</b><small>' + E(L('Qurilmadan shuncha kun kirilmasa', 'this many days without use', 'столько дней без входа')) + '</small></span>' +
@@ -1977,7 +1994,7 @@
     else if (a === 'forgot') lockForgot();
     else if (a === 'set') lockNewPass(false);
     else if (a === 'rev' || a === 'revall') {
-      if (!confirm(L('Bu qurilmada FocusGate paroli qayta so\'raladi. Davom etilsinmi?', 'That device will be asked for the password again. Continue?', 'На том устройстве снова спросят пароль. Продолжить?'))) return;
+      if (!confirm(L('Bu qurilmada Timelatch paroli qayta so\'raladi. Davom etilsinmi?', 'That device will be asked for the password again. Continue?', 'На том устройстве снова спросят пароль. Продолжить?'))) return;
       supabase.rpc('fg_trusted_revoke', { p_token: devTok(false), p_hash: a === 'revall' ? '*' : b.getAttribute('data-h') }).then(function () { _trusted = null; rerender(); });
     }
   });
@@ -2024,7 +2041,7 @@
   // 🤝 Do'st qulfi: fg_lock_requests ga so'rov, do'st tasdiqlaguncha kutamiz (10 daqiqa)
   async function friendLock(fid, done) {
     var f = friendsOf().filter(function (x) { return x.id === fid; })[0] || { name: '?' };
-    var o = openSheet('<h3>🤝 ' + E(L('Do\'stingiz tasdiqlashi kerak', 'Your friend needs to approve', 'Нужно одобрение друга')) + '</h3><p class="fg-p">' + E(L(f.name + ' ga so\'rov yuborildi. U FocusGate → Sozlamalar bo\'limida tasdiqlaydi.', 'A request was sent to ' + f.name + '. They approve it in FocusGate → Settings.', 'Запрос отправлен: ' + f.name + '. Одобрить можно в FocusGate → Настройки.')) + '</p><div class="fg-note" data-flst>⏳ ' + E(L('Kutilmoqda…', 'Waiting…', 'Ожидание…')) + '</div><div class="fg-acts"><button type="button" class="fg-btn ghost" data-fg-close>' + E(L('Bekor qilish', 'Cancel', 'Отмена')) + '</button></div>');
+    var o = openSheet('<h3>🤝 ' + E(L('Do\'stingiz tasdiqlashi kerak', 'Your friend needs to approve', 'Нужно одобрение друга')) + '</h3><p class="fg-p">' + E(L(f.name + ' ga so\'rov yuborildi. U Timelatch → Sozlamalar bo\'limida tasdiqlaydi.', 'A request was sent to ' + f.name + '. They approve it in Timelatch → Settings.', 'Запрос отправлен: ' + f.name + '. Одобрить можно в Timelatch → Настройки.')) + '</p><div class="fg-note" data-flst>⏳ ' + E(L('Kutilmoqda…', 'Waiting…', 'Ожидание…')) + '</div><div class="fg-acts"><button type="button" class="fg-btn ghost" data-fg-close>' + E(L('Bekor qilish', 'Cancel', 'Отмена')) + '</button></div>');
     var ins = await supabase.from('fg_lock_requests').insert({ user_id: S.cloudUserId, friend_id: fid, action: 'loosen', status: 'pending', note: L('Limitni yumshatish', 'Loosen a limit', 'Ослабить лимит') }).select('id').maybeSingle();
     if (ins.error || !ins.data) { o.querySelector('[data-flst]').textContent = '⚠️ ' + ((ins.error && ins.error.message) || 'error'); return; }
     var id = ins.data.id, until = Date.now() + 600000;
@@ -2093,7 +2110,7 @@
     return o;
   }
   function needConnect() {
-    openSheet('<h3>' + '💻 ' + E(L('Avval kompyuterni ulang', 'Connect your computer first', 'Сначала подключите компьютер')) + '</h3>' + connectCard().replace('fg-card fg-connect', 'fg-connect in'));
+    openSheet('<h3>' + '💻 ' + E(L('Avval qurilmani ulang', 'Connect a device first', 'Сначала подключите устройство')) + '</h3>' + connectCard().replace('fg-card fg-connect', 'fg-connect in'));
   }
   // 🌐 Sayt qo'shish: katalog (guruhlar) yoki istalgan manzil → bloklash yoki kunlik limit
   function openSitePicker() {
@@ -2150,7 +2167,7 @@
     var g0 = apps.filter(function (a) { return a[2] === 'cats'; });
     var o = openSheet('<h3>' + (opts.plain ? '📋 ' + E(opts.title || L('Ilova va saytlarni tanlang', 'Choose apps and sites', 'Выберите приложения и сайты')) : '🔗 ' + E(L('Ilova yoki saytga bog\'lash', 'Link to apps or sites', 'Привязать к приложениям и сайтам'))) + '</h3>' +
       (opts.plain ? '' : '<p class="fg-p">' + E(L('Tanlangan ilova/saytlarda o\'tirgan vaqt shu mukofot balansidan avtomatik ayriladi.', 'Time spent in the chosen apps/sites is taken from this reward\'s balance automatically.', 'Время в выбранных приложениях/сайтах автоматически списывается с баланса этой награды.')) + '</p>') +
-      (real() || opts.plain ? '' : '<div class="fg-hint">💻 ' + E(L('Vaqt avtomatik hisoblanishi uchun kompyuterda FocusGate ulangan bo\'lishi kerak. Hozircha tanlab qo\'yishingiz mumkin.', 'Automatic tracking needs FocusGate connected on your computer. You can choose now anyway.', 'Для автоучёта нужен подключённый FocusGate на компьютере. Выбрать можно уже сейчас.')) + '</div>') +
+      (real() || opts.plain ? '' : '<div class="fg-hint">💻 ' + E(L('Vaqt avtomatik hisoblanishi uchun kompyuter yoki telefonda Timelatch ulangan bo\'lishi kerak. Hozircha tanlab qo\'yishingiz mumkin.', 'Automatic tracking needs Timelatch connected on your computer. You can choose now anyway.', 'Для автоучёта нужен подключённый Timelatch на компьютере. Выбрать можно уже сейчас.')) + '</div>') +
       '<input class="fg-in fg-custom" maxlength="80" autocomplete="off" inputmode="url" placeholder="🔍 ' + E(L('Qidiring yoki sayt manzilini yozing: kun.uz', 'Search, or type a website: kun.uz', 'Поиск или адрес сайта: kun.uz')) + '">' +
       '<div class="fg-pick-new" hidden></div>' +
       '<div class="fg-pkbox">' + (g0.length ? '<div class="fg-pkg"><div class="fg-pick-t">🗂 ' + E(L('Kategoriyalar', 'Categories', 'Категории')) + '</div><div class="fg-card fg-pkl">' + g0.map(row).join('') + '</div></div>' : '') + (g1.length ? '<div class="fg-pkg"><div class="fg-pick-t">💻 ' + E(L('Ilovalar', 'Apps', 'Приложения')) + ' <em>' + g1.length + '</em></div><div class="fg-card fg-pkl">' + g1.map(row).join('') + '</div></div>' : '') +
@@ -2208,11 +2225,11 @@
     function grp(title, items) { return items.length ? '<div class="fg-pick-g"><div class="fg-pick-t">' + E(title) + ' <em>' + items.length + '</em></div><div class="fg-pick wrap">' + chips(items) + '</div></div>' : ''; }
     return '<input class="fg-in fg-custom" maxlength="80" autocomplete="off" inputmode="url" placeholder="🔍 ' + E(L('Qidiring yoki istalgan sayt manzilini yozing: kun.uz', 'Search, or type any website: kun.uz', 'Поиск или любой сайт: kun.uz')) + '">' +
       '<div class="fg-pickbox">' + (onlySites ? '' : grp(L('Kategoriyalar — butun guruhga limit', 'Categories — limit a whole group', 'Категории — лимит на всю группу'), cats)) + grp(L('Ko\'p ishlatilgan', 'Most used', 'Часто используемые'), used) +
-      grp(L('Kompyuterdagi dasturlar', 'Apps on your computer', 'Программы на компьютере'), all) +
+      grp(L('Qurilmalardagi ilovalar', 'Apps on your devices', 'Приложения на устройствах'), all) +
       '<div class="fg-pick-new" hidden></div>' +
       siteBlock() +
       (onlySites ? grp(L('Butun kategoriya (dastur + saytlar)', 'Whole category (apps + sites)', 'Вся категория (приложения + сайты)'), cats) : '') +
-      (real() && !all.length && !onlySites ? '<div class="fg-pick-note">' + E(L('Dasturlar ro\'yxati FocusGate yangilangach (v0.2+) shu yerda chiqadi.', 'The full app list appears here once FocusGate updates (v0.2+).', 'Полный список появится после обновления FocusGate (v0.2+).')) + '</div>' : '') +
+      (real() && !all.length && !onlySites ? '<div class="fg-pick-note">' + E(L('Dasturlar ro\'yxati Timelatch yangilangach (v0.2+) shu yerda chiqadi.', 'The full app list appears here once Timelatch updates (v0.2+).', 'Полный список появится после обновления Timelatch (v0.2+).')) + '</div>' : '') +
       '<div class="fg-pick-none" hidden>' + E(L('Topilmadi — "Saqlash" ni bossangiz, yozganingiz qo\'shiladi.', 'Not found — press "Save" to add what you typed.', 'Не найдено — нажмите «Сохранить», чтобы добавить введённое.')) + '</div></div>';
   }
   // Yozilgan matn sayt manziliga o'xshasa: "site:kun.uz" (mashhur bo'lsa — uning kaliti)
@@ -2449,21 +2466,21 @@
   function openAllApps() {
     var all = installed(), today = {}; dayModel(0).apps.forEach(function (a) { today[a.id] = a.m; });
     var rules = cfg().rules || [];
-    var o = openSheet('<h3>💻 ' + E(L('Kompyuterdagi dasturlar', 'Apps on your computer', 'Программы на компьютере')) + ' <small class="fg-h-n">' + all.length + '</small></h3>' +
+    var o = openSheet('<h3>💻 ' + E(L('Qurilmalardagi ilovalar', 'Apps on your devices', 'Приложения на устройствах')) + ' <small class="fg-h-n">' + all.length + '</small></h3>' +
       '<input class="fg-in fg-all-q" autocomplete="off" placeholder="🔍 ' + E(L('Dastur qidirish…', 'Search apps…', 'Поиск программ…')) + '">' +
       '<div class="fg-all">' + (all.length ? all.map(function (a) {
         var r = rules.filter(function (x) { return x.app === a.id && x.on; })[0];
         return '<button type="button" class="fg-all-r" data-fg-appopen="' + E(a.id) + '" data-q="' + E((a.n + ' ' + a.id).toLowerCase()) + '">' + tileFor(a.id, 'sm') + '<span class="fg-all-n"><b>' + E(a.n) + '</b><small>' + E(a.id) + '</small></span>' +
           (r ? '<em class="fg-tag' + (r.kind === 'always' ? ' red' : '') + '">' + E(r.kind === 'daily' ? '⏳ ' + fmt(r.minutes) : r.kind === 'always' ? '🚫' : r.kind === 'schedule' ? '🗓' : '⏲') + '</em>' : '') +
           '<span class="fg-all-t">' + (today[a.id] ? E(fmt(today[a.id])) : '') + '</span><i>›</i></button>';
-      }).join('') : '<div class="fg-empty">' + E(L('Ro\'yxat hali kelmagan. FocusGate\'ni yangilang (v0.2+) — bir necha daqiqada barcha dasturlar shu yerda chiqadi.', 'No list yet. Update FocusGate (v0.2+) — all apps appear here within minutes.', 'Списка пока нет. Обновите FocusGate (v0.2+) — программы появятся через пару минут.')) + '</div>') + '</div>');
+      }).join('') : '<div class="fg-empty">' + E(L('Ro\'yxat hali kelmagan. Timelatch\'ni yangilang (v0.2+) — bir necha daqiqada barcha dasturlar shu yerda chiqadi.', 'No list yet. Update Timelatch (v0.2+) — all apps appear here within minutes.', 'Списка пока нет. Обновите Timelatch (v0.2+) — программы появятся через пару минут.')) + '</div>') + '</div>');
     var q = o.querySelector('.fg-all-q');
     q.oninput = function () { var v = q.value.trim().toLowerCase(); o.querySelectorAll('.fg-all-r').forEach(function (r) { r.hidden = !!v && r.getAttribute('data-q').indexOf(v) === -1; }); };
     setTimeout(function () { try { if (window.matchMedia('(pointer: fine)').matches) q.focus(); } catch (e) {} }, 250);
   }
   function allAppsBtn() {
     var n = installed().length;
-    return linkRow('data-fg-allapps', 'laptop', L('Kompyuterdagi barcha dasturlar', 'All apps on your computer', 'Все программы на компьютере'), n || '—');
+    return linkRow('data-fg-allapps', 'laptop', L('Barcha ilovalar', 'All apps', 'Все приложения'), n || '—');
   }
   function soon() { try { toast('🧩 ' + L('Brauzer kengaytmasi tez orada!', 'Browser extension coming soon!', 'Расширение браузера скоро!')); } catch (e) {} }
 
@@ -2478,7 +2495,7 @@
     guard(function () {
       var kids = FG.devices.filter(function (x) { return x.parent_id === d.id; });
       var o = openSheet('<h3>🔌 ' + E(L('Uzish', 'Remove', 'Отключить')) + ': ' + E(devName(d)) + '</h3><p class="fg-p">' +
-        E(L('Shu ' + kindWord(k) + 'da FocusGate ishlashdan to\'xtaydi: vaqt hisoblanmaydi va hech narsa bloklanmaydi. Statistikasi saqlanib qoladi.', 'FocusGate stops working on this ' + kindWord(k) + ': no tracking and nothing is blocked. Its stats are kept.', 'FocusGate перестанет работать на этом устройстве: учёт и блокировка остановятся. Статистика сохранится.')) +
+        E(L('Shu ' + kindWord(k) + 'da Timelatch ishlashdan to\'xtaydi: vaqt hisoblanmaydi va hech narsa bloklanmaydi. Statistikasi saqlanib qoladi.', 'Timelatch stops working on this ' + kindWord(k) + ': no tracking and nothing is blocked. Its stats are kept.', 'Timelatch перестанет работать на этом устройстве: учёт и блокировка остановятся. Статистика сохранится.')) +
         (kids.length ? '<br><br>🧩 ' + E(L('Shu kompyuterdagi kengaytma alohida ishlashda davom etadi — uni ham uzish uchun yonidagi ✕ ni bosing.', 'The extension on this computer keeps working on its own — press ✕ next to it to remove it too.', 'Расширение на этом компьютере продолжит работать — чтобы отключить и его, нажмите ✕ рядом.')) : '') +
         '</p><div class="fg-acts"><button type="button" class="fg-btn ghost" data-fg-close>' + E(L('Bekor qilish', 'Cancel', 'Отмена')) + '</button><button type="button" class="fg-btn danger" data-fg-unpairok>' + E(L('Uzish', 'Remove', 'Отключить')) + '</button></div>');
       o.querySelector('[data-fg-unpairok]').onclick = async function () {
@@ -2551,7 +2568,7 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     var o = openSheet('<div class="fg-pair"><span class="fg-pair-ic" data-pi-ic>💻</span><h3 data-pi-t>' + E(L('Qurilmani ulash', 'Connect a device', 'Подключить устройство')) + '</h3>' +
       '<div class="fg-pair-dev" data-pi-dev>⏳</div>' +
-      '<p class="fg-p">' + E(L('FocusGate shu kodni ko\'rsatyaptimi? Tasdiqlasangiz, qurilma akkauntingizga ulanadi. Siz o\'zingiz boshlamagan bo\'lsangiz — bekor qiling.', 'Does FocusGate show this code? Confirm to link the device to your account. If you didn\'t start this yourself — cancel.', 'FocusGate показывает этот код? Подтвердите, чтобы привязать устройство. Если вы этого не начинали — отмените.')) + '</p>' +
+      '<p class="fg-p">' + E(L('Timelatch shu kodni ko\'rsatyaptimi? Tasdiqlasangiz, qurilma akkauntingizga ulanadi. Siz o\'zingiz boshlamagan bo\'lsangiz — bekor qiling.', 'Does Timelatch show this code? Confirm to link the device to your account. If you didn\'t start this yourself — cancel.', 'Timelatch показывает этот код? Подтвердите, чтобы привязать устройство. Если вы этого не начинали — отмените.')) + '</p>' +
       '<div class="fg-code">' + E(code) + '</div>' +
       '<div class="fg-acts"><button type="button" class="fg-btn ghost" data-fg-close>' + E(L('Bekor qilish', 'Cancel', 'Отмена')) + '</button><button type="button" class="fg-btn" data-fg-pairok>✅ ' + E(L('Ulash', 'Connect', 'Подключить')) + '</button></div></div>');
     // Qaysi qurilma ulanmoqda (nomi, turi, qachon) — begona havola bilan ulab yubormaslik uchun
@@ -2560,7 +2577,7 @@
       var d = r && r.data, err = (r && r.error) || (d && d.error);
       if (err || !d || !d.name) {
         var msg = String((d && d.error) || (err && err.message) || err || '');
-        box.innerHTML = '⚠️ ' + E(/expired|410/.test(msg) ? L('Kod eskirgan — FocusGate\'da qayta ulashni bosing', 'The code expired — start connecting again in FocusGate', 'Код устарел — начните подключение заново') : /already|409/.test(msg) ? L('Bu kod allaqachon ishlatilgan', 'This code was already used', 'Код уже использован') : L('Qurilma ma\'lumotini olib bo\'lmadi', 'Couldn\'t load device info', 'Не удалось получить данные устройства'));
+        box.innerHTML = '⚠️ ' + E(/expired|410/.test(msg) ? L('Kod eskirgan — Timelatch\'da qayta ulashni bosing', 'The code expired — start connecting again in Timelatch', 'Код устарел — начните подключение заново') : /already|409/.test(msg) ? L('Bu kod allaqachon ishlatilgan', 'This code was already used', 'Код уже использован') : L('Qurilma ma\'lumotini olib bo\'lmadi', 'Couldn\'t load device info', 'Не удалось получить данные устройства'));
         if (/expired|410|already|409/.test(msg)) { var ok = o.querySelector('[data-fg-pairok]'); if (ok) ok.disabled = true; }
         return;
       }
@@ -2577,13 +2594,13 @@
         if (err) throw new Error(typeof err === 'string' ? err : (err.message || 'error'));
         closeSheet();
         var kd = r.data && r.data.device && r.data.device.kind;
-        try { toast('✅ ' + (kd === 'ext' ? L('Kengaytma ulandi! U shu kompyuterdagi FocusGate\'ni o\'zi topadi.', 'Extension connected! It finds FocusGate on this computer by itself.', 'Расширение подключено! Оно само найдёт FocusGate на этом компьютере.') : L('Qurilma ulandi! Bir daqiqada statistika paydo bo\'ladi.', 'Device connected! Stats appear within a minute.', 'Устройство подключено! Статистика появится через минуту.'))); } catch (e) {}
+        try { toast('✅ ' + (kd === 'ext' ? L('Kengaytma ulandi! U shu kompyuterdagi Timelatch\'ni o\'zi topadi.', 'Extension connected! It finds Timelatch on this computer by itself.', 'Расширение подключено! Оно само найдёт Timelatch на этом компьютере.') : L('Qurilma ulandi! Bir daqiqada statistika paydo bo\'ladi.', 'Device connected! Stats appear within a minute.', 'Устройство подключено! Статистика появится через минуту.'))); } catch (e) {}
         await load(true);
         window.xOpenBlocker('today');
       } catch (e) {
         b.disabled = false; b.textContent = L('Qayta urinish', 'Try again', 'Повторить');
         var msg = String(e && e.message || e);
-        try { toast('⚠️ ' + (/expired|410/.test(msg) ? L('Kod eskirgan — FocusGate\'da "Akkauntga ulash" ni qayta bosing', 'Code expired — press "Connect account" in FocusGate again', 'Код устарел — снова нажмите «Подключить» в FocusGate') : L('Ulab bo\'lmadi: ', 'Could not connect: ', 'Не удалось: ') + msg)); } catch (e2) {}
+        try { toast('⚠️ ' + (/expired|410/.test(msg) ? L('Kod eskirgan — Timelatch\'da "Akkauntga ulash" ni qayta bosing', 'Code expired — press "Connect account" in Timelatch again', 'Код устарел — снова нажмите «Подключить» в Timelatch') : L('Ulab bo\'lmadi: ', 'Could not connect: ', 'Не удалось: ') + msg)); } catch (e2) {}
       }
     };
   }
@@ -2679,8 +2696,8 @@
     if ((b = t.closest('[data-fg-extinstall]'))) { openExtInstall(); return; }
     if ((b = t.closest('[data-fg-os]'))) { UI.os = b.dataset.fgOs; render(); return; }
     if ((b = t.closest('[data-fg-copycmd]'))) { var mc = b.dataset.fgCopycmd === 'mac', ky = mc ? '⌘V' : 'Ctrl+Shift+V'; try { navigator.clipboard.writeText(mc ? MAC_CMD : LINUX_CMD); toast('📋 ' + L('Nusxa olindi — terminalga qo\'ying (' + ky + ')', 'Copied — paste into the terminal (' + ky + ')', 'Скопировано — вставьте в терминал (' + ky + ')')); } catch (e) {} return; }
-    if ((b = t.closest('[data-fg-macsheet]'))) { openSheet('<h3>🍎 ' + E(L('Mac uchun FocusGate', 'FocusGate for Mac', 'FocusGate для Mac')) + '</h3><div class="fg-connect in">' + macSteps() + '</div>'); return; }
-    if ((b = t.closest('[data-fg-linuxsheet]'))) { openSheet('<h3>🐧 ' + E(L('Linux uchun FocusGate', 'FocusGate for Linux', 'FocusGate для Linux')) + '</h3><div class="fg-connect in">' + linuxSteps() + '</div>'); return; }
+    if ((b = t.closest('[data-fg-macsheet]'))) { openSheet('<h3>🍎 ' + E(L('Mac uchun Timelatch', 'Timelatch for Mac', 'Timelatch для Mac')) + '</h3><div class="fg-connect in">' + macSteps() + '</div>'); return; }
+    if ((b = t.closest('[data-fg-linuxsheet]'))) { openSheet('<h3>🐧 ' + E(L('Linux uchun Timelatch', 'Timelatch for Linux', 'Timelatch для Linux')) + '</h3><div class="fg-connect in">' + linuxSteps() + '</div>'); return; }
     if ((b = t.closest('[data-fg-addsite]'))) { openSitePicker(); return; }
     if ((b = t.closest('[data-fg-signin]'))) { closeSheet(); window.FGApp.openAuth(); return; }
     if ((b = t.closest('[data-fg-codego]'))) { codeGo(b); return; }
@@ -2876,7 +2893,7 @@
   window.xRenderBlocker = function () { render(); if (sbOk()) load(); };
   window.xOpenBlocker = function (tab) { if (tab) UI.tab = tab; render(); };
   window.LUFocusgate = {
-    open: window.xOpenBlocker, render: render, exportCsv: exportCsv, resetStats: resetStats, version: AGENT_VERSION, mac: MAC_READY,
+    open: window.xOpenBlocker, render: render, exportCsv: exportCsv, resetStats: resetStats, version: AGENT_VERSION, mac: MAC_READY, apk: APK_READY && APK_URL,
     // Til almashdi: sayt qayta chiziladi, agent va kengaytma ham shu tilga o'tadi
     setLang: function (l) { if (real() && !cfg().langOverride && cfg().lang !== l) { cfg().lang = l; saveCfg(); } render(); },
     // Akkaunt almashdi / chiqildi: xotiradagi ma'lumot boshqa foydalanuvchiga ko'rinmasin

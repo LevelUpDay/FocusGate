@@ -1,0 +1,9 @@
+<resources>
+    <color name="brand">#85552F</color><color name="bg">#FFFFFF</color><color name="ink">#2C1D12</color><color name="soft">#6B5647</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">#85552F</item>
+        <item name="android:colorPrimary">#85552F</item>
+    </style>
+    <style name="Block" parent="App"><item name="android:windowAnimationStyle">@null</item></style>
+</resources>

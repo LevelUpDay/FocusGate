@@ -1,8 +1,8 @@
-// FocusGate — brauzer kengaytmasi (Chrome / Edge / Brave / Opera; Firefox uchun: build-firefox.py, Manifest V3).
+// Timelatch — brauzer kengaytmasi (Chrome / Edge / Brave / Opera; Firefox uchun: build-firefox.py, Manifest V3).
 //  • Faol tabdagi saytda o'tgan vaqtni hisoblaydi (bo'sh turilganda/oyna fokusda bo'lmaganda to'xtaydi)
 //  • Bloklangan saytni (doimiy / jadval / kunlik limit / fokus) "bloklandi" sahifasiga yo'naltiradi
 //  • Har daqiqada server bilan sinxronlanadi: foydalanish → server, sozlamalar ← server (Windows agenti bilan bir xil)
-//  • Ulash: FocusGate saytida "Ulash" tasdiqlanadi (#fgpair=KOD)
+//  • Ulash: Timelatch saytida "Ulash" tasdiqlanadi (#fgpair=KOD)
 import { siteOf, check, dayKey, catOf, isSection, mindfulSite, ruleMinutes, forMe, keywordHit, clock, now, pomoAt, inSchedule } from './rules.js';
 
 const FN = 'https://fhfffabubxoqfwerawom.supabase.co/functions/v1/focusgate';
@@ -241,7 +241,7 @@ function note(id, cfg, kind, title, message) {
 }
 async function friendNotes(list) {
   const seen = (await S.get('seenReqs')) || [], cfg = await cfgOf();
-  for (const q of list) if (!seen.includes(q.id)) note('friend:' + q.id, cfg, 'friend', T3(cfg, "👥 {a} do'st bo'lmoqchi", '👥 {a} wants to be friends', '👥 {a} хочет добавить вас в друзья').replace('{a}', q.name), T3(cfg, "Javob berish: FocusGate → Akkaunt → Do'stlar.", 'Reply in FocusGate → Account → Friends.', 'Ответить: FocusGate → Аккаунт → Друзья.'));
+  for (const q of list) if (!seen.includes(q.id)) note('friend:' + q.id, cfg, 'friend', T3(cfg, "👥 {a} do'st bo'lmoqchi", '👥 {a} wants to be friends', '👥 {a} хочет добавить вас в друзья').replace('{a}', q.name), T3(cfg, "Javob berish: Timelatch → Akkaunt → Do'stlar.", 'Reply in Timelatch → Account → Friends.', 'Ответить: Timelatch → Аккаунт → Друзья.'));
   await S.set({ seenReqs: list.map((q) => q.id) });
 }
 // 🍅 Ish va tanaffus almashganda (kompyuter dasturi bo'lmasa)
@@ -272,7 +272,7 @@ async function event(kind, app, label, reason) {
   clearTimeout(evTimer); evTimer = setTimeout(sync, 4000);
 }
 
-// ---------- 💻 Shu kompyuterdagi FocusGate (Windows agenti) ----------
+// ---------- 💻 Shu kompyuterdagi Timelatch (Windows agenti) ----------
 // Agent 127.0.0.1 da o'z qurilma ID'sini aytadi (faqat hozir ekrandagi Windows foydalanuvchisiniki) —
 // server kengaytmani shu kompyuterga bog'laydi (saytda "Kompyuter → Brauzer kengaytmasi: ulangan").
 const LOCAL_PORTS = [47623, 47624, 47625, 47626, 47627]; // agent/local.go bilan bir xil

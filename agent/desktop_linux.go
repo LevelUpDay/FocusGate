@@ -46,7 +46,7 @@ func ensureDesktop() {
 		return // faqat o'rnatilgan nusxa
 	}
 	icon := appIconPath()
-	body := "[Desktop Entry]\nType=Application\nName=FocusGate\nComment=App and site blocker\n" +
+	body := "[Desktop Entry]\nType=Application\nName=Timelatch\nComment=App and site blocker\n" +
 		"Exec=\"" + exe + "\" --app\nIcon=" + icon + "\nTerminal=false\nCategories=Utility;\nStartupWMClass=focusgate\n" +
 		"Actions=uninstall;\n\n[Desktop Action uninstall]\nName=" + Tr("uninst_menu") + "\nExec=\"" + exe + "\" --uninstall\n"
 	f := menuFile()
@@ -83,10 +83,10 @@ func uninstall() {
 	s := LoadState()
 	SetLang(s.Config.Lang)
 	if s.Config.Strict && FocusBusy(&s.Config, time.Now()) {
-		MessageBox("FocusGate", Tr("strict_uninst"), 0x30)
+		MessageBox("Timelatch", Tr("strict_uninst"), 0x30)
 		return
 	}
-	if MessageBox("FocusGate", Tr("uninst_confirm"), 0x04|0x20) != 6 {
+	if MessageBox("Timelatch", Tr("uninst_confirm"), 0x04|0x20) != 6 {
 		return
 	}
 	killOthers()
@@ -98,7 +98,7 @@ func uninstall() {
 		_ = os.RemoveAll(filepath.Join(home, ".local", "share", "focusgate-web"))
 	}
 	_ = os.RemoveAll(installDir()) // Linux'da ishlab turgan faylni ham o'chirish mumkin
-	MessageBox("FocusGate", Tr("uninst_done"), 0x40)
+	MessageBox("Timelatch", Tr("uninst_done"), 0x40)
 }
 
 // activeSession — bu foydalanuvchi hozir ekranda (loginctl: faol sessiya). Aniqlab bo'lmasa — ha.

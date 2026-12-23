@@ -1,4 +1,4 @@
-// FocusGate: faol oynani FocusGate ilovasiga aytadi (GNOME 42–44)
+// FocusGate: faol oynani Timelatch ilovasiga aytadi (GNOME 42–44)
 'use strict';
 const {Gio} = imports.gi;
 

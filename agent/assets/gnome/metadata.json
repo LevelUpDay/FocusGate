@@ -1,7 +1,7 @@
 {
   "uuid": "focusgate@levelupday.github.io",
-  "name": "FocusGate",
-  "description": "Tells the FocusGate app which window is active, so it can count screen time and apply your limits on Wayland. Works only on this computer.",
+  "name": "Timelatch",
+  "description": "Tells the Timelatch app which window is active, so it can count screen time and apply your limits on Wayland. Works only on this computer.",
   "url": "https://github.com/LevelUpDay/FocusGate",
   "shell-version": ["VER"]
 }

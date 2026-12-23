@@ -200,8 +200,8 @@ var (
 func onReady() {
 	systray.SetIcon(trayIcon)
 	setTrayTitle()
-	systray.SetTooltip("FocusGate v" + Version)
-	vItem := systray.AddMenuItem("FocusGate v"+Version, "")
+	systray.SetTooltip("Timelatch v" + Version)
+	vItem := systray.AddMenuItem("Timelatch v"+Version, "")
 	vItem.Disable()
 	if status == "" {
 		status = Tr("starting")
@@ -234,7 +234,7 @@ func onReady() {
 	go func() {
 		time.Sleep(8 * time.Second)
 		if n := platformNote(); n != "" {
-			notify("!platform", "FocusGate", n)
+			notify("!platform", "Timelatch", n)
 		}
 	}()
 	first := false
@@ -271,7 +271,7 @@ func menuLoop() {
 			}
 		case <-mQuit.ClickedCh:
 			if st.Config.Strict && FocusBusy(&st.Config, Now()) {
-				go MessageBox("FocusGate", Tr("strict_quit"), 0x30)
+				go MessageBox("Timelatch", Tr("strict_quit"), 0x30)
 				continue
 			}
 			_ = st.Save()
@@ -634,7 +634,7 @@ func mindfulAsk(cfg *Config, fg Foreground, procs map[string][]uint32) {
 	notify("!mind:"+exe, Tr("mind_title"), Tr("mind_wait", itoa(wait)))
 	go func() {
 		time.Sleep(time.Duration(wait) * time.Second)
-		yes := MessageBox("FocusGate", Tr("mind_q", name, FmtDur(mins*60)), 0x04|0x20) == 6
+		yes := MessageBox("Timelatch", Tr("mind_q", name, FmtDur(mins*60)), 0x04|0x20) == 6
 		mindMu.Lock()
 		if yes {
 			mindGrant[exe] = Now().Add(time.Duration(mins) * time.Minute)

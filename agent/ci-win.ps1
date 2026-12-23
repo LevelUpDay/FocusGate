@@ -24,9 +24,9 @@ Shot 'win1'
 Check (Test-Path $exe) "o'rnatildi"
 $log = Get-Content "$dir\desk.log" -Raw
 Check ($log -match 'hello') 'oyna sahifa bilan gaplashdi'
-$lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\FocusGate.lnk"
+$lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Timelatch.lnk"
 for ($i = 0; $i -lt 20 -and -not (Test-Path $lnk); $i++) { Start-Sleep 1 }
-Check (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\FocusGate.lnk") 'Start menyusida yorliq'
+Check (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Timelatch.lnk") 'Start menyusida yorliq'
 $p = (Get-Content "$dir\local.json" | ConvertFrom-Json).port
 # Google'dan qaytish: soxta kod oynaga boradi (PKCE kaliti tugma bosilganda yaratiladi — Enter bilan bosamiz)
 Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,int e); [DllImport("user32.dll")] public static extern IntPtr FindWindow(string c,string t); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,int[] r); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);' -Name U -Namespace W

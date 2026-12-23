@@ -1,5 +1,5 @@
 {
-  "id": "./", "name": "FocusGate", "short_name": "FocusGate",
+  "id": "./", "name": "Timelatch", "short_name": "Timelatch",
   "description": "Ilova va sayt blokeri, ekran vaqti va fokus",
   "start_url": "./", "scope": "./", "display": "standalone",
   "background_color": "#FFFFFF", "theme_color": "#FFFFFF", "categories": ["productivity", "utilities"],

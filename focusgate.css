@@ -1,5 +1,5 @@
 /* ============================================================
-   blocker.css — 🛡 FocusGate (app blocker) bo'limi. ranglar app.css da:
+   blocker.css — 🛡 Timelatch (app blocker) bo'limi. ranglar app.css da:
    --surface, --surface2, --accent, --border, --text, --text-muted, --red, --green, --gold
    ============================================================ */
 #view-blocker { padding-bottom: 24px; }
@@ -669,7 +669,7 @@ div.fg-row.fg-app:focus-visible { outline: 2px solid var(--accent); outline-offs
   .fg-hit i { width: 5px; height: 5px; }
 }
 .fg-msched[hidden], .fg-perday[hidden] { display: none; }
-/* 🔗 Pomodoro / Fokus rejimi: FocusGate yoqish/o'chirish */
+/* 🔗 Pomodoro / Fokus rejimi: Timelatch yoqish/o'chirish */
 .fg-busbadge { display: flex; align-items: center; gap: 10px; width: max-content; max-width: 100%; padding: 4px 6px 4px 12px; cursor: default; }
 .fg-busbadge .fg-bus-l { border: 0; background: none; color: inherit; font: inherit; font-weight: 600; font-size: 12.5px; cursor: pointer; text-align: left; padding: 3px 0; }
 .fg-busbadge.off { border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.06); opacity: .85; }
@@ -792,7 +792,7 @@ div.fg-row.fg-app:focus-visible { outline: 2px solid var(--accent); outline-offs
 .fg-dsel-o span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fg-dsel-o small { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
 
-/* 🔒 FocusGate paroli */
+/* 🔒 Timelatch paroli */
 .fg-lockscr { max-width: 420px; margin: 40px auto; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: stretch; padding: 26px 22px; }
 .fg-lockscr h3 { margin: 0; font-family: inherit; }
 .fg-lock-ic { font-size: 44px; }

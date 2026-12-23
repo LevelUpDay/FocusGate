@@ -1,0 +1,4 @@
+<resources>
+    <string name="a11y_name">Timelatch: websites</string>
+    <string name="a11y_desc">Optional. Reads the browser\'s address bar to count time on websites and close blocked ones, and notices Shorts and Reels. Only the site name and time are sent to your account. Page text, passwords and messages are never read or sent.</string>
+</resources>

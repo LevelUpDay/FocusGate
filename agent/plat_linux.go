@@ -119,13 +119,13 @@ func toast(title, body string) {
 	conn, err := dbus.SessionBus()
 	if err != nil {
 		if p, err := exec.LookPath("notify-send"); err == nil {
-			_ = exec.Command(p, "-a", "FocusGate", title, body).Start()
+			_ = exec.Command(p, "-a", "Timelatch", title, body).Start()
 		}
 		return
 	}
 	icon := filepath.Join(installDir(), "focusgate.png")
 	conn.Object("org.freedesktop.Notifications", "/org/freedesktop/Notifications").Go("org.freedesktop.Notifications.Notify", 0, nil,
-		"FocusGate", uint32(0), icon, title, body, []string{}, map[string]dbus.Variant{}, int32(7000))
+		"Timelatch", uint32(0), icon, title, body, []string{}, map[string]dbus.Variant{}, int32(7000))
 }
 
 // ---------- Jarayonlar (/proc) ----------
@@ -330,7 +330,7 @@ func SetAutostart(on bool, exe string) error {
 		return err
 	}
 	_ = os.MkdirAll(filepath.Dir(f), 0o755)
-	body := "[Desktop Entry]\nType=Application\nName=FocusGate\nComment=App & site blocker\n" +
+	body := "[Desktop Entry]\nType=Application\nName=Timelatch\nComment=App & site blocker\n" +
 		"Exec=\"" + exe + "\" --background\nIcon=" + filepath.Join(installDir(), "focusgate.png") + "\nTerminal=false\nX-GNOME-Autostart-enabled=true\nX-GNOME-Autostart-Delay=5\n"
 	return os.WriteFile(f, []byte(body), 0o644)
 }

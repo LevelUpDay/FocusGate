@@ -1,5 +1,5 @@
 // ============================================================
-// FocusGate — bosh sahifa: jonli darvoza (belgilar kirishga urinadi), yil hisobi, imkoniyatlar, o'rnatish.
+// Timelatch — bosh sahifa: jonli darvoza (belgilar kirishga urinadi), yil hisobi, imkoniyatlar, o'rnatish.
 // Mehmonga ham, akkauntga kirgan odamga ham (#home) ko'rinadi. app.js chaqiradi: FGLand.draw(user|null), FGLand.stop().
 // ============================================================
 var FGLand = (function () {
@@ -140,7 +140,7 @@ var FGLand = (function () {
   function today() {
     var b = $('land-me'), x = window.LUFocusgate && window.LUFocusgate._x; if (!b || !x) return;
     if (!x.FG.loaded) { b.innerHTML = '<span class="lm-w"></span>'; return; }
-    if (!x.real()) { b.innerHTML = '<p>' + E(L('Kompyuteringiz hali ulanmagan. O\'rnatib ulasangiz, bugungi vaqtingiz shu yerda chiqadi.', 'No computer connected yet. Install and connect it to see today\'s time here.', 'Компьютер ещё не подключён. Установите программу, и здесь появится время за сегодня.')) + '</p>'; return; }
+    if (!x.real()) { b.innerHTML = '<p>' + E(L('Qurilmangiz hali ulanmagan. O\'rnatib ulasangiz, bugungi vaqtingiz shu yerda chiqadi.', 'No device connected yet. Install and connect it to see today\'s time here.', 'Устройство ещё не подключено. Установите программу, и здесь появится время за сегодня.')) + '</p>'; return; }
     var tot = x.sumArr(x.dayModel(0, 'all').apps.map(function (a) { return a.m; })), d0 = x.dayStr(0);
     var bl = (x.FG.events || []).filter(function (e) { var d = new Date(e.at); return e.kind !== 'warn' && d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) === d0; }).length;
     var lim = (x.cfg().rules || []).filter(function (r) { return r.on; }).length, f = x.focusLeft();
@@ -172,11 +172,12 @@ var FGLand = (function () {
     var us = [use('u1', 'VS Code', hm(2, 10), 130), use('u2', 'Chrome', hm(1, 5), 65), use('u3', 'YouTube', hm(0, 40), 40), use('u4', 'Telegram', hm(0, 25), 25)];
     var ins = E(L('O\'rnatish', 'Install', 'Установить'));
     var dl = [
-      ['win', 'Windows', '10 / 11', '<a class="btn" href="downloads/FocusGate.exe?v=' + E(v) + '" download="FocusGate-Setup.exe">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a>'],
+      ['win', 'Windows', '10 / 11', '<a class="btn" href="downloads/FocusGate.exe?v=' + E(v) + '" download="Timelatch-Setup.exe">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a>'],
       ['linux', 'Linux', L('Ubuntu, Debian, Mint. Boshqalar uchun buyruq bor', 'Ubuntu, Debian, Mint. A command for the rest', 'Ubuntu, Debian, Mint. Для остальных есть команда'), '<button type="button" class="btn" data-fg-linuxsheet>' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</button>'],
       ['ext', L('Brauzer kengaytmasi (ixtiyoriy)', 'Browser extension (optional)', 'Расширение браузера (необязательно)'), L('Shorts va Reels bo\'limlari uchun', 'For Shorts and Reels sections', 'Для разделов Shorts и Reels'), '<button type="button" class="btn" data-fg-extinstall>' + ins + '</button>']];
     if (fg.mac) dl.splice(1, 0, ['mac', 'Mac', 'macOS 11+, Intel, Apple Silicon', '<button type="button" class="btn" data-fg-macsheet>' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</button>']);
-    var mine = /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : '';
+    if (fg.apk) dl.push(['android', 'Android', L('Android 9 va yangiroq', 'Android 9 or newer', 'Android 9 и новее'), '<a class="btn" href="' + E(fg.apk) + '" download="Timelatch.apk">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a>']);
+    var mine = /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'linux' : '';
     dl.sort(function (a, b) { return (b[0] === mine) - (a[0] === mine); });
     var mini = '<span class="mini" aria-hidden="true">' + Array(13).join('<i></i>') + '</span>', cells = Array(366).join('<i></i>');
     var feed = ['#6F4323', '#C99A6B', '#5B6D78', '#A9784C', '#8A5F00', '#2C1D12'].map(function (c, i) { return '<i style="--c:' + c + ';--p:' + (28 + i * 11) % 60 + '%"></i>'; }).join('');
@@ -186,7 +187,7 @@ var FGLand = (function () {
       '<div class="land-hero"><h1>' + E(L('Siz ishlayotganda chalg\'ituvchi narsa yopiq turadi', 'Distractions stay closed while you work', 'Пока вы работаете, отвлекающее закрыто')) + '</h1>' +
       '<div class="land-side">' + (user
         ? '<p class="lm-hi">' + E(L('Salom, ', 'Hi, ', 'Привет, ') + user.name) + '</p><div class="land-me" id="land-me"></div><div class="land-cta"><button type="button" class="btn primary" data-app="">' + E(L('Ilovani ochish', 'Open the app', 'Открыть приложение')) + '</button><button type="button" class="btn" data-app="block">' + E(L('Fokusni boshlash', 'Start focus', 'Начать фокус')) + '</button></div>'
-        : '<div class="land-inv" id="land-inv" hidden></div><p>' + E(L('FocusGate ilova va saytlarni siz belgilagan soatda yopadi va o\'zi qayta ochadi. Har birida qancha vaqt o\'tganini ham ko\'rsatadi.', 'FocusGate closes apps and sites at the hours you set, then opens them again. It also shows how long you spent in each one.', 'FocusGate закрывает приложения и сайты в заданные вами часы и сам открывает их снова. И показывает, сколько времени ушло на каждое.')) + '</p><div class="land-cta"><button type="button" class="btn primary" data-go="register">' + E(L('Bepul boshlash', 'Start for free', 'Начать бесплатно')) + '</button><button type="button" class="btn" data-go="login">' + E(L('Kirish', 'Sign in', 'Войти')) + '</button></div>') + '</div></div>' +
+        : '<div class="land-inv" id="land-inv" hidden></div><p>' + E(L('Timelatch ilova va saytlarni siz belgilagan soatda yopadi va o\'zi qayta ochadi. Har birida qancha vaqt o\'tganini ham ko\'rsatadi.', 'Timelatch closes apps and sites at the hours you set, then opens them again. It also shows how long you spent in each one.', 'Timelatch закрывает приложения и сайты в заданные вами часы и сам открывает их снова. И показывает, сколько времени ушло на каждое.')) + '</p><div class="land-cta"><button type="button" class="btn primary" data-go="register">' + E(L('Bepul boshlash', 'Start for free', 'Начать бесплатно')) + '</button><button type="button" class="btn" data-go="login">' + E(L('Kirish', 'Sign in', 'Войти')) + '</button></div>') + '</div></div>' +
       '<section class="gate intro" id="gate" aria-label="' + E(L('Bir kunlik jadval namunasi', 'Sample one-day schedule', 'Пример расписания на день')) + '">' +
       '<div class="gate-h"><p><time id="gate-now"></time><span id="gate-st" aria-live="polite"></span></p><div class="gate-apps">' + gateApps().map(function (n, i) { return '<button type="button" data-gapp="' + i + '">' + E(n) + '</button>'; }).join('') + '</div></div>' +
       '<div class="gate-play" id="gate-play"><div class="gate-yard"></div><div class="gate-box"><div class="gate-bars">' + bars + '</div><i class="gate-line"></i></div><div id="gate-imps" aria-hidden="true"></div></div>' +

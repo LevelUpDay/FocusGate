@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "FocusGate",
-  "short_name": "FocusGate",
-  "version": "0.10.1",
+  "name": "Timelatch",
+  "short_name": "Timelatch",
+  "version": "0.12.0",
   "default_locale": "en",
   "description": "__MSG_desc__",
   "icons": {
@@ -13,7 +13,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "FocusGate"
+    "default_title": "Timelatch"
   },
   "background": {
     "service_worker": "background.js",

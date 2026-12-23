@@ -193,7 +193,7 @@ func runWindow() {
 	})
 	inst, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetModuleHandleW").Call(0)
 	cls, _ := windows.UTF16PtrFromString("FocusGateWindow")
-	title, _ := windows.UTF16PtrFromString("FocusGate")
+	title, _ := windows.UTF16PtrFromString("Timelatch")
 	ico, _ := windows.UTF16PtrFromString(appIconPath())
 	load := func(n int) uintptr {
 		h, _, _ := pLoadImage.Call(0, uintptr(unsafe.Pointer(ico)), 1, uintptr(px(n)), uintptr(px(n)), 0x10)
@@ -243,7 +243,7 @@ func runWindow() {
 		}
 	}
 	if !hasWebView2() {
-		wait, _ := windows.UTF16PtrFromString("FocusGate — " + Tr("preparing"))
+		wait, _ := windows.UTF16PtrFromString("Timelatch — " + Tr("preparing"))
 		user32.NewProc("SetWindowTextW").Call(hwnd, uintptr(unsafe.Pointer(wait)))
 		done, ok := false, false
 		go func() { r := ensureWebView2(); run(func() { done, ok = true, r }) }()

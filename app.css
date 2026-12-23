@@ -1,4 +1,4 @@
-/* FocusGate — qobiq: ranglar, shapka, kirish sahifasi, oynalar. Bo'lim uslublari — focusgate.css */
+/* Timelatch — qobiq: ranglar, shapka, kirish sahifasi, oynalar. Bo'lim uslublari — focusgate.css */
 @font-face { font-family: 'FG Display'; src: url(fonts/sofia-sans-extra-condensed-latin.woff2) format('woff2'); font-weight: 1 1000; font-display: swap; unicode-range: U+0000-00FF, U+02BB-02BC, U+2000-206F, U+20AC, U+2190-2193, U+2212; }
 @font-face { font-family: 'FG Display'; src: url(fonts/sofia-sans-extra-condensed-cyrillic.woff2) format('woff2'); font-weight: 1 1000; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 @font-face { font-family: 'FG Text'; src: url(fonts/sofia-sans-latin.woff2) format('woff2'); font-weight: 1 1000; font-display: swap; unicode-range: U+0000-00FF, U+02BB-02BC, U+2000-206F, U+20AC, U+2190-2193, U+2212; }
@@ -177,3 +177,9 @@ dialog.dlg::backdrop { background: rgba(0,0,0,.62); }
 .desk-in h1 { margin: 4px 0 0; font-size: 34px; } .desk-in p { margin: 0 0 14px; color: var(--text-muted); font-size: 16px; } .desk-in .btn { width: 100%; }
 .desk-pair { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .desk .guest .top-acc { display: none; }
+
+/* Telefon ilovasi (desk.js, Android) */
+.desk-perm > b { display: block; font-size: 19px; } .desk-perm ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.desk-perm li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); } .desk-perm li:first-child { border-top: 0; }
+.desk-perm li b { display: block; font-size: 16px; } .desk-perm li small { display: block; color: var(--text-muted); font-size: 14px; line-height: 1.35; } .desk-perm li .fg-btn { flex: none; min-height: 44px; } .desk-perm li em { flex: none; font-style: normal; font-weight: 600; color: var(--text-muted); } .desk-perm .link { min-height: 44px; }
+.phone body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain; }

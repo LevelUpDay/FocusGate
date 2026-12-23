@@ -1,4 +1,4 @@
-// FocusGate: faol oynani FocusGate ilovasiga aytadi (GNOME 45+)
+// FocusGate: faol oynani Timelatch ilovasiga aytadi (GNOME 45+)
 import Gio from 'gi://Gio';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 

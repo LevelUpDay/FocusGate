@@ -1,5 +1,5 @@
 // ============================================================
-// FocusGate — e'lonlar, fikr yuborish, xato hisoboti, taklif havolasi, fokus xonasi, ota-ona nazorati, bir bosishda rejim.
+// Timelatch — e'lonlar, fikr yuborish, xato hisoboti, taklif havolasi, fokus xonasi, ota-ona nazorati, bir bosishda rejim.
 // app.js, more.js va focusgate.js chaqiradi: FGPlus.*
 // ============================================================
 var FGPlus = (function () {
@@ -32,7 +32,7 @@ var FGPlus = (function () {
   // ---------- Fikr yuborish ----------
   function feedback() {
     var kind = 'idea', d = FGApp.dialog(L('Fikr yuborish', 'Send feedback', 'Отправить отзыв'), '<form novalidate><div class="fgp-seg" role="group">' + [['idea', L('Taklif', 'Idea', 'Идея')], ['bug', L('Xato', 'Problem', 'Ошибка')], ['other', L('Boshqa', 'Other', 'Другое')]].map(function (k) { return '<button type="button" aria-pressed="' + (k[0] === kind) + '" data-k="' + k[0] + '">' + E(k[1]) + '</button>'; }).join('') + '</div>' +
-      '<label>' + E(L('Nima bo\'ldi yoki nima qo\'shaylik?', 'What happened, or what should we add?', 'Что случилось или что добавить?')) + '<textarea name="t" maxlength="2000" rows="5"></textarea></label><p>' + E(L('Javob shu saytda chiqadi. Xabarga FocusGate versiyasi va brauzer nomi qo\'shiladi.', 'The reply appears on this site. Your FocusGate version and browser name are attached.', 'Ответ появится на этом сайте. К сообщению добавятся версия FocusGate и название браузера.')) + '</p>' + FGApp.submit(L('Yuborish', 'Send', 'Отправить')) + '</form>');
+      '<label>' + E(L('Nima bo\'ldi yoki nima qo\'shaylik?', 'What happened, or what should we add?', 'Что случилось или что добавить?')) + '<textarea name="t" maxlength="2000" rows="5"></textarea></label><p>' + E(L('Javob shu saytda chiqadi. Xabarga Timelatch versiyasi va brauzer nomi qo\'shiladi.', 'The reply appears on this site. Your Timelatch version and browser name are attached.', 'Ответ появится на этом сайте. К сообщению добавятся версия Timelatch и название браузера.')) + '</p>' + FGApp.submit(L('Yuborish', 'Send', 'Отправить')) + '</form>');
     d.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { kind = b.dataset.k; d.querySelectorAll('[data-k]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }; });
     d.querySelector('textarea').focus();
     FGApp.onSubmit(d, async function (v) {
@@ -51,20 +51,20 @@ var FGPlus = (function () {
     if (!S.cloudUserId || Date.now() - NW.at < 300000) return; var first = !NW.at, uid = S.cloudUserId; NW.at = Date.now();
     var r = await supabase.rpc('fg_notices'); if (r.error || uid !== S.cloudUserId) return;
     var h = hid(), old = NW.list.concat(NW.replies).length; NW.list = r.data.news.filter(function (n) { return h.indexOf(n.id) === -1; }); NW.replies = r.data.replies; drawNews();
-    if (!first && NW.list.concat(NW.replies).length > old) FGMore.push('news', 'FocusGate', NW.replies.length ? NW.replies[0].reply : txt(NW.list[0]));
+    if (!first && NW.list.concat(NW.replies).length > old) FGMore.push('news', 'Timelatch', NW.replies.length ? NW.replies[0].reply : txt(NW.list[0]));
   }
   function txt(n) { return n[LANG] || n.uz; }
   function drawNews() {
     var b = document.getElementById('notices'); if (!b) return; b.hidden = !S.cloudUserId || document.body.classList.contains('guest') || !(NW.list.length + NW.replies.length);
     b.innerHTML = NW.replies.map(function (n) { return '<div><p><small>' + E(L('Fikringizga javob', 'Reply to your feedback', 'Ответ на ваш отзыв')) + ' · ' + E(n.body.length > 60 ? n.body.slice(0, 60) + '…' : n.body) + '</small>' + E(n.reply) + '</p><button type="button" data-fgp="rok" data-v="' + n.id + '" aria-label="' + E(L('Yopish', 'Close', 'Закрыть')) + '">✕</button></div>'; }).join('') +
-      NW.list.map(function (n) { return '<div><p>' + (n.me ? '<small>' + E(L('Sizga FocusGate\'dan xabar', 'Message for you from FocusGate', 'Сообщение для вас от FocusGate')) + '</small>' : '') + E(txt(n)) + (/^https:\/\//.test(n.link) ? ' <a href="' + E(n.link) + '" target="_blank" rel="noopener">' + E(L('Batafsil', 'Details', 'Подробнее')) + '</a>' : '') + '</p><button type="button" data-fgp="nok" data-v="' + n.id + '" aria-label="' + E(L('Yopish', 'Close', 'Закрыть')) + '">✕</button></div>'; }).join('');
+      NW.list.map(function (n) { return '<div><p>' + (n.me ? '<small>' + E(L('Sizga Timelatch\'dan xabar', 'Message for you from Timelatch', 'Сообщение для вас от Timelatch')) + '</small>' : '') + E(txt(n)) + (/^https:\/\//.test(n.link) ? ' <a href="' + E(n.link) + '" target="_blank" rel="noopener">' + E(L('Batafsil', 'Details', 'Подробнее')) + '</a>' : '') + '</p><button type="button" data-fgp="nok" data-v="' + n.id + '" aria-label="' + E(L('Yopish', 'Close', 'Закрыть')) + '">✕</button></div>'; }).join('');
   }
 
   // ---------- Taklif havolasi ----------
   var INV = { link: '', info: null };
   async function link(fresh) { if (!INV.link || fresh) INV.link = BASE + '?i=' + await rpc('fg_invite_link', { p_new: !!fresh }); return INV.link; }
   function linkNow() { return INV.link || BASE; }
-  async function invite() { try { share(L('FocusGate\'da birga fokus qilamiz. Shu havola orqali kir:', 'Let\'s focus together on FocusGate:', 'Давай фокусироваться вместе в FocusGate:'), await link()); } catch (e) { fail(e); } }
+  async function invite() { try { share(L('Timelatch\'da birga fokus qilamiz. Shu havola orqali kir:', 'Let\'s focus together on Timelatch:', 'Давай фокусироваться вместе в Timelatch:'), await link()); } catch (e) { fail(e); } }
   (function () { // ?i=… va #room=… — kirishgacha saqlanadi, manzildan olib tashlanadi
     var m = /[?&]i=([0-9a-f]{18})\b/.exec(location.search), r = /^#room=([A-Za-z0-9]{7})$/.exec(location.hash);
     if (m) lsSet('fgInvite', m[1] + '|' + Date.now()); if (r) lsSet('fgRoomGo', r[1].toUpperCase() + '|' + Date.now());
@@ -229,7 +229,7 @@ var FGPlus = (function () {
     else if (k === 'rmin') { RM.min = +v; paintRoom(); } else if (k === 'rnew') roomDo('fg_room_create', { p_min: RM.r ? RM.r.min : RM.min });
     else if (k === 'rgo') roomDo('fg_room_start');
     else if (k === 'rout') { var run = RM.end > Date.now(); if (run && c.strict && x.focusLeft() > 0) { toast('🔐 ' + L('Qat\'iy rejim: fokus tugaguncha chiqib bo\'lmaydi', 'Strict mode: you can\'t leave until focus ends', 'Строгий режим: нельзя выйти до конца фокуса')); return; } if (run && x.focusLeft() > 0 && x.fgS().room === RM.r.id) { x.stopFocus(); return; } await roomDo('fg_room_leave'); }
-    else if (k === 'rlink') share(L('FocusGate xonasi, birga fokus qilamiz: ' + RM.r.code, 'FocusGate room, let\'s focus together: ' + RM.r.code, 'Комната FocusGate, фокусируемся вместе: ' + RM.r.code), BASE + '#room=' + RM.r.code);
+    else if (k === 'rlink') share(L('Timelatch xonasi, birga fokus qilamiz: ' + RM.r.code, 'Timelatch room, let\'s focus together: ' + RM.r.code, 'Комната Timelatch, фокусируемся вместе: ' + RM.r.code), BASE + '#room=' + RM.r.code);
     else if (k === 'family') family(); else if (k === 'invite') invite();
     else if (k === 'qm' || k === 'qf') {
       if (!x.real()) { x.needConnect(); return; }

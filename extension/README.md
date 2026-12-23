@@ -1,4 +1,4 @@
-# 🧩 FocusGate — brauzer kengaytmasi (Chrome / Edge / Brave / Opera / Yandex)
+# 🧩 Timelatch — brauzer kengaytmasi (Chrome / Edge / Brave / Opera / Yandex)
 
 - Saytlarni bloklaydi (doimiy, jadval, kunlik limit, fokus) — `blocked.html` sahifasiga yo'naltiradi
 - Sayt ichida: YouTube Shorts / tavsiyalar / izohlar, Instagram Reels / Explore, Facebook Reels (`insite.js`, `cfg.inSite`)

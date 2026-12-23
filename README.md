@@ -1,4 +1,4 @@
-# 🛡 FocusGate
+# 🛡 Timelatch
 
 Chalg'ituvchi ilova va saytlarni bloklaydi, kunlik limit qo'yadi va ekran vaqtini hisoblaydi.
 
