@@ -22,6 +22,7 @@ Start-Process .\FocusGate-Setup.exe
 Start-Sleep 14
 Shot 'win1'
 Check (Test-Path $exe) "o'rnatildi"
+for ($i = 0; $i -lt 45 -and -not (Test-Path "$dir\desk.log"); $i++) { Start-Sleep 1 } # sekin mashinada oyna kechroq ochiladi
 $log = Get-Content "$dir\desk.log" -Raw
 Check ($log -match 'hello') 'oyna sahifa bilan gaplashdi'
 $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Timelatch.lnk"
