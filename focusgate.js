@@ -12,7 +12,7 @@
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function T(a) { return L(a[0], a[1], a[2]); }
   var AGENT_VERSION = '0.10.0'; // downloads/version.json bilan bir xil bo'lsin
-  var AGENT_MIN = '0.8.0', EXT_MIN = '0.8.0'; // shundan eskisi "eskirgan" deb ko'rsatiladi
+  var AGENT_MIN = '0.8.0', EXT_MIN = '0.10.1'; // shundan eskisi "eskirgan" deb ko'rsatiladi
   var DOWNLOAD_URL = 'downloads/FocusGate.exe?v=' + AGENT_VERSION;
   // 🐧 Linux: bir qatorli o'rnatish (arxitekturani o'zi tanlaydi, sha256 ni tekshiradi) yoki to'g'ridan-to'g'ri fayl
   var LINUX_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-linux.sh | sh';
@@ -1407,7 +1407,7 @@
       sec('other', E(L('Boshqa', 'Other', 'Другое')), card(otherRows()) + (real() ? hiddenCardHtml() : '')) +
       sec('dev', E(L('Qurilmalar', 'Devices', 'Устройства')), devHealthHtml() + devicesHtml() + (real() ? '<div class="fg-card">' + codeFormHtml() + '</div>' : '') + getCards()) + '</div></div>';
   }
-  var EXT_VERSION = '0.10.0'; // downloads/version.json → ext
+  var EXT_VERSION = '0.10.1'; // downloads/version.json → ext
   function selHtml(attr, val, opts) { return '<select class="fg-sel" ' + attr + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + E(o[1]) + '</option>'; }).join('') + '</select>'; }
   // 🌙 Tungi jim rejim (cfg.quiet; cfg.tzOff — server Telegram uchun)
   function quietRow() {

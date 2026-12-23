@@ -3,7 +3,7 @@
   "sha256": "40e16a74ba9c58f1c1d39c489f6b6dc7a8df4f032a6ae2bd708f7bb8104afa45",
   "url": "https://levelupday.github.io/FocusGate/downloads/FocusGate.exe",
   "notes": "Ota-ona nazorati, xato hisoboti",
-  "ext": "0.10.0",
+  "ext": "0.10.1",
   "linux": {
     "amd64": {
       "version": "0.10.0",

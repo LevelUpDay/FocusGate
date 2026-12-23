@@ -70,12 +70,27 @@ async function pollPair() {
 
 // ---------- Vaqtni hisoblash ----------
 // Joriy segment storage.session'da (service worker uxlab qolsa ham yo'qolmaydi)
+// Har daqiqada alarm bor: oraliq bundan uzun bo'lsa, kompyuter uxlagan (qopqoq yopilgan) — uyqu vaqti hisoblanmaydi
+const spent = (ms) => ms > 150000 ? 60 : Math.max(0, Math.round(ms / 1000));
+// Kompyuter uyg'onganda bir necha hodisa birga keladi: navbatsiz har biri o'sha oraliqni alohida qo'shib yuborardi
+let trackQ = Promise.resolve();
+function inTurn(fn) { const p = trackQ.then(fn); trackQ = p.catch(() => {}); return p; }
+const flushNow = () => inTurn(() => flush());
+const refreshCurrent = () => inTurn(refreshNow);
+// 0.10.0 gacha yozilgan buzuq soatlar (bir soatda 60 daqiqadan ko'p): ortiqcha 30 daqiqalik bo'laklar olib tashlanadi
+async function repairUsage() {
+  const usage = await S.get('usage'); if (!usage) return;
+  for (const day of Object.values(usage)) for (const u of Object.values(day)) (u.h || []).forEach((h, i) => {
+    if (h > 3600) { const ok = h > 3900 ? h % 1800 : 3600; u.h[i] = ok; u.s = Math.max(0, u.s - (h - ok)); }
+  });
+  await S.set({ usage });
+}
 async function flush(next) {
   await cfgOf(); // clock.off
   const { cur } = await chrome.storage.session.get('cur');
   const t = now().getTime();
   if (cur && cur.key) {
-    const sec = Math.min(30 * 60, Math.max(0, Math.round((t - cur.since) / 1000)));
+    const sec = spent(t - cur.since);
     if (sec > 0) await addUsage(cur.key, cur.label, sec, new Date(cur.since));
   }
   await chrome.storage.session.set({ cur: next === undefined ? (cur && cur.key ? { ...cur, since: t } : null) : next });
@@ -98,13 +113,15 @@ async function addUsageNow(key, label, sec, at, open) {
   Object.keys(usage).forEach((k) => { if (!keep.has(k)) delete usage[k]; });
   await S.set({ usage });
 }
-let idleState = 'active';
-async function refreshCurrent() {
+async function refreshNow() {
   const cfg = await cfgOf();
-  if (cfg.track === false || idleState !== 'active') { await flush(null); return; }
+  // Holat har safar brauzerdan so'raladi: xizmat uxlab qolsa, eslab qolingan qiymat yo'qoladi
+  const idle = await chrome.idle.queryState(120).catch(() => 'active');
+  if (cfg.track === false || idle === 'locked') { await flush(null); return; }
   const win = await chrome.windows.getLastFocused().catch(() => null);
   if (!win || !win.focused) { await flush(null); return; }
   const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
+  if (idle === 'idle' && !(tab && tab.audible)) { await flush(null); return; } // ovozli video ko'rilyapti — hisoblanadi
   const site = tab && tab.url ? siteOf(tab.url, cfg.rules) : null;
   const { cur } = await chrome.storage.session.get('cur');
   if (site && cur && cur.key === site.key && cur.tabId === tab.id) { await flush(); return; }
@@ -126,7 +143,7 @@ async function usedToday(key) {
   const ds = +((await cfgOf()).dayStart) || 0;
   if (ds > 0 && now().getHours() < ds) { const y = new Date(now() - 864e5); local += ((usage[dayKey(y)] || {})[key] || {}).s || 0; }
   const { cur } = await chrome.storage.session.get('cur');
-  const live = cur && cur.key === key ? Math.max(0, Math.round((now() - cur.since) / 1000)) : 0;
+  const live = cur && cur.key === key ? spent(now() - cur.since) : 0;
   return Math.max(local + live, remote[key] || 0);
 }
 const ADULT = /(^|\.)(pornhub|xvideos|xnxx|xhamster|redtube|youporn|spankbang|onlyfans|chaturbate|brazzers|stripchat|bongacams|livejasmin|eporner|tnaflix|beeg|rule34|nhentai|hentaihaven)\./;
@@ -286,7 +303,7 @@ let syncRetryTimer = null;
 async function sync() {
   if (syncing) return; syncing = true;
   try {
-    await flush();
+    await flushNow();
     const token = await S.get('token');
     if (!token) { if (await S.get('pair')) pollPair(); return; }
     const usage = (await S.get('usage')) || {};
@@ -319,7 +336,7 @@ async function sync() {
     const dv = r.device || {};
     // Kichik farq (tarmoq kechikishi) hisobga olinmaydi
     const diff = r.now ? Math.round(r.now - (t0 + Date.now()) / 2) : 0, off = Math.abs(diff) > 60000 ? diff : 0, jump = off - clock.off;
-    if (jump) await flush(); // joriy bo'lak eski soat bilan yopiladi
+    if (jump) await flushNow(); // joriy bo'lak eski soat bilan yopiladi
     await S.set({ cfg: Object.assign({}, r.config || {}, { _me: dv.id || null, _pc: dv.parent || pcId || null, _off: off }), remote: r.site_usage || {}, device: r.device || null, syncedAt: Date.now() });
     clock.off = off;
     if (jump) { const { cur } = await chrome.storage.session.get('cur'); if (cur && cur.key) await chrome.storage.session.set({ cur: { ...cur, since: cur.since + jump } }); }
@@ -352,6 +369,7 @@ if (typeof self !== 'undefined' && self.addEventListener) {
 chrome.runtime.onInstalled.addListener(async (d) => {
   chrome.alarms.create('fg-tick', { periodInMinutes: 1 });
   chrome.idle.setDetectionInterval(120);
+  if (d.reason === 'update') await inTurn(() => { usageQ = usageQ.then(repairUsage).catch(() => {}); return usageQ; });
   if (d.reason === 'install' && !(await S.get('token'))) startPair().catch(() => {});
 });
 chrome.runtime.onStartup.addListener(() => { chrome.alarms.create('fg-tick', { periodInMinutes: 1 }); chrome.idle.setDetectionInterval(120); sync(); });
@@ -362,7 +380,7 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   if (tab.active && (info.url || info.status === 'complete')) refreshCurrent();
 });
 chrome.windows.onFocusChanged.addListener(() => refreshCurrent());
-chrome.idle.onStateChanged.addListener((s) => { idleState = s; refreshCurrent(); });
+chrome.idle.onStateChanged.addListener(() => refreshCurrent());
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg && msg.type === 'fg:pair') { startPair().then((c) => reply({ code: c }), (e) => reply({ error: String(e.message || e) })); return true; }
   if (msg && msg.type === 'fg:sync') { sync().then(() => reply({ ok: true })); return true; }

@@ -299,7 +299,10 @@ Deno.serve(async (req) => {
       if (age > 4 || age < -2) continue; // faqat so'nggi kunlar (oflayn bo'lgan kunlar ham yetib kelsin)
       const app = String(r?.app || "").toLowerCase().slice(0, 120);
       if (!app) continue;
-      const seconds = Math.max(0, Math.min(86400, Math.round(Number(r?.seconds) || 0)));
+      // Eski kengaytma (0.10.0 gacha) uyqudan keyin bir oraliqni ko'p marta qo'shgan: bir soatda 60 daqiqadan ko'p bo'lsa, ortiqchasi olinadi
+      let extra = 0;
+      if (kind === "ext" && Array.isArray(r?.hours)) r.hours = r.hours.map((x: unknown) => { const h = Number(x) || 0; if (h <= 3600) return h; const ok = h > 3900 ? h % 1800 : 3600; extra += h - ok; return ok; });
+      const seconds = Math.max(0, Math.min(86400, Math.round((Number(r?.seconds) || 0) - extra)));
       // opens/open_hours har doim yoziladi (eski agentlarda 0) — upsert'da ustunlar bir xil bo'lsin
       const opens = Math.max(0, Math.min(5000, Math.round(Number(r?.opens) || 0)));
       rows.push({ user_id: dev.user_id, device_id: dev.id, day, app, label: r?.label ? String(r.label).slice(0, 80) : null, seconds, hours: hours24(r?.hours, 3600), opens, open_hours: hours24(r?.open_hours, 1000), updated_at: new Date().toISOString() });

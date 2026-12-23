@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FocusGate",
   "short_name": "FocusGate",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "default_locale": "en",
   "description": "__MSG_desc__",
   "icons": {
