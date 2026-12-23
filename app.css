@@ -173,7 +173,7 @@ dialog.dlg::backdrop { background: rgba(0,0,0,.62); }
 .land-foot { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 56px; padding: 20px 0 8px; border-top: 1px solid var(--border); font-size: 15px; } .land-foot a { color: var(--text-muted); min-height: 32px; } .land-foot a:hover { color: var(--text); }
 
 /* Dastur oynasi (desk.js) */
-.desk-in { min-height: calc(100vh - 90px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; max-width: 340px; margin: 0 auto; padding: 24px 20px; text-align: center; }
+.desk-in { min-height: calc(100vh - 130px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; max-width: 340px; margin: 0 auto; padding: 24px 20px; text-align: center; }
 .desk-in h1 { margin: 4px 0 0; font-size: 34px; } .desk-in p { margin: 0 0 14px; color: var(--text-muted); font-size: 16px; } .desk-in .btn { width: 100%; }
 .desk-pair { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .desk .guest .top-acc { display: none; }

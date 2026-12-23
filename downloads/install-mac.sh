@@ -15,5 +15,5 @@ ditto -x -k "$TMP/f.zip" "$TMP"
 "$TMP/FocusGate.app/Contents/MacOS/FocusGate"
 [ -d "$HOME/Applications/FocusGate.app" ] || { echo "FocusGate: o'rnatib bo'lmadi / install failed" >&2; exit 1; }
 echo "✅ FocusGate o'rnatildi / installed."
-echo "   1) Brauzerda \"Ulash / Connect\" ni bosing."
+echo "   1) Ochilgan oynada akkauntga kiring / sign in in the window that opens."
 echo "   2) System Settings → Privacy & Security → Accessibility → FocusGate ✓"

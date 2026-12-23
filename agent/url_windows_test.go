@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
@@ -19,7 +20,13 @@ func TestBrowserURL(t *testing.T) {
 	}
 	cmd := exec.Command(b, "--no-first-run", "--no-default-browser-check", "--user-data-dir="+t.TempDir(), "https://example.com/")
 	if os.Getenv("FOCUSGATE_FF") != "" {
-		cmd = exec.Command(b, "-no-remote", "-profile", t.TempDir(), "https://example.com/")
+		d := t.TempDir() // birinchi ochilishdagi tanishuv oynasi butun asboblar panelini to'sib qo'yadi
+		_ = os.WriteFile(filepath.Join(d, "user.js"), []byte(`user_pref("browser.preonboarding.enabled", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("termsofuse.bypassNotification", true);
+user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+`), 0o600)
+		cmd = exec.Command(b, "-no-remote", "-profile", d, "https://example.com/")
 	}
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -59,7 +66,7 @@ func uiaDump(t *testing.T, h uintptr) {
 	walk = func(el *comObj, d int) {
 		var c *comObj
 		w.call(4, uintptr(unsafe.Pointer(el)), uintptr(unsafe.Pointer(&c)))
-		for c != nil && n < 170 {
+		for c != nil && n < 260 {
 			n++
 			_, ct, _ := c.prop(uiaControlType)
 			_, _, name := c.prop(30005)

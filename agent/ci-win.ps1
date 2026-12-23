@@ -51,3 +51,4 @@ Shot 'win3'
 Check ([W.U]::FindWindow('FocusGateWindow', [NullString]::Value) -ne [IntPtr]::Zero) 'yorliq bosilganda oyna qaytdi'
 Check (@(Get-Process FocusGate).Count -eq 2) 'ikkinchi nusxa ochilmadi'
 Stop-Process -Name FocusGate -Force; Stop-Process $srv
+Stop-Process -Name msedge -Force -ErrorAction SilentlyContinue # Google tugmasi ochgan brauzer

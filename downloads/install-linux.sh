@@ -46,5 +46,5 @@ chmod +x "$TMP/$FILE"
 # O'zini o'rnatadi, eski nusxani to'xtatadi va o'rnatilgan nusxani fon rejimida ishga tushiradi
 "$TMP/$FILE"
 sleep 1
-echo "✅ FocusGate o'rnatildi / installed. Brauzerda \"Ulash / Connect\" ni bosing."
+echo "✅ FocusGate o'rnatildi / installed. Ochilgan oynada akkauntga kiring / sign in in the window that opens."
 echo "   Tray (panel)dagi 🛡 belgisi orqali boshqariladi. O'chirish: menyuda FocusGate → \"FocusGate'ni o'chirish\""
