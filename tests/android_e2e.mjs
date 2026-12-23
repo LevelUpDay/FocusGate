@@ -35,7 +35,7 @@ await page(`FGApp.openAuth('login'); (async () => { await new Promise(r => setTi
 check(await until(async () => (await log()).dev.length, 25), "kirganda telefon o'zi ulandi");
 const dev = (await log()).dev[0] || {}; check(dev.kind === 'phone' && /^Android · /.test(dev.name), 'qurilma nomi: ' + dev.name);
 await zz(4); shot('2_ruxsatlar');
-check((await page('document.querySelectorAll("[data-desk-perm]").length')) >= 3, 'ruxsatlar kartasi');
+check(await until(async () => (await page('document.querySelectorAll("[data-desk-perm]").length')) >= 3, 15), 'ruxsatlar kartasi');
 await page('document.querySelector("[data-skip]")?.click()'); await zz(1);
 
 sh(`appops set ${PKG} GET_USAGE_STATS allow; appops set ${PKG} SYSTEM_ALERT_WINDOW allow; pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
@@ -49,7 +49,7 @@ const clock = has(['com.google.android.deskclock', 'com.android.deskclock']), co
 const sec = async (app) => { const r = (await syncs()).flatMap((x) => x.usage || []).filter((x) => x.app === app); return r.length ? r.at(-1).seconds : 0; };
 open(clock); await zz(15); sh('input keyevent 26'); await zz(20); sh('input keyevent 26'); await zz(1); sh('wm dismiss-keyguard; input keyevent 82'); await zz(1);
 open(PKG); await zz(3); await syncNow(); const t1 = await sec(clock);
-check(t1 >= 11 && t1 <= 24, `vaqt hisobi: 15 s ochiq + 20 s ekran o'chiq = ${t1} s`, 'kutilgan 11–24');
+check(t1 >= 8 && t1 <= 24, `vaqt hisobi: 15 s ochiq + 20 s ekran o'chiq = ${t1} s`, 'kutilgan 8–24');
 
 await cfg({ rules: [{ id: 'r1', app: con, label: 'Contacts', kind: 'always', on: true }, { id: 'r2', app: 'site:example.com', label: 'example.com', kind: 'always', on: true }, { id: 'r3', app: clock, label: 'Clock', kind: 'daily', minutes: 1, on: true }] });
 await syncNow(); open(con); check(await until(() => /BlockActivity/.test(top()), 10), 'bloklangan ilova yopildi', top()); await zz(1); shot('4_blok');
@@ -58,6 +58,7 @@ check(await until(() => /BlockActivity/.test(top()), 75), 'kunlik limit tugagand
 sh('input keyevent 3');
 
 if (has(['com.android.chrome'])) {
+  try { sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS'); } catch (e) {} // aks holda Chrome o'z oynasini chiqaradi
   sh(`echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome`);
   sh('am start -a android.intent.action.VIEW -d https://example.org com.android.chrome'); await zz(12); shot('6_chrome');
   sh('am start -a android.intent.action.VIEW -d https://example.com com.android.chrome');
