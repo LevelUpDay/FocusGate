@@ -70,6 +70,7 @@ var FGApp = (function () {
   }
   function errText(e) {
     var m = String((e && ((e.code || '') + ' ' + (e.message || ''))) || e || '');
+    if (/banned/i.test(m)) return L('Bu akkaunt bloklangan', 'This account is blocked', 'Этот аккаунт заблокирован');
     if (/invalid.?(login|credentials)/i.test(m)) return L('Email yoki parol noto\'g\'ri', 'Wrong email or password', 'Неверный email или пароль');
     if (/already|registered|exists/i.test(m)) return L('Bu email bilan akkaunt bor — «Kirish» orqali kiring', 'An account with this email exists — sign in instead', 'Аккаунт с этим email уже есть — войдите');
     if (/rate|too many|429/i.test(m)) return L('Juda ko\'p urinish. Birozdan keyin qayta urining', 'Too many attempts. Try again shortly', 'Слишком много попыток. Повторите чуть позже');

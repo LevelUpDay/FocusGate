@@ -113,7 +113,6 @@ type Config struct {
 	Rules        []Rule            `json:"rules"`
 	FocusApps    []FocusApp        `json:"focusApps"`
 	FocusUntil   int64             `json:"focusUntil"` // ms
-	PauseUntil   int64             `json:"pauseUntil"` // ms
 	Cats         map[string]string `json:"cats"`
 	Modes        []Mode            `json:"modes"`
 	AllowOnly    bool              `json:"allowOnly"` // fokus paytida faqat AllowApps ishlaydi
@@ -546,9 +545,6 @@ func Allowed(cfg *Config, st *State, app string) bool {
 
 // AllowBlocks — fokusdagi oq ro'yxat rejimida shu ilova to'xtatilishi kerakmi.
 func AllowBlocks(cfg *Config, st *State, app string, t time.Time) bool {
-	if !cfg.Strict && cfg.PauseUntil > t.UnixMilli() {
-		return false
-	}
 	if Protected[app] || strings.HasPrefix(app, "focusgate") {
 		return false
 	}
@@ -586,10 +582,6 @@ func IsMindful(cfg *Config, st *State, app string) bool {
 
 // Check — ilova (exe yoki site:...) hozir bloklanganmi?
 func Check(cfg *Config, st *State, app string, t time.Time) Verdict {
-	ms := t.UnixMilli()
-	if !cfg.Strict && cfg.PauseUntil > ms {
-		return Verdict{}
-	}
 	if Protected[app] {
 		return Verdict{}
 	}

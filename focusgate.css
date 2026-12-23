@@ -602,14 +602,6 @@ div.fg-row.fg-app:focus-visible { outline: 2px solid var(--accent); outline-offs
 .fg-ev.warn .fg-ev-n small { color: var(--gold); }
 .fg-sheet .fg-ev { padding: 8px 2px; }
 
-/* ⏸ Pauza */
-.fg-pause { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; }
-.fg-pause-ic { font-size: 22px; }
-.fg-pause-t { flex: 1; min-width: 150px; display: flex; flex-direction: column; }
-.fg-pause-t b { font-size: 14px; }
-.fg-pause-t small { font-size: 12px; color: var(--text-muted); }
-.fg-pause.on { border-color: color-mix(in srgb, var(--gold) 45%, var(--border)); background: linear-gradient(120deg, var(--gold-dim), var(--surface)); }
-.fg-pause.on small span { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--gold); }
 .fg-chips button:disabled { opacity: .4; cursor: default; }
 
 /* 🎯 Fokus: o'z vaqti, turi */
@@ -913,7 +905,6 @@ button.fg-cmp { cursor: pointer; } button.fg-cmp:hover { background: var(--surfa
 .fg-focus .fg-btn.ghost { background: var(--surface); color: var(--text); }
 .fg-chips button { font-size: 14px; } .fg-chip-in { font-size: 14px; height: auto; min-height: 37px; }
 .fg-seg button { width: auto; padding: 0 12px; height: 32px; font-size: 14px; font-weight: 600; } .fg-seg.wide { margin-bottom: 14px; } .fg-seg.wide button { height: 36px; } .fg-seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-hover); }
-.fg-pause-ic { display: none; } .fg-pause { padding: 18px 20px; } .fg-pause-t b { font: 700 23px/1.1 'FG Display', sans-serif; } .fg-pause-t small { font-size: 14px; }
 .fg-sites { padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } .fg-sites .fg-lsearch { grid-column: 1 / -1; margin: 0 0 6px; } .fg-sites .fg-opt { border-top: 0; border-bottom: 1px solid var(--border); padding: 9px 0; }
 .fg-mfset { padding: 12px 0 0; margin-top: 8px; border: 0; border-top: 1px solid var(--border); border-radius: 0; font-size: 14px; }
 .fg-pn .fg-acc { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 0; } .fg-pn-h + .fg-acc { border-top: 0; } .fg-pn .fg-acc-h { padding: 10px 0; } .fg-pn .fg-acc-b { padding: 0 0 8px 48px; }
@@ -991,8 +982,8 @@ button.fg-cmp { cursor: pointer; } button.fg-cmp:hover { background: var(--surfa
    ============================================================ */
 .fg-band { background: var(--band); color: var(--band-text); border-radius: 10px; min-width: 0; }
 .fg-band .fg-card, .fg-band .fg-pn { background: none; border: 0; border-radius: 0; color: inherit; }
-.fg-band small, .fg-band .fg-pn-p, .fg-band .fg-cmp span, .fg-band .fg-pn-h small, .fg-band .fg-pause-t small, .fg-band .fg-goal small { color: var(--band-muted); }
-.fg-band .fg-pn-h h2, .fg-band .fg-card-h > b, .fg-band .fg-cmp, .fg-band .fg-goal, .fg-band .fg-tot b, .fg-band .fg-pause-t b { color: var(--band-text); }
+.fg-band small, .fg-band .fg-pn-p, .fg-band .fg-cmp span, .fg-band .fg-pn-h small, .fg-band .fg-goal small { color: var(--band-muted); }
+.fg-band .fg-pn-h h2, .fg-band .fg-card-h > b, .fg-band .fg-cmp, .fg-band .fg-goal, .fg-band .fg-tot b { color: var(--band-text); }
 .fg-band .fg-prog { background: var(--bar0); } .fg-band .fg-prog i { background: var(--bar); } .fg-band .fg-prog.red i, .fg-band .fg-goal.over .fg-prog i { background: var(--red); }
 .fg-band .fg-btn.ghost, .fg-band .fg-chips button { background: var(--surface); border-color: transparent; color: var(--text); } .fg-band .fg-chips button.on { background: var(--bar); color: var(--on-accent); }
 /* Bugun: chapda jami, o'ngda grafik */
@@ -1016,7 +1007,7 @@ button.fg-cmp { cursor: pointer; } button.fg-cmp:hover { background: var(--surfa
 .fg-links { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .fg-links .fg-link-r { width: auto; margin: 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; }
 .fg-none { background: var(--surface2); border: 0; }
 /* Bloklash: fokus va tanaffus bitta tasmada */
-.fg-band.foc { display: grid; grid-template-columns: minmax(0, 1fr) 280px; } .fg-band.foc.one { grid-template-columns: minmax(0, 1fr); } .fg-band .fg-focus { background: none; box-shadow: none; padding: 30px 32px; } .fg-band.foc .fg-pause { flex-direction: column; align-items: flex-start; justify-content: center; border-left: 1px solid var(--band-line); padding: 28px; } .fg-band.foc .fg-pause-t { flex: none; }
+.fg-band.foc { display: grid; grid-template-columns: minmax(0, 1fr) 280px; } .fg-band.foc.one { grid-template-columns: minmax(0, 1fr); } .fg-band .fg-focus { background: none; box-shadow: none; padding: 30px 32px; }
 .fg-band .fg-timer { font-size: 128px; } .fg-half { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; } .fg-half > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .fg-band .fg-focus .fg-chips button { background: none; border: 1px solid var(--band-line); color: var(--band-text); } .fg-band .fg-focus .fg-chips button.on { background: var(--surface); color: var(--text); border-color: var(--surface); }
 /* Reyting: liga tasmasi */
@@ -1034,7 +1025,7 @@ button.fg-cmp { cursor: pointer; } button.fg-cmp:hover { background: var(--surfa
 @media (max-width: 600px) {
   .fg-three, .fg-band.foc, .fg-links { grid-template-columns: minmax(0, 1fr); } .fg-three, .fg-three > div, .fg-half, .fg-half > div { gap: 14px; } .fg-links { gap: 8px; }
   .fg-band .fg-sum-top { padding: 18px 16px; } .fg-band .fg-cmp { padding: 12px 16px; } .fg-band .fg-chart-card { padding: 16px; } .fg-band .fg-chart { height: 170px; } .fg-band .fg-big i { font-size: 76px; }
-  .fg-band.lim { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; } .fg-band.lim .fg-btn { justify-self: start; } .fg-band .fg-focus { padding: 22px 16px; } .fg-band .fg-timer { font-size: 104px; } .fg-band.foc .fg-pause { border-left: 0; border-top: 1px solid var(--band-line); padding: 18px 16px; } .fg-band .fg-league { padding: 18px 16px; }
+  .fg-band.lim { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; } .fg-band.lim .fg-btn { justify-self: start; } .fg-band .fg-focus { padding: 22px 16px; } .fg-band .fg-timer { font-size: 104px; } .fg-band .fg-league { padding: 18px 16px; }
   .fg-tiles .fg-list, .fg-tpls { grid-template-columns: minmax(0, 1fr); gap: 10px; } .fg-tiles .fg-row, .fg-tiles .fg-list > .fg-row:first-child, .fg-tiles .fg-list > .fg-row:last-child { padding: 14px; }
 }
 .fg-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px 20px; align-items: start; } .fg-groups > .fg-pn { background: none; border: 0; padding: 0; } .fg-groups .fg-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }

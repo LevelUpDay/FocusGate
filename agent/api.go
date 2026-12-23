@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const Version = "0.11.0"
+const Version = "0.11.1"
 
 // O'zgaruvchi: sinovda -ldflags "-X main.AppURL=…" bilan mahalliy manzilga almashtiriladi
 var (

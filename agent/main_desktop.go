@@ -194,7 +194,7 @@ func reasonText(v Verdict) string {
 
 // ---------- Tray ----------
 var (
-	mStatus, mToday, mFocus, mOpen, mPair, mAuto, mPause, mQuit *systray.MenuItem
+	mStatus, mToday, mFocus, mOpen, mPair, mAuto, mQuit *systray.MenuItem
 )
 
 func onReady() {
@@ -217,7 +217,6 @@ func onReady() {
 	mOpen = systray.AddMenuItem(Tr("open"), Tr("open_tip"))
 	mPair = systray.AddMenuItem(Tr("pair"), "")
 	mAuto = systray.AddMenuItemCheckbox(Tr("autostart"), "", AutostartEnabled())
-	mPause = systray.AddMenuItem(Tr("pause"), Tr("pause_tip"))
 	platformMenu()
 	systray.AddSeparator()
 	mQuit = systray.AddMenuItem(Tr("quit"), "")
@@ -270,15 +269,6 @@ func menuLoop() {
 					mAuto.Uncheck()
 				}
 			}
-		case <-mPause.ClickedCh:
-			if st.Config.Strict {
-				go MessageBox("FocusGate", Tr("strict_pause"), 0x30)
-				continue
-			}
-			st.mu.Lock()
-			st.Config.PauseUntil = Now().Add(15 * time.Minute).UnixMilli()
-			st.mu.Unlock()
-			notify("!pause", Tr("pause_title"), Tr("pause_body"))
 		case <-mQuit.ClickedCh:
 			if st.Config.Strict && FocusBusy(&st.Config, Now()) {
 				go MessageBox("FocusGate", Tr("strict_quit"), 0x30)
@@ -494,7 +484,7 @@ func enforceLoop() {
 			mindfulAsk(&cfg, fg, procs)
 		}
 		// 🔤 Taqiqlangan so'z sarlavhada (kalit so'z bloki) — tab yopiladi
-		if fg, ok := GetForeground(); ok && Browsers[fg.Exe] && (cfg.Strict || cfg.PauseUntil <= now.UnixMilli()) {
+		if fg, ok := GetForeground(); ok && Browsers[fg.Exe] {
 			if k := KeywordHit(&cfg, fg.Title+" "+browserURL(fg)); k != "" {
 				CloseTab()
 				notify("kw:"+k, Tr("closed", "«"+k+"»"), Tr("r_keyword"))
@@ -747,11 +737,7 @@ func doSync() bool {
 	if apps != nil {
 		st.AppsSentAt = time.Now().Unix()
 	}
-	pause := st.Config.PauseUntil
 	st.Config = res.Config
-	if res.Config.PauseUntil < pause { // lokal pauza saqlanadi
-		st.Config.PauseUntil = pause
-	}
 	if res.Device.Name != "" {
 		st.DeviceName = res.Device.Name
 	}
@@ -905,7 +891,5 @@ func applyMenuLang() {
 		mPair.SetTitle(Tr("pair"))
 	}
 	mAuto.SetTitle(Tr("autostart"))
-	mPause.SetTitle(Tr("pause"))
-	mPause.SetTooltip(Tr("pause_tip"))
 	mQuit.SetTitle(Tr("quit"))
 }

@@ -57,7 +57,7 @@ var FGPlus = (function () {
   function drawNews() {
     var b = document.getElementById('notices'); if (!b) return; b.hidden = !S.cloudUserId || document.body.classList.contains('guest') || !(NW.list.length + NW.replies.length);
     b.innerHTML = NW.replies.map(function (n) { return '<div><p><small>' + E(L('Fikringizga javob', 'Reply to your feedback', 'Ответ на ваш отзыв')) + ' · ' + E(n.body.length > 60 ? n.body.slice(0, 60) + '…' : n.body) + '</small>' + E(n.reply) + '</p><button type="button" data-fgp="rok" data-v="' + n.id + '" aria-label="' + E(L('Yopish', 'Close', 'Закрыть')) + '">✕</button></div>'; }).join('') +
-      NW.list.map(function (n) { return '<div><p>' + E(txt(n)) + (/^https:\/\//.test(n.link) ? ' <a href="' + E(n.link) + '" target="_blank" rel="noopener">' + E(L('Batafsil', 'Details', 'Подробнее')) + '</a>' : '') + '</p><button type="button" data-fgp="nok" data-v="' + n.id + '" aria-label="' + E(L('Yopish', 'Close', 'Закрыть')) + '">✕</button></div>'; }).join('');
+      NW.list.map(function (n) { return '<div><p>' + (n.me ? '<small>' + E(L('Sizga FocusGate\'dan xabar', 'Message for you from FocusGate', 'Сообщение для вас от FocusGate')) + '</small>' : '') + E(txt(n)) + (/^https:\/\//.test(n.link) ? ' <a href="' + E(n.link) + '" target="_blank" rel="noopener">' + E(L('Batafsil', 'Details', 'Подробнее')) + '</a>' : '') + '</p><button type="button" data-fgp="nok" data-v="' + n.id + '" aria-label="' + E(L('Yopish', 'Close', 'Закрыть')) + '">✕</button></div>'; }).join('');
   }
 
   // ---------- Taklif havolasi ----------

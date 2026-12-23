@@ -1,18 +1,18 @@
 {
-  "version": "0.11.0",
-  "sha256": "60ea6439755fa4d2a0dd93d846934333ab66f7562b14ad612bc35e637f22877b",
+  "version": "0.11.1",
+  "sha256": "9314640b63c852302380399b3b3432658ec4ea777936ddbc89bb1c7dc5cacd9e",
   "url": "https://levelupday.github.io/FocusGate/downloads/FocusGate.exe",
-  "notes": "O'z oynasi, o'zi ulanish, saytlar kengaytmasiz",
+  "notes": "Tanaffus tugmasi olib tashlandi",
   "ext": "0.10.1",
   "linux": {
     "amd64": {
-      "version": "0.11.0",
-      "sha256": "24069b5e1543ab94b733aa489f4fe56a84f19b03adbf3111fa73b0bcd6f9e7fa",
+      "version": "0.11.1",
+      "sha256": "5d635e32892910dee8c6e7824b17b0c801af620502a0984297d42df6bc43d6cf",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-amd64"
     },
     "arm64": {
-      "version": "0.11.0",
-      "sha256": "896455269c367b154e27b6e9600e19d98dd3f7e98c375b1296cb268be6d06c83",
+      "version": "0.11.1",
+      "sha256": "3259f8bbcba4c15f1e861ec659f3428b550bce5c5ef1d40e9af3a18aa1820f06",
       "url": "https://levelupday.github.io/FocusGate/downloads/focusgate-linux-arm64"
     }
   },

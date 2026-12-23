@@ -44,7 +44,7 @@ func TestScheduleAndOvernight(t *testing.T) {
 	}
 }
 
-func TestFocusPauseStrictProtected(t *testing.T) {
+func TestFocusProtected(t *testing.T) {
 	st := NewState()
 	now := at(12, 0)
 	cfg := Config{FocusApps: []FocusApp{{App: "tg.exe", On: true}}, FocusUntil: now.Add(time.Minute).UnixMilli(),
@@ -57,14 +57,6 @@ func TestFocusPauseStrictProtected(t *testing.T) {
 	}
 	if Check(&cfg, st, "explorer.exe", now).Blocked {
 		t.Fatal("tizim jarayoni hech qachon bloklanmaydi")
-	}
-	cfg.PauseUntil = now.Add(time.Minute).UnixMilli()
-	if Check(&cfg, st, "tg.exe", now).Blocked {
-		t.Fatal("pauzada bloklanmasligi kerak")
-	}
-	cfg.Strict = true
-	if !Check(&cfg, st, "tg.exe", now).Blocked {
-		t.Fatal("qat'iy rejimda pauza ishlamaydi")
 	}
 }
 
