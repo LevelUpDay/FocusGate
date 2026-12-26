@@ -1,0 +1,39 @@
+name: Kengaytma
+on:
+  push:
+    branches: [main]
+    paths: ['extension/**', 'tests/adblock_*', 'downloads/focusgate-firefox.zip', '.github/workflows/extension.yml']
+  workflow_dispatch:
+concurrency:
+  group: extension
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.56 && npx playwright install --with-deps chromium
+      - run: node tests/adblock_e2e.mjs
+      - name: Haqiqiy saytlar (ma'lumot uchun)
+        if: always()
+        run: |
+          timeout 150 node tests/adblock_real.mjs || true
+          pip install -q --break-system-packages pillow
+          python3 - <<'P'
+          import glob, io, base64
+          from PIL import Image
+          for f in sorted(glob.glob('real/*.png')):
+              i = Image.open(f).convert('RGB'); i.thumbnail((480, 420)); b = io.BytesIO(); i.save(b, 'JPEG', quality=55); print('SHOT', f[5:-4], base64.b64encode(b.getvalue()).decode())
+          P
+  firefox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q --break-system-packages selenium
+      - run: timeout 120 python3 tests/adblock_ff.py
