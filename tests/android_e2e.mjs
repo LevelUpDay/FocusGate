@@ -69,15 +69,16 @@ if (has(['com.android.chrome'])) {
 
 // Reklama bloki: faqat reklama domeni to'siladi, qolgan internet ishlaydi
 const ip = (h) => (/^PING \S+ \(([\d.]+)\)/m.exec(sh(`ping -c 1 -W 1 ${h} 2>&1; true`)) || [])[1] || '';
+const shut = (h) => ['0.0.0.0', '127.0.0.1'].includes(ip(h)); // Android 0.0.0.0 ni 127.0.0.1 deb ko'rsatadi
 const vpn = () => /app\.timelatch/.test(sh('dumpsys connectivity | grep -i vpn; true'));
 sh(`appops set ${PKG} ACTIVATE_VPN allow`); const before = ip('an.yandex.ru');
 await cfg({ ads: { phone: true, allow: ['mgid.com'] } }); open(PKG); await zz(2); await syncNow();
-check(await until(() => vpn() && ip('unityads.unity3d.com') === '0.0.0.0', 40), 'reklama bloki yoqildi', `vpn=${vpn()} ip=${ip('unityads.unity3d.com')}`);
-check(ip('an.yandex.ru') === '0.0.0.0', `an.yandex.ru: ${before || '-'} → ${ip('an.yandex.ru')}`);
-const real = ip('example.org'), ok2 = ip('www.mgid.com'); check(real && real !== '0.0.0.0', 'oddiy sayt ochiladi: ' + real); check(ok2 !== '0.0.0.0', 'istisnodagi sayt ochiq: ' + ok2);
+check(await until(() => vpn() && shut('unityads.unity3d.com'), 40), 'reklama bloki yoqildi', `vpn=${vpn()} ip=${ip('unityads.unity3d.com')}`);
+check(shut('an.yandex.ru'), `an.yandex.ru: ${before || '-'} → ${ip('an.yandex.ru')}`);
+const real = ip('example.org'), ok2 = ip('www.mgid.com'); check(real && !shut('example.org'), 'oddiy sayt ochiladi: ' + real); check(!shut('www.mgid.com'), 'istisnodagi sayt ochiq: ' + ok2);
 if (has(['com.android.chrome'])) { sh('am start -a android.intent.action.VIEW -d https://example.org/?2 com.android.chrome'); await zz(5); shot('9_vpn'); }
 open(PKG); await zz(7); await syncNow(); await zz(6); await syncNow(); const as = (await syncs()).at(-1).ads || {}; check(as.s === 'on' && as.n >= 2, 'hisob serverga ketdi: ' + JSON.stringify(as));
-await cfg({ ads: { phone: false } }); await syncNow(); check(await until(() => !vpn() && ip('an.yandex.ru') !== '0.0.0.0', 25), "o'chirilganda VPN ham o'chdi");
+await cfg({ ads: { phone: false } }); await syncNow(); check(await until(() => !vpn() && !shut('an.yandex.ru'), 25), "o'chirilganda VPN ham o'chdi");
 
 const ev = (await syncs()).flatMap((x) => x.events || []); check(ev.some((e) => e.app === con), 'bloklash tarixi serverga ketdi', JSON.stringify(ev).slice(0, 300));
 sh('am force-stop ' + PKG); open(PKG); await zz(6); check(await until(() => page('!!document.querySelector(".fg-nav")'), 20), 'qayta ochilganda kirgan holda');

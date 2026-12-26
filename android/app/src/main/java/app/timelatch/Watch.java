@@ -77,6 +77,7 @@ public final class Watch extends Service {
         }
     };
 
+    @android.annotation.SuppressLint("ForegroundServiceType") // turi asosiy manifestda bor, lint uni variant manifestidan qidiradi
     @Override public void onCreate() {
         super.onCreate();
         st = Store.get(this); Tr.lang = st.lang; usm = (UsageStatsManager) getSystemService(USAGE_STATS_SERVICE);

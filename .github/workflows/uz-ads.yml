@@ -1,0 +1,27 @@
+# O'zbek saytlarida qolgan reklamani topish (qo'lda ishga tushiriladi): natija asosida extension/ads-uz.txt yangilanadi
+name: O'zbek saytlari
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tests/uz_ads.mjs', 'extension/ads-uz.txt']
+permissions:
+  contents: read
+jobs:
+  topish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.56 && npx playwright install --with-deps chromium && pip install -q --break-system-packages pillow
+      - run: timeout 240 node tests/uz_ads.mjs
+      - if: always()
+        run: |
+          python3 - <<'P'
+          import glob, io, base64
+          from PIL import Image
+          for f in sorted(glob.glob('uz/*.png')):
+              i = Image.open(f).convert('RGB'); i.thumbnail((440, 360)); b = io.BytesIO(); i.save(b, 'JPEG', quality=50); print('SHOT', f[3:-4], base64.b64encode(b.getvalue()).decode())
+          P
