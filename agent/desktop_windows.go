@@ -149,6 +149,7 @@ func uninstall() {
 		return
 	}
 	killOthers()
+	adsStop()
 	_ = SetAutostart(false, "")
 	for _, p := range shortcutPaths() {
 		_ = os.Remove(p)

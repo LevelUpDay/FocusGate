@@ -83,7 +83,7 @@ func main() {
 		st.AppsSentAt = 0 // yangi versiya — ro'yxatni qayta yuboramiz
 	}
 	openAtStart = appMode
-	systray.Run(onReady, func() { _ = st.Save() })
+	systray.Run(onReady, func() { adsStop(); _ = st.Save() })
 }
 
 // installIfNeeded — yuklab olingan FocusGate.exe ishga tushirilganda: eski nusxani to'xtatadi, o'zini
@@ -226,6 +226,7 @@ func onReady() {
 	go enforceLoop()
 	go syncLoop()
 	go localServer()
+	go adsLoop()
 	go updateLoop()
 	go ensureDesktop()
 	if st.Token != "" {
@@ -698,10 +699,10 @@ func doSync() bool {
 	}
 	events := st.TakeEvents()
 	st.mu.Lock()
-	seen := st.ResetSeen
+	seen, ads := st.ResetSeen, st.Ads
 	st.mu.Unlock()
 	sent := bootMs()
-	res, err := Sync(tok, deviceName(), seen, st.Rows(Now()), apps, events, lastCrash)
+	res, err := Sync(tok, deviceName(), seen, st.Rows(Now()), apps, events, lastCrash, ads)
 	if err != nil {
 		st.ReturnEvents(events)
 	} else {

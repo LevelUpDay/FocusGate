@@ -211,6 +211,7 @@ func uninstall() {
 		return
 	}
 	killOthers()
+	adsStop()
 	_ = SetAutostart(false, "")
 	_ = exec.Command("/usr/bin/tccutil", "reset", "Accessibility", bundleID).Run()
 	_ = os.RemoveAll(filepath.Dir(statePath()))

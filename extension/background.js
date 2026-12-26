@@ -5,6 +5,8 @@
 //  • Ulash: Timelatch saytida "Ulash" tasdiqlanadi (#fgpair=KOD)
 import { siteOf, check, dayKey, catOf, isSection, mindfulSite, ruleMinutes, forMe, keywordHit, clock, now, pomoAt, inSchedule } from './rules.js';
 
+import * as Ad from './adblock.js';
+
 const FN = 'https://fhfffabubxoqfwerawom.supabase.co/functions/v1/focusgate';
 const APP = 'https://levelupday.github.io/FocusGate/';
 const VERSION = 'ext-' + chrome.runtime.getManifest().version;
@@ -150,7 +152,7 @@ const ADULT = /(^|\.)(pornhub|xvideos|xnxx|xhamster|redtube|youporn|spankbang|on
 // ▶️ YouTube cheklangan rejimi (xavfsiz qidiruv bilan birga): har bir so'rovga "YouTube-Restrict: Moderate" sarlavhasi
 async function syncSafe(cfg) {
   if (!chrome.declarativeNetRequest) return;
-  const rules = cfg.safeSearch ? [{ id: 9001, priority: 1, action: { type: 'modifyHeaders', requestHeaders: [{ header: 'YouTube-Restrict', operation: 'set', value: 'Moderate' }] },
+  const rules = cfg.safeSearch ? [{ id: 9001, priority: 3000000, action: { type: 'modifyHeaders', requestHeaders: [{ header: 'YouTube-Restrict', operation: 'set', value: 'Moderate' }] },
     condition: { requestDomains: ['youtube.com', 'm.youtube.com', 'youtubei.googleapis.com', 'youtube.googleapis.com', 'www.youtube-nocookie.com'], resourceTypes: ['main_frame', 'sub_frame', 'xmlhttprequest'] } }] : [];
   try { await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [9001], addRules: rules }); } catch (e) {}
 }
@@ -321,7 +323,7 @@ async function sync() {
     const pcId = await findAgent().catch(() => null);
     let incog = null; try { incog = await chrome.extension.isAllowedIncognitoAccess(); } catch (e) {}
     const t0 = Date.now(), cr = await S.get('crash');
-    try { r = await api({ crash: cr || undefined, action: 'sync', token, version: VERSION, usage: rows, events, today: dayKey(), reset_seen: resetSeen, pc_id: pcId, incognito: incog }); }
+    try { r = await api({ ads: await Ad.stat(), crash: cr || undefined, action: 'sync', token, version: VERSION, usage: rows, events, today: dayKey(), reset_seen: resetSeen, pc_id: pcId, incognito: incog }); }
     catch (e) {
       const back = (await S.get('events')) || []; await S.set({ events: events.concat(back).slice(-200) });
       // Saytda uzildi — eski qoidalar bilan bloklashda davom etmaymiz
@@ -342,6 +344,7 @@ async function sync() {
     if (jump) { const { cur } = await chrome.storage.session.get('cur'); if (cur && cur.key) await chrome.storage.session.set({ cur: { ...cur, since: cur.since + jump } }); }
     if (!pcId) await friendNotes(r.friend_reqs || []); // kompyuter dasturi bo'lsa — xabarni u ko'rsatadi
     syncSafe(r.config || {}).catch(() => {});
+    Ad.apply().catch(() => {});
     // 🔄 Saytdan masofaviy buyruq (Sozlamalar → Qurilmalar): kengaytmani qayta yuklash
     const cmd = (r.config || {}).cmd;
     if (cmd && cmd.id && now() - (+cmd.at || 0) < 3600e3 && cmd.id !== (await S.get('lastCmd'))) { await S.set({ lastCmd: cmd.id }); if (cmd.act === 'restart' || cmd.act === 'update') setTimeout(() => chrome.runtime.reload(), 500); }
@@ -369,11 +372,12 @@ if (typeof self !== 'undefined' && self.addEventListener) {
 chrome.runtime.onInstalled.addListener(async (d) => {
   chrome.alarms.create('fg-tick', { periodInMinutes: 1 });
   chrome.idle.setDetectionInterval(120);
+  Ad.apply(true).catch(() => {});
   if (d.reason === 'update') await inTurn(() => { usageQ = usageQ.then(repairUsage).catch(() => {}); return usageQ; });
   if (d.reason === 'install' && !(await S.get('token'))) startPair().catch(() => {});
 });
-chrome.runtime.onStartup.addListener(() => { chrome.alarms.create('fg-tick', { periodInMinutes: 1 }); chrome.idle.setDetectionInterval(120); sync(); });
-chrome.alarms.onAlarm.addListener(async (a) => { if (a.name === 'fg-pomo') { await pomoNote(); return; } if (a.name === 'fg-tick') { await refreshCurrent(); await sync(); } });
+chrome.runtime.onStartup.addListener(() => { chrome.alarms.create('fg-tick', { periodInMinutes: 1 }); chrome.idle.setDetectionInterval(120); Ad.apply(true).catch(() => {}); sync(); });
+chrome.alarms.onAlarm.addListener(async (a) => { if (a.name === 'fg-pomo') { await pomoNote(); return; } if (a.name === 'fg-tick') { await Ad.tick().catch(() => {}); await refreshCurrent(); await sync(); } });
 chrome.tabs.onActivated.addListener(() => refreshCurrent());
 chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   if (info.url || info.status === 'loading') enforce(tabId, info.url || tab.url);
@@ -382,6 +386,7 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
 chrome.windows.onFocusChanged.addListener(() => refreshCurrent());
 chrome.idle.onStateChanged.addListener(() => refreshCurrent());
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg && /^ad:/.test(msg.type)) return Ad.onMessage(msg, sender, reply);
   if (msg && msg.type === 'fg:pair') { startPair().then((c) => reply({ code: c }), (e) => reply({ error: String(e.message || e) })); return true; }
   if (msg && msg.type === 'fg:sync') { sync().then(() => reply({ ok: true })); return true; }
   if (msg && msg.type === 'fg:unpair') { S.set({ token: null, cfg: {}, remote: {} }).then(() => reply({ ok: true })); return true; }

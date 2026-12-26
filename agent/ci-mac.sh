@@ -16,7 +16,8 @@ plutil -lint "$HOME/Library/LaunchAgents/io.github.levelupday.focusgate.plist"
 # LaunchAgent orqali (login'dagidek), qoida bilan
 pkill -f "$EXE"; sleep 2
 mkdir -p "$SUP"
-printf '%s' '{"config":{"rules":[{"id":"t","app":"textedit.exe","label":"TextEdit","kind":"always","on":true}]}}' > "$SUP/state.json"
+mkdir -p "$SUP"; cp downloads/ads.txt "$SUP/ads.txt"
+printf '%s' '{"config":{"ads":{"pc":true},"rules":[{"id":"t","app":"textedit.exe","label":"TextEdit","kind":"always","on":true}]}}' > "$SUP/state.json"
 launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/io.github.levelupday.focusgate.plist"
 sleep 5
 pgrep -f "$EXE"
@@ -26,6 +27,13 @@ screencapture -x shot2.png || true
 if pgrep -x TextEdit; then echo "TextEdit yopilmadi"; cat "$SUP/state.json"; exit 1; fi
 pgrep -x Calculator # qoidasi yo'q ilovaga tegilmaydi
 grep -q '"textedit' "$SUP/state.json" && cat "$SUP/state.json" | head -c 1500
+
+# Reklama bloki: har tarmoqda avtomatik proksi (PAC), dastur to'xtaganda olib tashlanadi
+for i in $(seq 25); do scutil --proxy | grep -q ads.pac && break; sleep 1; done
+scutil --proxy
+P=$(scutil --proxy | sed -n 's/.*ProxyAutoConfigURLString : //p'); echo "$P" | grep -q '/focusgate/ads.pac'
+curl -fsS "$P" | tail -c 700
+[ "$(curl -s -o /dev/null -w '%{http_code}' -x "$(echo "$P" | cut -d/ -f1-3)" http://an.yandex.ru/)" = 403 ]
 
 # DMG dan ochish: o'zini ~/Applications ga ko'chiradi
 pkill -f "$EXE" || true; launchctl bootout "gui/$(id -u)/io.github.levelupday.focusgate" || true; sleep 1

@@ -73,7 +73,8 @@ func localServer() {
 		go openApp("")
 		_, _ = io.WriteString(w, donePage(Tr("login_done")))
 	})
-	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second}
+	mux.HandleFunc(pacPath, servePAC)
+	srv := &http.Server{Handler: adsGate(mux), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second}
 	// Boshqa Windows foydalanuvchisining FocusGate'i portni egallagan bo'lishi mumkin — keyingisini olamiz
 	for {
 		for _, p := range localPorts {

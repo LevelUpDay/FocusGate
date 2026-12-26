@@ -90,6 +90,7 @@ func uninstall() {
 		return
 	}
 	killOthers()
+	adsStop()
 	_ = SetAutostart(false, "")
 	_ = os.Remove(menuFile())
 	gnomeRemove()

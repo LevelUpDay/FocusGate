@@ -148,6 +148,7 @@ type Config struct {
 	Pomo         *Pomo             `json:"pomo"`         // 🍅 ish/tanaffus navbati
 	CalEvents    []CalEvent        `json:"calEvents"`    // 📅 serverdan: kalendardagi yaqin tadbirlar
 	Cmd          *Cmd              `json:"cmd"`          // saytdan buyruq: update | restart
+	Ads          *AdsCfg           `json:"ads"`          // 🚫 reklama bloki
 	Lang         string            `json:"lang"`         // FocusGate'da tanlangan til: uz | en | ru // foydalanuvchi o'zgartirgan kategoriyalar: ilova → kategoriya
 }
 
@@ -177,6 +178,7 @@ type State struct {
 	LastCmd    string                          `json:"lastCmd"`    // saytdan kelgan oxirgi bajarilgan buyruq (cfg.cmd.id)
 	LastNow    int64                           `json:"lastNow"`    // oxirgi ishonchli vaqt (ms): soat orqaga surilsa ham hisob orqaga ketmaydi
 	SeenReqs   []string                        `json:"seenReqs"`   // xabari ko'rsatilgan do'stlik so'rovlari
+	Ads        AdsStat                         `json:"ads"`        // to'silgan reklama hisobi
 	lastEvent  map[string]time.Time
 	mu         sync.Mutex
 }

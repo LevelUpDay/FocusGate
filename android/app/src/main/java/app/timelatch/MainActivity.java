@@ -109,7 +109,8 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { if (self == this) self = null; root.removeView(web); web.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() { web.evaluateJavascript("!!(window.FGDesk&&FGDesk.back&&FGDesk.back())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
-    @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 7 && picker != null) { picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r, d)); picker = null; } }
+    @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 7 && picker != null) { picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r, d)); picker = null; } if (q == 8) adsOn(); }
+    private void adsOn() { Watch.syncSoon(this); Watch.poke(); state(); }
     @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { state(); }
 
     private void bars(boolean dark) {
@@ -122,7 +123,7 @@ public final class MainActivity extends Activity {
 
     // ---------- Sahifa bilan xabarlar ----------
     private final class Bridge {
-        @JavascriptInterface public String info() { return "{\"v\":\"" + BuildConfig.VERSION_NAME + "\",\"os\":\"android\"}"; }
+        @JavascriptInterface public String info() { return "{\"v\":\"" + BuildConfig.VERSION_NAME + "\",\"os\":\"android\",\"ads\":" + Ads.HAS + "}"; }
         @JavascriptInterface public void post(String raw) { if (raw != null && raw.length() < 24 << 20) runOnUiThread(() -> { if (self == MainActivity.this && ours(web.getUrl())) onPost(raw); }); }
     }
     private void send(JSONObject o) { web.evaluateJavascript("window.FGDesk&&FGDesk.on&&FGDesk.on(" + o.toString().replace("\u2028", "").replace("\u2029", "") + ")", null); }
@@ -133,6 +134,7 @@ public final class MainActivity extends Activity {
         Store st = Store.get(this);
         try {
             JSONObject p = new JSONObject().put("usage", Apps.usage(this)).put("overlay", Apps.overlay(this)).put("notif", Apps.notif(this)).put("battery", Apps.battery(this)).put("sites", Apps.sites(this));
+            if (Ads.want(st.cfg)) p.put("ads", Ads.allowed(this));
             send(msg("state").put("paired", !st.token.isEmpty()).put("id", st.deviceId).put("port", 1).put("perm", p));
             if (!login.isEmpty()) { send(msg("oauth").put("code", login)); login = ""; }
         } catch (JSONException e) { /* bo'lmaydi */ }
@@ -188,6 +190,7 @@ public final class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED && !getPreferences(0).getBoolean("askedNotif", false)) { getPreferences(0).edit().putBoolean("askedNotif", true).apply(); requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 5); }
                 else go(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), null);
                 break;
+            case "ads": explain("d_ads", () -> { Intent i = Ads.prepare(this); if (i == null) adsOn(); else try { startActivityForResult(i, 8); } catch (RuntimeException e) { /* bu telefonda VPN yo'q */ } }); break;
             case "battery": go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())), new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); break;
             default:
         }

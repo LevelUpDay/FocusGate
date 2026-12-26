@@ -1,0 +1,30 @@
+# Haftada bir reklama domenlari ro'yxatini yangilaydi: kompyuter dasturi, Android va kengaytma uni saytdan oladi.
+name: Reklama ro'yxati
+on:
+  schedule: [{ cron: '17 2 * * 1' }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  yangilash:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: python3 extension/build-ads.py
+      - name: Tekshirish va saqlash
+        run: |
+          n=$(grep -vc '^#' downloads/ads.txt); echo "domenlar: $n"
+          [ "$n" -gt 20000 ]
+          # Kundalik saytlar xato bilan ro'yxatga tushib qolsa, chiqarilmaydi
+          ! grep -xE '(www\.)?(google|youtube|yandex|telegram|t|instagram|facebook|github|kun|daryo|olx|uzum|click|payme)\.(com|ru|me|org|uz)' downloads/ads.txt
+          git checkout -- extension
+          git add downloads/ads.txt
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Reklama domenlari ro'yxati yangilandi"
+          git pull --rebase origin main
+          git push origin HEAD:main

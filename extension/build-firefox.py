@@ -11,7 +11,7 @@ import json, os, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'downloads', 'focusgate-firefox.zip')
-SKIP = {'build-firefox.py', 'README.md'}
+SKIP = {'build-firefox.py', 'build-ads.py', 'README.md'}
 
 SHIM_MODULE = "const chrome = globalThis.browser || globalThis.chrome; // Firefox: promise'li API\n"
 SHIM_CLASSIC = "var chrome = (typeof browser !== 'undefined') ? browser : chrome; // Firefox: promise'li API\n"
@@ -22,7 +22,7 @@ def manifest():
     m['background'] = {'scripts': ['background.js'], 'type': 'module'}
     m['browser_specific_settings'] = {'gecko': {
         'id': 'focusgate@levelupday.github.io',
-        'strict_min_version': '121.0',
+        'strict_min_version': '128.0',
         'data_collection_permissions': {'required': ['browsingActivity']},
     }}
     return json.dumps(m, ensure_ascii=False, indent=2)
@@ -38,9 +38,9 @@ def main():
                 rel = os.path.relpath(p, HERE)
                 if rel == 'manifest.json':
                     z.writestr(rel, manifest())
-                elif f.endswith('.js'):
+                elif f.endswith('.js') and not rel.startswith('ads'+os.sep):
                     src = open(p, encoding='utf-8').read()
-                    module = f in ('background.js', 'rules.js', 'popup.js')
+                    module = f in ('background.js', 'rules.js', 'popup.js', 'adblock.js')
                     if 'chrome.' in src:
                         src = (SHIM_MODULE if module else SHIM_CLASSIC) + src
                     z.writestr(rel, src)

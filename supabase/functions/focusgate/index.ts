@@ -339,6 +339,11 @@ Deno.serve(async (req) => {
     }
     const upd: Record<string, unknown> = { last_seen: new Date().toISOString(), agent_version: body.version ? String(body.version).slice(0, 20) : null, kind, ip_hash: ipHash, offline_alert_at: null };
     if (typeof body.incognito === "boolean") upd.incognito = body.incognito;
+    // 🚫 To'silgan reklamalar soni (faqat son: qaysi sayt ekani yuborilmaydi)
+    if (body.ads && typeof body.ads === "object") {
+      const a = body.ads as Record<string, unknown>, n = (x: unknown) => Math.max(0, Math.min(1e9, Math.round(Number(x) || 0)));
+      upd.ads = { d: /^\d{4}-\d\d-\d\d$/.test(String(a.d)) ? a.d : null, n: n(a.n), t: n(a.t), s: ["on", "proxy", "err", "perm"].includes(String(a.s)) ? a.s : null };
+    }
     // 🧩 Kengaytma qaysi kompyuterda: 1) shu kompyuterdagi Timelatch agenti aytdi (pc_id), 2) bir xil tarmoq, faqat bitta kompyuter bo'lsa
     if (kind === "ext" && dev.link_src !== "manual" && dev.link_src !== "none") {
       let parent: string | null = null, src = "";

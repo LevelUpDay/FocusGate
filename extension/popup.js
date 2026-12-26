@@ -45,6 +45,24 @@ async function render() {
   const p = $('pair'); if (p) p.onclick = () => { p.textContent = '…'; chrome.runtime.sendMessage({ type: 'fg:pair' }, () => render()); };
   const s = $('sync'); if (s) s.onclick = () => { s.textContent = '…'; chrome.runtime.sendMessage({ type: 'fg:sync' }, () => render()); };
 }
+// 🚫 Reklama bloki: shu saytda va umuman
+async function ads() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  chrome.runtime.sendMessage({ type: 'ad:info', tab: tab && tab.id, url: (tab && tab.url) || '' }, (a) => {
+    if (chrome.runtime.lastError || !a) return;
+    const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
+    const row = (id, on, dis, t, sub) => '<div class="ad-r"><span><b>' + esc(t) + '</b><small>' + esc(sub) + '</small></span><button type="button" class="sw" role="switch" id="' + id + '" aria-checked="' + on + '" aria-label="' + esc(t) + '"' + (dis ? ' disabled' : '') + '><i></i></button></div>';
+    const site = a.host && !a.own;
+    let h = row('adAll', a.on, a.far && !a.off && !a.on, L('Reklama bloki', 'Ad blocking', 'Блокировка рекламы'), a.on ? L('Bugun to\'sildi: ', 'Blocked today: ', 'Сегодня заблокировано: ') + nf(a.day) : L('O\'chirilgan', 'Off', 'Выключена'));
+    if (a.on && site) h += row('adSite', a.site, a.far, a.host, a.site ? L('Shu sahifada to\'sildi: ', 'Blocked on this page: ', 'На этой странице: ') + nf(a.n) : L('Bu saytda reklama ko\'rinadi', 'Ads are shown on this site', 'На этом сайте реклама видна'));
+    if ($('ad').innerHTML !== h) $('ad').innerHTML = h;
+    $('ad').hidden = false;
+    const set = (m) => chrome.runtime.sendMessage(Object.assign({ type: 'ad:set' }, m), () => { ads(); if (tab && a.host) chrome.tabs.reload(tab.id); });
+    $('adAll').onclick = () => set({ off: a.on });
+    if ($('adSite')) $('adSite').onclick = () => set({ host: a.host, site: !a.site });
+  });
+}
+ads(); setInterval(ads, 2000);
 render();
 chrome.runtime.onMessage.addListener((m) => { if (m && m.type === 'fg:update') render(); });
 setInterval(render, 1000);

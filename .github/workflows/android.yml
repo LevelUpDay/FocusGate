@@ -19,7 +19,13 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
-      - run: gradle --console=plain testDebugUnitTest lintRelease assembleRelease bundleRelease
+      - run: gradle --console=plain testSiteDebugUnitTest testPlayDebugUnitTest lintSiteRelease lintPlayRelease assembleSiteRelease bundlePlayRelease
+        working-directory: android
+      - name: Play yig'masida VPN yo'q
+        run: |
+          unzip -p app/build/outputs/bundle/playRelease/*.aab base/manifest/AndroidManifest.xml > /tmp/m
+          ! grep -aq 'VpnService\|BIND_VPN' /tmp/m
+          unzip -p app/build/outputs/apk/site/release/*.apk AndroidManifest.xml | tr -d '\0' | grep -aq BIND_VPN
         working-directory: android
       - uses: actions/upload-artifact@v4
         with: { name: imzosiz, path: 'android/app/build/outputs/**/*release*' }
@@ -37,7 +43,7 @@ jobs:
         with: { node-version: 22 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
-      - run: gradle -q assembleDebug -PdevSite=http://10.0.2.2:8123/ && pip install -q --break-system-packages pillow
+      - run: gradle -q assembleSiteDebug -PdevSite=http://10.0.2.2:8123/ && pip install -q --break-system-packages pillow
         working-directory: android
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2

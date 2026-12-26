@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Timelatch",
   "short_name": "Timelatch",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "default_locale": "en",
   "description": "__MSG_desc__",
   "icons": {
@@ -25,7 +25,9 @@
     "alarms",
     "idle",
     "notifications",
-    "declarativeNetRequest"
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback",
+    "scripting"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -58,6 +60,34 @@
       "matches": [
         "<all_urls>"
       ]
+    },
+    {
+      "resources": [
+        "ads/res/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
-  ]
+  ],
+  "minimum_chrome_version": "121",
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "net",
+        "enabled": true,
+        "path": "ads/net.json"
+      },
+      {
+        "id": "track",
+        "enabled": false,
+        "path": "ads/track.json"
+      },
+      {
+        "id": "annoy",
+        "enabled": false,
+        "path": "ads/annoy.json"
+      }
+    ]
+  }
 }

@@ -96,7 +96,7 @@ public final class Watch extends Service {
         return START_STICKY;
     }
     @Override public void onDestroy() {
-        self = null;
+        self = null; Ads.tick(this, new JSONObject(), Core.day(st.now())); // reklama bloki ham to'xtaydi
         unregisterReceiver(screen); h.removeCallbacksAndMessages(null); thread.quitSafely(); netThread.quitSafely(); st.save();
         super.onDestroy();
     }
@@ -116,7 +116,7 @@ public final class Watch extends Service {
         if (perm && on && tr.active()) { enforce(tr.cur, t); extras(t); }
         pomoTick(t);
         if (up - savedAt > 30000 || !on) { savedAt = up; st.prune(t); st.save(); Widget.update(this); }
-        if (up - noteAt > 5000) { noteAt = up; status(t, perm); }
+        if (up - noteAt > 5000) { noteAt = up; status(t, perm); if (Ads.HAS) Ads.tick(this, st.cfg, Core.day(t)); }
         if (syncAt == 0 || up - syncAt > 60000) { syncAt = up; net.post(() -> sync(this)); }
     }
 
@@ -341,6 +341,7 @@ public final class Watch extends Service {
                 JSONObject b = new JSONObject().put("action", "sync").put("token", st.token).put("version", VERSION).put("name", deviceName()).put("usage", st.rows(st.now()))
                     .put("reset_seen", st.resetSeen).put("today", Core.day(st.now()));
                 if (ev.length() > 0) b.put("events", ev);
+                if (Ads.stat() != null) b.put("ads", Ads.stat());
                 if (list) b.put("apps", Apps.list(c, st.cats));
                 long sent = SystemClock.elapsedRealtime();
                 JSONObject r = Api.call(b); long got = SystemClock.elapsedRealtime();

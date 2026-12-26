@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const Version = "0.12.0"
+const Version = "0.13.0"
 
 // O'zgaruvchi: sinovda -ldflags "-X main.AppURL=…" bilan mahalliy manzilga almashtiriladi
 var (
@@ -90,7 +90,7 @@ type SyncResult struct {
 }
 
 // Sync — apps nil bo'lmasa, o'rnatilgan dasturlar ro'yxati ham yuboriladi.
-func Sync(token, name string, resetSeen int64, rows []UsageRow, apps []InstalledApp, events []Event, crash *Crash) (*SyncResult, error) {
+func Sync(token, name string, resetSeen int64, rows []UsageRow, apps []InstalledApp, events []Event, crash *Crash, ads AdsStat) (*SyncResult, error) {
 	if rows == nil {
 		rows = []UsageRow{}
 	}
@@ -101,6 +101,9 @@ func Sync(token, name string, resetSeen int64, rows []UsageRow, apps []Installed
 	}
 	if len(events) > 0 {
 		body["events"] = events
+	}
+	if ads.T > 0 || ads.S != "" {
+		body["ads"] = ads
 	}
 	if crash != nil {
 		body["crash"] = crash

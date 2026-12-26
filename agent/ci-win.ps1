@@ -10,6 +10,7 @@ function Shot($n) {
 function Check($ok, $what) { if ($ok) { "OK  $what" } else { Shot 'fail'; throw "XATO: $what" } }
 New-Item -ItemType Directory -Force site | Out-Null
 Copy-Item *.html, *.js, *.css, *.json site; Copy-Item -Recurse icons, fonts, vendor site
+New-Item -ItemType Directory -Force site/downloads | Out-Null; Copy-Item downloads/ads.txt site/downloads
 (Get-Content site/app.js -Raw).Replace('https://fhfffabubxoqfwerawom.supabase.co', 'http://127.0.0.1:8123') | Set-Content site/app.js -Encoding utf8
 $srv = Start-Process python -ArgumentList 'tests/desk_mock.py', 'site', '8123' -PassThru -NoNewWindow
 Push-Location agent
@@ -51,5 +52,17 @@ Start-Process $exe -ArgumentList '--app'; Start-Sleep 7
 Shot 'win3'
 Check ([W.U]::FindWindow('FocusGateWindow', [NullString]::Value) -ne [IntPtr]::Zero) 'yorliq bosilganda oyna qaytdi'
 Check (@(Get-Process FocusGate).Count -eq 2) 'ikkinchi nusxa ochilmadi'
+# Reklama bloki: tizim proksi skripti (PAC) qo'yiladi, o'chirilganda olib tashlanadi
+$reg = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+function Pac { (Get-ItemProperty $reg).AutoConfigURL }
+function Via($u) { pwsh -NoProfile -Command "`$x = [Net.Http.HttpClient]::DefaultProxy.GetProxy('$u'); if (`$x) { `$x.AbsoluteUri } else { 'DIRECT' }" }
+Invoke-RestMethod http://127.0.0.1:8123/_cfg -Method Post -Body '{"ads":{"pc":true,"allow":["mgid.com"]}}' | Out-Null
+for ($i = 0; $i -lt 100 -and -not (Pac); $i++) { Start-Sleep 1 }
+"PAC: $(Pac)"; Check ((Pac) -match '^http://127\.0\.0\.1:\d+/focusgate/ads\.pac') 'reklama bloki yoqildi'
+$a = Via 'https://an.yandex.ru/x'; $b = Via 'https://example.org/'; $c = Via 'https://www.mgid.com/'; "$a | $b | $c"
+Check ($a -match '127\.0\.0\.1') 'reklama domeni to''sildi'; Check ("$b$c" -notmatch '127\.0\.0\.1') 'oddiy va istisno saytlar ochiq'
+Invoke-RestMethod http://127.0.0.1:8123/_cfg -Method Post -Body '{"ads":{"pc":false}}' | Out-Null
+for ($i = 0; $i -lt 100 -and (Pac); $i++) { Start-Sleep 1 }
+Check (-not (Pac)) "o'chirilganda proksi tozalandi"
 Stop-Process -Name FocusGate -Force; Stop-Process $srv
 Stop-Process -Name msedge -Force -ErrorAction SilentlyContinue # Google tugmasi ochgan brauzer

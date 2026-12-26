@@ -25,6 +25,15 @@ jobs:
       - name: Oyna, kirish, ulanish
         if: always()
         run: ./agent/ci-win.ps1
+      - name: Antivirus (Defender)
+        if: always()
+        run: |
+          Set-Location agent; $env:CGO_ENABLED = '0'; go build -trimpath -ldflags "-H=windowsgui -s -w" -o ..\scan.exe .; Set-Location ..
+          $m = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          if (-not (Test-Path $m)) { "Defender yo'q"; exit 0 }
+          & $m -Scan -ScanType 3 -File "$PWD\scan.exe" -DisableRemediation; $r = $LASTEXITCODE; "kod: $r"
+          if ($r -eq 2 -and (Get-MpThreatDetection -ErrorAction SilentlyContinue)) { exit 1 }
+          exit 0
       - name: Manzil qatorini o'qish (Edge, Chrome, Firefox)
         if: always()
         working-directory: agent

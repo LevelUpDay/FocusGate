@@ -51,7 +51,8 @@ create table public.fg_devices (
   name text, label text, kind text, parent_id uuid, link_src text, ip_hash text,
   token_hash text not null unique, agent_version text,
   created_at timestamptz not null default now(), last_seen timestamptz,
-  apps jsonb, apps_at timestamptz, incognito boolean, offline_alert_at timestamptz
+  apps jsonb, apps_at timestamptz, incognito boolean, offline_alert_at timestamptz,
+  ads jsonb -- to'silgan reklamalar: {d: kun, n: bugun, t: jami, s: holat}
 );
 create index fg_devices_user on public.fg_devices (user_id);
 create table public.fg_pair ( -- faqat server (siyosat yo'q)
