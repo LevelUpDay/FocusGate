@@ -29,8 +29,8 @@ const syncNow = async () => { const n = (await syncs()).length; await page(`TLNa
 
 adb('install', '-r', 'android/app/build/outputs/apk/site/debug/app-site-debug.apk');
 sh('settings put global hidden_api_policy 1; input keyevent 82; svc power stayon true'); adb('logcat', '-c');
-open(PKG); await zz(8); shot('1_kirish');
-check(await until(() => page('!!window.FGDeskUI && FGDeskUI.phone'), 40), 'sahifa ilova ichida ochildi');
+open(PKG); await zz(8); shot('1_kirish'); // emulyatorda internet kech ulansa, ilova o'zi qayta ochadi
+check(await until(() => page('!!window.FGDeskUI && FGDeskUI.phone'), 90), 'sahifa ilova ichida ochildi');
 await page(`FGApp.openAuth('login'); (async () => { await new Promise(r => setTimeout(r, 500)); const f = document.querySelector('[name=email]').form; f.email.value = 'a@b.uz'; f.pass.value = '123456'; f.requestSubmit(); })()`);
 check(await until(async () => (await log()).dev.length, 25), "kirganda telefon o'zi ulandi");
 const dev = (await log()).dev[0] || {}; check(dev.kind === 'phone' && /^Android · /.test(dev.name), 'qurilma nomi: ' + dev.name);
@@ -48,7 +48,8 @@ const s1 = (await syncs()).at(-1) || {}; check((s1.apps || (await syncs()).flatM
 const clock = has(['com.google.android.deskclock', 'com.android.deskclock']), con = has(['com.google.android.contacts', 'com.android.contacts']);
 const sec = async (app) => { const r = (await syncs()).flatMap((x) => x.usage || []).filter((x) => x.app === app); return r.length ? r.at(-1).seconds : 0; };
 open(clock); await zz(15); sh('input keyevent 26'); await zz(20); sh('input keyevent 26'); await zz(1); sh('wm dismiss-keyguard; input keyevent 82'); await zz(1);
-open(PKG); await zz(3); await syncNow(); const t1 = await sec(clock);
+open(PKG); await zz(3); await syncNow(); let t1 = await sec(clock);
+if (t1 < 8) { console.log('--   birinchi javob ' + t1 + ' s, qayta'); await zz(3); await syncNow(); t1 = await sec(clock); if (t1 < 8) console.log(sh(`dumpsys usagestats | grep -a '${clock}' | tail -15; true`)); }
 check(t1 >= 8 && t1 <= 24, `vaqt hisobi: 15 s ochiq + 20 s ekran o'chiq = ${t1} s`, 'kutilgan 8–24');
 
 await cfg({ rules: [{ id: 'r1', app: con, label: 'Contacts', kind: 'always', on: true }, { id: 'r2', app: 'site:example.com', label: 'example.com', kind: 'always', on: true }, { id: 'r3', app: clock, label: 'Clock', kind: 'daily', minutes: 1, on: true }] });
@@ -70,7 +71,7 @@ if (has(['com.android.chrome'])) {
 // Reklama bloki: faqat reklama domeni to'siladi, qolgan internet ishlaydi
 const ip = (h) => (/^PING \S+ \(([\d.]+)\)/m.exec(sh(`ping -c 1 -W 1 ${h} 2>&1; true`)) || [])[1] || '';
 const shut = (h) => ['0.0.0.0', '127.0.0.1'].includes(ip(h)); // Android 0.0.0.0 ni 127.0.0.1 deb ko'rsatadi
-const vpn = () => /app\.timelatch/.test(sh('dumpsys connectivity | grep -i vpn; true'));
+const vpn = () => /10\.111\.222\.1/.test(sh('ip addr; true'));
 sh(`appops set ${PKG} ACTIVATE_VPN allow`); const before = ip('an.yandex.ru');
 await cfg({ ads: { phone: true, allow: ['mgid.com'] } }); open(PKG); await zz(2); await syncNow();
 check(await until(() => vpn() && shut('unityads.unity3d.com'), 40), 'reklama bloki yoqildi', `vpn=${vpn()} ip=${ip('unityads.unity3d.com')}`);

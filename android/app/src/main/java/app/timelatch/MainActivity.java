@@ -41,6 +41,12 @@ public final class MainActivity extends Activity {
     private WebView web; private FrameLayout root;
     private ValueCallback<Uri[]> picker;
     private String login = ""; private boolean failed;
+    /** Internet kelishi bilan sahifa o'zi ochiladi. */
+    private final Runnable retry = new Runnable() { @Override public void run() {
+        if (self != MainActivity.this || !failed) return;
+        if (getSystemService(android.net.ConnectivityManager.class).getActiveNetwork() == null) { web.postDelayed(this, 3000); return; }
+        failed = false; web.loadUrl(BuildConfig.SITE + "?src=android");
+    } };
     private static volatile boolean pairing;
 
     static void push() { MainActivity a = self; if (a != null) a.runOnUiThread(a::state); }
@@ -66,7 +72,7 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "TLNative");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return leave(r.getUrl()); }
-            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) { failed = true; v.loadDataWithBaseURL(null, offline(), "text/html", "utf-8", null); } }
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) { failed = true; v.loadDataWithBaseURL(null, offline(), "text/html", "utf-8", null); web.removeCallbacks(retry); web.postDelayed(retry, 4000); } }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
@@ -106,7 +112,7 @@ public final class MainActivity extends Activity {
         KeepJob.plan(this); Watch.start(this);
         if (failed) { failed = false; web.loadUrl(BuildConfig.SITE + "?src=android"); } else state();
     }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onPause() { web.removeCallbacks(retry); web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { if (self == this) self = null; root.removeView(web); web.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() { web.evaluateJavascript("!!(window.FGDesk&&FGDesk.back&&FGDesk.back())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
     @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 7 && picker != null) { picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r, d)); picker = null; } if (q == 8) adsOn(); }
