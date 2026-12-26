@@ -12,7 +12,7 @@ d.set_script_timeout(20)
 JS = '''const cb=arguments[1];fetch(arguments[0],{mode:'no-cors',cache:'no-store'}).then(()=>cb('ochiq'),e=>cb('yopiq'))'''
 def look():
     d.get('http://127.0.0.1:8130/'); time.sleep(2)
-    return [d.execute_async_script(JS, u) for u in ('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', 'https://example.com/')], d.execute_script("return getComputedStyle(document.querySelector('.ad-slot')).display")
+    return [d.execute_async_script(JS, u) for u in ('https://an.yandex.ru/system/context.js', 'https://example.com/')], d.execute_script("return getComputedStyle(document.querySelector('.ad-slot')).display")
 a = look(); print('oldin', a); print('versiya', d.capabilities['browserVersion'])
 d.install_addon(os.path.abspath('downloads/focusgate-firefox.zip'), temporary=True)
 for i in range(12):

@@ -36,7 +36,7 @@ var P="PROXY 127.0.0.1:47623",T={"an.yandex.ru":P,"AN.Yandex.ru":P,"x.y.applovin
 for(var h in T){var r=FindProxyForURL("https://"+h+"/",h);if(r!=T[h])console.log("XATO",h,r);}
 for(var i=0,n=0;i<20000;i++)if(FindProxyForURL("","sayt"+i+".oddiy"+i+".uz")!="DIRECT")n++;if(n>2)console.log("XATO yolg'on moslik",n);`
 	p := filepath.Join(t.TempDir(), "p.js")
-	js += "\nfor(var q of require('fs').readFileSync(" + jsStr("../downloads/ads.txt") + ",'utf8').split('\\n').filter(function(x){return x&&x[0]!='#'&&x!='mgid.com'}))if(FindProxyForURL('',q)!=P){console.log('XATO topilmadi',q);break}"
+	js += "\nfor(var q of require('fs').readFileSync(" + jsStr("../downloads/ads.txt") + ",'utf8').split(/\\r?\\n/).filter(function(x){return x&&x[0]!='#'&&x!='mgid.com'}))if(FindProxyForURL('',q)!=P){console.log('XATO topilmadi',q);break}"
 	_ = os.WriteFile(p, []byte(js), 0o600)
 	out, err := exec.Command(node, p).CombinedOutput()
 	if err != nil || len(out) > 0 {

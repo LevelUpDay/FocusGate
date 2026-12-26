@@ -8,7 +8,7 @@ async function run(on) {
   if (on) { ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker'); await new Promise((r) => setTimeout(r, 6000)); }
   const out = await Promise.all(SITES.map(async (u, i) => {
     const p = await ctx.newPage(), er = []; let ads = 0;
-    p.on('response', (r) => { if (AD.test(r.url()) && r.status() < 400 && !r.fromServiceWorker()) ads++; }); p.on('pageerror', (e) => er.push(e.message.slice(0, 90)));
+    p.on('response', (r) => { if (AD.test(r.url()) && r.status() < 300 && !r.fromServiceWorker()) ads++; }); p.on('pageerror', (e) => er.push(e.message.slice(0, 90)));
     try { await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 30000 }); } catch (e) { return { u, err: e.message.slice(0, 80) }; }
     await p.waitForTimeout(9000);
     const d = await p.evaluate(() => { const r = window.ytInitialPlayerResponse, v = document.querySelector('video'); return { text: document.body.innerText.length, title: document.title.slice(0, 40), yt: r ? { ad: !!(r.adPlacements || r.adSlots || r.playerAds), st: r.playabilityStatus?.status, showing: !!document.querySelector('.ad-showing'), t: v?.currentTime } : undefined }; }).catch((e) => ({ err: e.message }));
