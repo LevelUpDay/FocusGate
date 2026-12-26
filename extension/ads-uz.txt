@@ -1,0 +1,30 @@
+! Timelatch: o'zbek saytlarining o'z bannerlari (chet el filtrlarida yo'q). Tekshirish: .github/workflows/uz-ads.yml
+||ia.box/ads/
+||cdn.marketing.qalampir.uz^
+##a[href*="/banner-click/"]
+##a[href*="/ad-click/"]
+##a[href*="/adverts/banners/"]
+daryo.uz##div.sticky:has(> div a > img[src*="gocdn.daryo.uz/large/uploads/"])
+daryo.uz##div.ring-1:has(> div > a > img[src*="gocdn.daryo.uz/large/uploads/"])
+daryo.uz##a:not([href*="daryo.uz/"]) > img[src*="gocdn.daryo.uz/large/uploads/"]
+qalampir.uz##.reklama-bor
+uznews.uz##.section--banner
+uznews.uz##.section-sidebar-banner-wrap
+bugun.uz##.top-bnr
+bugun.uz##a[href*="bugun_bnr="]
+aniq.uz##.back-banner
+aniq.uz##.content-banner
+aniq.uz##.aside-banner
+uzreport.news##.header-img-check
+upl.uz###bannerfix
+anhor.uz##a[href*="reklama"]:has(img)
+darakchi.uz##a:has(> img[src*="/advertisement_zone/"])
+stadion.uz###back_banner
+stadion.uz###banner_600_100
+stadion.uz###big_hor_banner
+stadion.uz###left_middle_banner
+uza.uz##.header-banner-slot
+uza.uz##div:has(> div > img[src*="cdn.uza.uz/banners/"])
+goldenpages.uz##.gp_main_banner_inner
+goldenpages.uz##.banner-vertically
+hh.uz##.HHC-Banner-Wrapper

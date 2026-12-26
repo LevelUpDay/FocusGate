@@ -94,7 +94,10 @@ def net(ids, name):
     return len(out)
 
 
-counts = {k: net(v, k) for k, v in (('net', ADS), ('track', TRACK), ('annoy', ANNOY))}
+# O'zbek saytlari: o'zimizning filtr (ads-uz.txt)
+UZ = open(os.path.join(HERE, 'ads-uz.txt'), encoding='utf-8').read().split('\n')
+TEXT['uz'], RULES['uz'] = UZ, [{'priority': 1, 'action': {'type': 'block'}, 'condition': {'urlFilter': l}} for l in UZ if l.startswith('||')]
+counts = {k: net(v, k) for k, v in (('net', ADS + ('uz',)), ('track', TRACK), ('annoy', ANNOY))}
 for f in used_res:
     shutil.copy(P('scriptlets/package/dist/redirect-files', f), os.path.join(OUT, 'res', f))
 
@@ -177,7 +180,7 @@ def args_of(s):
     return out
 
 
-for grp, ids in (('a', ADS), ('t', TRACK), ('n', ANNOY)):
+for grp, ids in (('a', ADS + ('uz',)), ('t', TRACK), ('n', ANNOY)):
     for n in ids:
         for l in TEXT[n]:
             if not l or l[0] in '![':
