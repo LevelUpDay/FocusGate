@@ -54,10 +54,11 @@ var FGDeskUI = (function () {
       ['sites', 0, L('Brauzerdagi saytlar', 'Websites in the browser', 'Сайты в браузере'), L('Ixtiyoriy. Saytlar, Shorts va Reels uchun', 'Optional. For websites, Shorts and Reels', 'Необязательно. Для сайтов, Shorts и Reels')],
       ['battery', 0, L('Batareya cheklovisiz ishlash', 'No battery limits', 'Без ограничений батареи'), L('Ixtiyoriy. Ba\'zi telefonlar Timelatch\'ni o\'chirib qo\'yadi', 'Optional. Some phones shut Timelatch down', 'Необязательно. Некоторые телефоны закрывают Timelatch')]];
   }
+  function permAll() { return permList().concat(P.perm && 'ads' in P.perm ? [['ads', 1, L('Reklamani bloklash', 'Block ads', 'Блокировка рекламы'), L('VPN ruxsati so\'raladi, lekin tashqi serverga ulanmaydi', 'Asks for VPN permission, but connects to no server', 'Запросит разрешение на VPN, но никуда не подключается')]] : []); }
   // all — Sozlamalar → Qurilmalar'da to'liq ro'yxat; aks holda faqat kerak bo'lganda chiqadi
   function perms(all) {
     if (!PH || !P.perm || !P.paired) return '';
-    var l = permList(), need = l.filter(function (x) { return x[1] && !P.perm[x[0]]; }), left = l.filter(function (x) { return !P.perm[x[0]]; });
+    var l = permAll(), need = l.filter(function (x) { return x[1] && !P.perm[x[0]]; }), left = l.filter(function (x) { return !P.perm[x[0]]; });
     if (!all && (!left.length || (!need.length && lsGet('fgPermLater')))) return '';
     return '<section class="fg-card desk-perm"><b>' + E(need.length ? L('Ishlashi uchun ruxsat bering', 'Allow these to get started', 'Дайте разрешения для работы') : all ? L('Telefon ruxsatlari', 'Phone permissions', 'Разрешения телефона') : L('Yana ikki qadam qoldi', 'A couple more steps', 'Ещё пара шагов')) + '</b><ul>' +
       l.map(function (x) { var ok = P.perm[x[0]]; return '<li' + (ok ? ' class="ok"' : '') + '><span><b>' + E(x[2]) + '</b><small>' + E(x[3]) + '</small></span>' + (ok ? '<em>' + E(L('Yoqilgan', 'On', 'Включено')) + '</em>' : '<button type="button" class="fg-btn sm' + (x[1] ? '' : ' ghost') + '" data-desk-perm="' + x[0] + '">' + E(L('Yoqish', 'Turn on', 'Включить')) + '</button>') + '</li>'; }).join('') + '</ul>' +

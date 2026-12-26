@@ -157,6 +157,7 @@ var FGLand = (function () {
     set(); var hold = 0; clearInterval(T.lim);
     T.lim = setInterval(function () { if (!document.body.contains(el)) { clearInterval(T.lim); return; } if (!el._vis) return; if (m < 30) { m++; set(); } else if (++hold > 22) { hold = 0; m = 0; set(); } }, 170);
   }
+  function adsSet(box, off) { var b = box.querySelector('[data-ads]'); box.classList.toggle('clean', off); b.classList.toggle('on', off); b.setAttribute('aria-checked', off); box.querySelector('[data-s]').textContent = off ? L('Faqat o\'qiydigan narsangiz qoldi.', 'Only what you came to read is left.', 'Осталось только то, что вы читаете.') : L('Sahifaning yarmi reklama.', 'Half of the page is ads.', 'Половина страницы занята рекламой.'); }
   function feedSet(box, off) { var f = box.querySelector('.d-feed'), b = box.querySelector('[data-feed]'); f.classList.toggle('shut', off); b.setAttribute('aria-checked', off); b.classList.toggle('on', off); f.querySelector('[data-s]').textContent = off ? L('Shorts yopiq', 'Shorts closed', 'Shorts закрыты') : ''; }
 
   // ---------- Sahifa ----------
@@ -164,7 +165,7 @@ var FGLand = (function () {
     USER = user;
     var fg = window.LUFocusgate || {}, v = fg.version || '', ua = navigator.userAgent || '';
     if (!GATE.on) gateFill(0);
-    var bars = '';
+    var bars = '', adw = '<b>' + E(L('Reklama', 'Ad', 'Реклама')) + '</b>';
     for (var h = 0; h < 24; h++) bars += '<button type="button" data-h="' + h + '" tabindex="' + (h ? -1 : 0) + '" aria-label="' + hh(h) + '–' + hh(h + 1) + '" style="--i:' + h + '"></button>';
     var row = function (t, d, demo) { return '<article><div><h3>' + E(t) + '</h3><p>' + E(d) + '</p></div><div class="demo">' + demo + '</div></article>'; };
     var hm = function (h, m) { return (h ? h + ' ' + L('soat', 'h', 'ч') + ' ' : '') + m + ' ' + L('daq', 'min', 'мин'); };
@@ -174,7 +175,7 @@ var FGLand = (function () {
     var dl = [
       ['win', 'Windows', '10 / 11', '<a class="btn" href="downloads/FocusGate.exe?v=' + E(v) + '" download="Timelatch-Setup.exe">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a>'],
       ['linux', 'Linux', L('Ubuntu, Debian, Mint. Boshqalar uchun buyruq bor', 'Ubuntu, Debian, Mint. A command for the rest', 'Ubuntu, Debian, Mint. Для остальных есть команда'), '<button type="button" class="btn" data-fg-linuxsheet>' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</button>'],
-      ['ext', L('Brauzer kengaytmasi (ixtiyoriy)', 'Browser extension (optional)', 'Расширение браузера (необязательно)'), L('Shorts va Reels bo\'limlari uchun', 'For Shorts and Reels sections', 'Для разделов Shorts и Reels'), '<button type="button" class="btn" data-fg-extinstall>' + ins + '</button>']];
+      ['ext', L('Brauzer kengaytmasi (ixtiyoriy)', 'Browser extension (optional)', 'Расширение браузера (необязательно)'), L('Reklamani, Shorts va Reels\'ni yopadi', 'Closes ads, Shorts and Reels', 'Убирает рекламу, Shorts и Reels'), '<button type="button" class="btn" data-fg-extinstall>' + ins + '</button>']];
     if (fg.mac) dl.splice(1, 0, ['mac', 'Mac', 'macOS 11+, Intel, Apple Silicon', '<button type="button" class="btn" data-fg-macsheet>' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</button>']);
     if (fg.apk) dl.push(['android', 'Android', L('Android 9 va yangiroq', 'Android 9 or newer', 'Android 9 и новее'), '<a class="btn" href="' + E(fg.apk) + '" download="Timelatch.apk">' + E(L('Yuklab olish', 'Download', 'Скачать')) + '</a>']);
     var mine = /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'linux' : '';
@@ -200,6 +201,8 @@ var FGLand = (function () {
         '<div class="d-lim"><div class="d-win"><span class="d-ic">' + tile('site:youtube') + '</span>' + mini + '</div><div><b><span data-m>0</span><small> / 30 ' + E(L('daq', 'min', 'мин')) + '</small></b><i><u></u></i><span data-s></span></div></div>') +
       row(L('Shorts va Reels\'siz', 'No Shorts, no Reels', 'Без Shorts и Reels'), L('Saytning o\'zi ishlayveradi. Faqat cheksiz lenta yopiladi. Tugmani bosib ko\'ring.', 'The site itself keeps working. Only the endless feed is closed. Try the switch.', 'Сам сайт работает. Закрыта только бесконечная лента. Попробуйте переключатель.'),
         '<div class="d-shorts"><div class="d-feed"><div class="d-reel">' + feed + feed + '</div>' + mini + '<b data-s></b></div><div class="d-sw"><button type="button" role="switch" class="fg-sw" aria-checked="false" data-feed aria-label="' + E(L('Shorts\'ni yopish', 'Close Shorts', 'Закрыть Shorts')) + '"><i></i></button><span>' + E(L('Shorts\'ni yopish', 'Close Shorts', 'Закрыть Shorts')) + '</span><small>' + E(L('Videolar, qidiruv va obunalar ochiq qoladi', 'Videos, search and subscriptions stay open', 'Видео, поиск и подписки остаются открыты')) + '</small></div></div>') +
+      row(L('Reklamasiz saytlar', 'Websites without ads', 'Сайты без рекламы'), L('Kengaytma saytlardagi va YouTube\'dagi reklamani to\'sadi. Tugmani bosib ko\'ring.', 'The extension blocks ads on websites and on YouTube. Try the switch.', 'Расширение убирает рекламу на сайтах и в YouTube. Попробуйте переключатель.'),
+        '<div class="d-ads"><div class="d-page" aria-hidden="true"><em></em><u>' + adw + '</u><i></i><i></i><i></i><u class="b">' + adw + '</u><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="d-sw"><button type="button" role="switch" class="fg-sw" aria-checked="false" data-ads aria-label="' + E(L('Reklamani to\'sish', 'Block ads', 'Убрать рекламу')) + '"><i></i></button><span>' + E(L('Reklamani to\'sish', 'Block ads', 'Убрать рекламу')) + '</span><small data-s></small></div></div>') +
       row(L('Vaqt hisobi', 'Time record', 'Учёт времени'), L('Kun oxirida vaqt qayerga ketganini ko\'rasiz: kun, hafta va soat bo\'yicha.', 'At the end of the day you see where it went: by day, week and hour.', 'В конце дня видно, куда ушло время: по дням, неделям и часам.'),
         '<div class="d-use"><div>' + us.map(function (u) { return u.bar; }).join('') + '</div><ul>' + us.map(function (u) { return u.li; }).join('') + '</ul></div>') +
       '</section>' +
@@ -212,6 +215,8 @@ var FGLand = (function () {
     $('year').addEventListener('input', function (e) { var k = e.target.dataset.y; if (!k) return; Y.own = true; Y[k] = +e.target.value; if (k === 'lim' && Y.lim > Y.now) Y.now = Y.lim; yearDraw(); });
     var fb = root.querySelector('.d-shorts'), touched = false;
     fb.querySelector('[data-feed]').onclick = function () { touched = true; feedSet(fb, !this.classList.contains('on')); };
+    var ad = root.querySelector('.d-ads'), adOwn = false; adsSet(ad, false);
+    ad.querySelector('[data-ads]').onclick = function () { adOwn = true; adsSet(ad, !this.classList.contains('on')); };
     P.list = []; P.hit = P.pass = 0; P.next = .9; measure(); score();
     var moving = !CALM.matches; P.on = moving; if (!moving) { $('gate-score').hidden = true; still(); }
     setTimeout(function () { var g = $('gate'); if (g) g.classList.remove('intro'); }, 1500);
@@ -220,8 +225,9 @@ var FGLand = (function () {
       var t = e.target; if (t.id === 'gate-play') { P.vis = e.isIntersecting; run(); return; }
       t._vis = e.isIntersecting; t.classList.toggle('vis', e.isIntersecting); if (e.isIntersecting) t.classList.add('seen');
       if (t === fb && e.isIntersecting && !touched) setTimeout(function () { if (!touched && fb._vis) feedSet(fb, true); }, 2600);
+      if (t === ad && e.isIntersecting && !adOwn) setTimeout(function () { if (!adOwn && ad._vis) adsSet(ad, true); }, 1800);
     }); }, { threshold: .25 });
-    [$('gate-play'), $('year'), fb].concat([].slice.call(root.querySelectorAll('.d-lim, .d-use'))).forEach(function (n) { IO.observe(n); });
+    [$('gate-play'), $('year'), fb, ad].concat([].slice.call(root.querySelectorAll('.d-lim, .d-use'))).forEach(function (n) { IO.observe(n); });
     limDemo(root); run();
   }
   function stop() { P.on = false; if (IO) IO.disconnect(); clearInterval(GATE.timer); clearInterval(T.lim); $('landing').innerHTML = ''; }

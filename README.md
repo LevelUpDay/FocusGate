@@ -23,6 +23,7 @@ Mustaqil loyiha: o'z sayti, bazasi (Supabase), Windows/Mac/Linux dasturi, Androi
 | `sw.js`, `manifest.json` | Ilova sifatida o'rnatish va oflayn ochilish |
 | `agent/` | Windows, macOS va Linux dasturi (Go) |
 | `android/` | Android ilovasi (Java, kutubxonasiz): vaqt hisobi, ilova va sayt bloki, vidjet. Oynasida sayt ochiladi. Sinov: `tests/android_e2e.mjs` |
+| `downloads/ads.txt` | Reklama domenlari (AdGuard, GPL-3.0). `ads.yml` har hafta yangilaydi |
 | `extension/` | Brauzer kengaytmasi (Chrome, Edge, Brave, Opera, Yandex, Firefox) |
 | `supabase/` | Baza sxemasi va server funksiyalari |
 | `downloads/` | Tayyor fayllar va `version.json` (avtoyangilanish) |

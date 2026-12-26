@@ -11,7 +11,7 @@
   function L(uz, en, ru) { try { if (typeof _cl === 'function') return _cl(uz, en, ru); } catch (e) {} return uz; }
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function T(a) { return L(a[0], a[1], a[2]); }
-  var AGENT_VERSION = '0.12.0'; // downloads/version.json bilan bir xil bo'lsin
+  var AGENT_VERSION = '0.13.0'; // downloads/version.json bilan bir xil bo'lsin
   var AGENT_MIN = '0.8.0', EXT_MIN = '0.10.1'; // shundan eskisi "eskirgan" deb ko'rsatiladi
   var DOWNLOAD_URL = 'downloads/FocusGate.exe?v=' + AGENT_VERSION;
   // 🐧 Linux: bir qatorli o'rnatish (arxitekturani o'zi tanlaydi, sha256 ni tekshiradi) yoki to'g'ridan-to'g'ri fayl
@@ -19,7 +19,7 @@
   var LINUX_URL = 'downloads/FocusGate-linux.deb?v=' + AGENT_VERSION, MAC_URL = 'downloads/FocusGate.dmg?v=' + AGENT_VERSION;
   // 🍎 macOS: faqat terminal orqali — brauzerdan yuklangan imzosiz ilovani macOS ochmaydi
   var MAC_CMD = 'curl -fsSL https://levelupday.github.io/FocusGate/downloads/install-mac.sh | sh';
-  var APK_READY = true, APK_URL = 'downloads/Timelatch.apk?v=1.0.0', IS_ANDROID = /Android/.test(navigator.userAgent || ''); // APK_READY — imzolangan fayl downloads/ ga qo'yilganda true
+  var APK_READY = true, APK_URL = 'downloads/Timelatch.apk?v=1.1.0', IS_ANDROID = /Android/.test(navigator.userAgent || ''); // APK_READY — imzolangan fayl downloads/ ga qo'yilganda true
   var MAC_READY = true; // downloads/FocusGate-mac.zip (CI chiqaradi: .github/workflows/mac.yml)
   var IS_MAC = MAC_READY && /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouchPoints > 1); // iPad ham o'zini Mac deydi
   var IS_LINUX = /Linux/.test(navigator.userAgent || '') && !/Android|CrOS/.test(navigator.userAgent || '');
@@ -307,7 +307,7 @@
       var clk = syncClock();
       var since = dayStr(-(HIST_DAYS - 1));
       var res = await Promise.all([
-        supabase.from('fg_devices').select('id,name,label,kind,parent_id,link_src,last_seen,agent_version,created_at,apps,apps_at,incognito').order('created_at', { ascending: true }),
+        supabase.from('fg_devices').select('id,name,label,kind,parent_id,link_src,last_seen,agent_version,created_at,apps,apps_at,incognito,ads').order('created_at', { ascending: true }),
         supabase.from('fg_config').select('config').maybeSingle(),
         loadUsage(since),
         supabase.from('fg_events').select('kind,app,label,reason,at,device_id').gte('at', new Date(Date.now() - 8 * 864e5).toISOString()).order('at', { ascending: false }).limit(500)
@@ -1152,6 +1152,7 @@
       if (!fa.length) h += '<div class="fg-empty sm">' + E(L('Ro\'yxat bo\'sh — chalg\'itadigan dasturlarni qo\'shing', 'Empty — add distracting apps', 'Пусто — добавьте отвлекающие приложения')) + '</div>';
       h += '</div></section>';
     }
+    h += adsHtml();
     // Saytlar: mashhur 8 ta (yoki hammasi) + foydalanuvchi qo'shgan boshqa saytlar (doimiy blok)
     h += '<section class="fg-pn"><div class="fg-pn-h"><h2>' + E(L('Saytlarni bloklash', 'Block websites', 'Блокировка сайтов')) + '</h2>' + plus('data-fg-addsite') + '</div><div class="fg-sites">';
     h += '<input class="fg-in fg-lsearch" type="search" data-fg-ssearch placeholder="🔍 ' + E(L('Saytni qidirish…', 'Search sites…', 'Поиск сайта…')) + '">';
@@ -1408,7 +1409,7 @@
       sec('other', E(L('Boshqa', 'Other', 'Другое')), card(otherRows()) + (real() ? hiddenCardHtml() : '')) +
       sec('dev', E(L('Qurilmalar', 'Devices', 'Устройства')), devHealthHtml() + devicesHtml() + (real() ? '<div class="fg-card">' + codeFormHtml() + '</div>' : '') + getCards()) + '</div></div>';
   }
-  var EXT_VERSION = '0.12.0'; // downloads/version.json → ext
+  var EXT_VERSION = '0.13.0'; // downloads/version.json → ext
   function selHtml(attr, val, opts) { return '<select class="fg-sel" ' + attr + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + E(o[1]) + '</option>'; }).join('') + '</select>'; }
   // 🌙 Tungi jim rejim (cfg.quiet; cfg.tzOff — server Telegram uchun)
   function quietRow() {
@@ -1785,6 +1786,41 @@
     var off = 25, segs = keys.map(function (k) { var p = secs[k] / tot * 100, seg = '<circle r="15.915" cx="21" cy="21" fill="none" stroke="' + SEC_INFO[k][1] + '" stroke-width="3.2" stroke-dasharray="' + Math.max(0, p - 0.6).toFixed(2) + ' ' + (100 - Math.max(0, p - 0.6)).toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '"></circle>'; off = (off - p + 100) % 100; return seg; }).join('');
     return h + '<div class="fg-donut"><svg viewBox="0 0 42 42" aria-hidden="true">' + segs + '</svg><div class="fg-donut-c"><b>' + E(fmt(tot / 60)) + '</b><small>' + E(L('7 kunda', '7 days', 'за 7 дней')) + '</small></div></div>' +
       '<div class="fg-donut-l">' + keys.map(function (k) { return '<span><i style="background:' + SEC_INFO[k][1] + '"></i>' + E(secName(k)) + ' <b>' + (secs[k] / tot * 100).toFixed(1) + '%</b> <small>' + E(fmt(secs[k] / 60)) + '</small></span>'; }).join('') + '</div></div>';
+  }
+  // 🚫 Reklama bloki (cfg.ads): kengaytma — to'liq, kompyuter dasturi va telefon — reklama domenlari
+  function adsCfg() { return cfg().ads || {}; }
+  function adsHtml() {
+    var a = adsCfg(), on = !a.off, td = dayStr(0), n = 0, t = 0, busy = false, wait = false;
+    var phoneApp = document.documentElement.classList.contains('phone'), canPhone = !phoneApp || (window.FGDesk && FGDesk.ads);
+    FG.devices.forEach(function (d) { var x = d.ads; if (!x) return; t += +x.t || 0; if (x.d === td) n += +x.n || 0; if (x.s === 'proxy') busy = true; if (x.s === 'perm') wait = true; });
+    function row(k, v, title, sub, dim) { return '<div class="fg-opt' + (dim ? ' dim' : '') + '"><span class="fg-set-t"><b>' + E(title) + '</b><small>' + E(sub) + '</small></span>' + sw(v, 'data-fg-ads="' + k + '" aria-label="' + E(title) + '"', dim) + '</div>'; }
+    var h = '<section class="fg-pn" data-anchor="ads"><div class="fg-pn-h"><h2>' + E(L('Reklamani bloklash', 'Block ads', 'Блокировка рекламы')) + '</h2>' + (t ? '<small>' + E(L('Bugun: ', 'Today: ', 'Сегодня: ') + num(n) + ' · ' + L('Jami: ', 'Total: ', 'Всего: ') + num(t)) + '</small>' : '') + '</div>';
+    h += '<div class="fg-ads">' + row('off', on, L('Brauzer kengaytmasida', 'In the browser extension', 'В расширении браузера'), L('Eng kuchlisi: saytlardagi va YouTube\'dagi reklama', 'The strongest: ads on websites and on YouTube', 'Самый сильный: реклама на сайтах и в YouTube'));
+    if (real() && !phoneApp && !FG.devices.some(function (d) { return /^ext-0\.(1[3-9]|[2-9]\d)|^ext-[1-9]/.test(d.agent_version || ''); })) h += '<div class="fg-extnote"><span>🧩</span><div><b>' + E(hasExt() ? L('Kengaytmani yangilang', 'Update the extension', 'Обновите расширение') : L('Kengaytma o\'rnatilmagan', 'Extension not installed', 'Расширение не установлено')) + '</b><small>' + E(L('YouTube reklamasini to\'sish uchun kerak.', 'Needed to block YouTube ads.', 'Нужно, чтобы убрать рекламу в YouTube.')) + '</small></div><button type="button" class="fg-btn sm" data-fg-extinstall>' + E(hasExt() ? L('Yangilash', 'Update', 'Обновить') : L('O\'rnatish', 'Install', 'Установить')) + '</button></div>';
+    h += row('pc', on && !!a.pc, L('Kompyuterdagi barcha brauzerlarda', 'In every browser on the computer', 'Во всех браузерах компьютера'), busy && a.pc ? L('Ishlamayapti: kompyuterda boshqa proksi sozlangan', 'Not working: another proxy is set on the computer', 'Не работает: на компьютере настроен другой прокси') : L('Kengaytmasiz ishlaydi. YouTube reklamasi qoladi', 'Works without the extension. YouTube ads remain', 'Работает без расширения. Реклама в YouTube останется'), !on);
+    var oldApk = phoneApp ? window.FGDesk && !('ads' in FGDesk) : FG.devices.some(function (d) { return devKind(d) === 'phone' && verLt(d.agent_version, '1.1.0'); });
+    if (oldApk && phoneApp) h += '<div class="fg-extnote"><span>📱</span><div><b>' + E(L('Ilovani yangilang', 'Update the app', 'Обновите приложение')) + '</b><small>' + E(L('Telefonda reklamani to\'sish yangi versiyada bor.', 'The new version can block ads on the phone.', 'Новая версия умеет блокировать рекламу на телефоне.')) + '</small></div><a class="fg-btn sm" href="https://github.com/LevelUpDay/FocusGate/raw/main/downloads/Timelatch.apk">' + E(L('Yangilash', 'Update', 'Обновить')) + '</a></div>';
+    if (canPhone) h += row('phone', on && !!a.phone, L('Telefonda: brauzer va ilovalar', 'On the phone: browser and apps', 'На телефоне: браузер и приложения'), wait && a.phone ? L('Telefonda Timelatch\'ni oching va ruxsat bering', 'Open Timelatch on the phone and allow it', 'Откройте Timelatch на телефоне и дайте разрешение') : oldApk ? L('Avval telefondagi Timelatch\'ni saytdan yangilang', 'First update Timelatch on the phone from this website', 'Сначала обновите Timelatch на телефоне с этого сайта') : L('Saytdan yuklangan ilovada. YouTube va Instagram ichidagi reklama qoladi', 'In the app from this website. Ads inside YouTube and Instagram remain', 'В приложении с этого сайта. Реклама внутри YouTube и Instagram останется'), !on);
+    h += row('track', on && !!a.track, L('Kuzatuvchilarni ham to\'sish', 'Block trackers too', 'Блокировать и трекеры'), L('Saytlar sizni kuzatadigan kodlar. Kengaytmada ishlaydi', 'Code sites use to follow you. Works in the extension', 'Код, которым сайты следят за вами. Работает в расширении'), !on);
+    h += row('annoy', on && !!a.annoy, L('Cookie va obuna oynalarini yashirish', 'Hide cookie and sign-up popups', 'Скрывать окна о cookie и подписке'), L('Kengaytmada ishlaydi', 'Works in the extension', 'Работает в расширении'), !on) + '</div>';
+    if (on) h += '<label class="fg-lbl" for="fgAdHost">' + E(L('Reklama ko\'rinadigan saytlar', 'Sites where ads are allowed', 'Сайты, где реклама разрешена')) + '</label>' + ((a.allow || []).length ? '<div class="fg-chips fg-kw">' + a.allow.map(function (d, i) { return '<button type="button" data-fg-addel="' + i + '" aria-label="' + E(d + ': ' + L('olib tashlash', 'remove', 'убрать')) + '">' + E(d) + ' ✕</button>'; }).join('') + '</div>' : '') +
+      '<div class="fg-codeform-r"><input class="fg-in" id="fgAdHost" data-fg-adin maxlength="80" inputmode="url" autocapitalize="off" placeholder="kun.uz"><button type="button" class="fg-btn" data-fg-adadd>' + E(L('Qo\'shish', 'Add', 'Добавить')) + '</button></div>';
+    return h + '</section>';
+  }
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ' '); }
+  function adsClick(t) {
+    var b = t.closest('[data-fg-ads]'), d = t.closest('[data-fg-addel]'), p = t.closest('[data-fg-adadd]');
+    if (!b && !d && !p) return false;
+    if (!real()) { needConnect(); return true; }
+    var c = cfg(), a = c.ads = Object.assign({}, c.ads);
+    if (b) { var k = b.dataset.fgAds; if (b.disabled) return true; a[k] = !a[k]; if (k === 'phone' && a.phone && window.FGDesk && FGDesk.ads) setTimeout(function () { FGDesk.post({ t: 'perm', k: 'ads' }); }, 300); }
+    if (d) a.allow = (a.allow || []).filter(function (x, i) { return i !== +d.dataset.fgAddel; });
+    if (p) {
+      var v = String((document.querySelector('[data-fg-adin]') || {}).value || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/?#:].*$/, '');
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) { toast(L('Sayt manzilini yozing, masalan kun.uz', 'Type a site address, for example kun.uz', 'Введите адрес сайта, например kun.uz')); return true; }
+      a.allow = (a.allow || []).filter(function (x) { return x !== v; }).concat(v).slice(-100);
+    }
+    saveCfg(); rerender(); return true;
   }
   function inSiteHtml() {
     var c = cfg(), o = c.inSite || {}, lim = c.inSiteLim || {}, h = '<section class="fg-pn" data-anchor="insite"><div class="fg-pn-h"><h2>' + E(L('Sayt ichidagi bo\'limlar', 'Inside websites', 'Разделы внутри сайтов')) + '</h2><small>Shorts, Reels, Stories</small></div>';
@@ -2716,6 +2752,7 @@
     if ((b = t.closest('[data-fg-join]'))) { joinFocus(b.dataset.fgJoin, +b.dataset.min); return; }
     if ((b = t.closest('[data-fg-invite]'))) { FGPlus.invite(); return; }
     if ((b = t.closest('[data-fg-board]'))) { UI.board = b.dataset.fgBoard; rerender(); return; }
+    if (adsClick(t)) return;
     if ((b = t.closest('.fg-sw[data-fg-insite]'))) {
       if (!real()) { needConnect(); return; }
       var ik = b.dataset.fgInsite, ion = !!(c.inSite || {})[ik];
