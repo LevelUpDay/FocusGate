@@ -28,3 +28,8 @@ uza.uz##div:has(> div > img[src*="cdn.uza.uz/banners/"])
 goldenpages.uz##.gp_main_banner_inner
 goldenpages.uz##.banner-vertically
 hh.uz##.HHC-Banner-Wrapper
+! Bannerdan qolgan bo'sh joylar
+gazeta.uz,spot.uz,repost.uz,uznews.uz,zamon.uz##[id^="adfox"]
+kun.uz##div:has(> [id^="adfox_"])
+upl.uz##.undo-uz
+uza.uz##.main-block > div.overflow-hidden[class*="h-[120px]"]

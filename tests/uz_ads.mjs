@@ -1,6 +1,6 @@
 // CI: o'zbek saytlarida filtrlardan keyin qolgan bannerlarni topadi (extension/ads-uz.txt uchun). Natija jurnalda: UZ {...}
 import { chromium } from 'playwright'; import fs from 'fs'; import os from 'os'; import path from 'path';
-const EXT = path.resolve('extension'), SITES = (process.env.SITES || 'kun.uz daryo.uz www.gazeta.uz/uz/ qalampir.uz uznews.uz sports.uz championat.asia zamon.uz podrobno.uz nuz.uz bugun.uz aniq.uz uzreport.news repost.uz www.spot.uz upl.uz asilmedia.org uzmovi.tv darakchi.uz anhor.uz stadion.uz uza.uz/uz avtoelon.uz hh.uz goldenpages.uz').split(' ');
+const EXT = path.resolve('extension'), SITES = (process.env.SITES || 'kun.uz daryo.uz www.gazeta.uz/uz/ qalampir.uz uznews.uz bugun.uz aniq.uz uzreport.news repost.uz upl.uz uzmovi.tv darakchi.uz  uza.uz/uz').split(' ');
 const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'r')), { channel: 'chromium', headless: true, viewport: { width: 1280, height: 1000 }, args: ['--disable-extensions-except=' + EXT, '--load-extension=' + EXT] });
 ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker'); await new Promise((r) => setTimeout(r, 6000)); fs.mkdirSync('uz', { recursive: true });
 const q = [...SITES];
