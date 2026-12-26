@@ -1842,8 +1842,9 @@
   }
   var EXT_URL = 'downloads/focusgate-extension.zip?v=' + EXT_VERSION;
   function openExtInstall() {
-    var edge = /Edg\//.test(navigator.userAgent);
-    var page = edge ? 'edge://extensions' : 'chrome://extensions';
+    // Timelatch oynasi ichida brauzer noma'lum (Windows'da oynaning o'zi Edge'da ishlaydi): ikkala manzil ham ko'rsatiladi
+    var app = !!window.FGDesk, edge = !app && /Edg\//.test(navigator.userAgent);
+    var pages = app ? [['Chrome', 'chrome://extensions'], ['Edge', 'edge://extensions']] : [['', edge ? 'edge://extensions' : 'chrome://extensions']];
     function step(n, title, body, img) {
       return '<div class="fg-gstep"><span class="fg-gnum">' + n + '</span><div class="fg-gbody"><b>' + title + '</b>' + (body ? '<small>' + body + '</small>' : '') + (img ? '<img src="downloads/guide/' + img + '" alt="" loading="lazy">' : '') + '</div></div>';
     }
@@ -1856,8 +1857,8 @@
         E(L('Yuklanmalar papkasida ZIP ustiga sichqonchaning o\'ng tugmasi → ', 'In Downloads, right-click the ZIP → ', 'В «Загрузках» правой кнопкой по ZIP → ')) + q('Извлечь все…', 'Extract All…') + ' → ' + q('Извлечь', 'Extract') + '. ' +
         E(L('"focusgate-extension" papkasi paydo bo\'ladi — ichida manifest.json bor.', 'You get a "focusgate-extension" folder with manifest.json inside.', 'Появится папка «focusgate-extension» с manifest.json внутри.'))) +
       step(3, E(L('Kengaytmalar sahifasini oching va "Developer mode" ni yoqing', 'Open the extensions page and turn on "Developer mode"', 'Откройте страницу расширений и включите «Режим разработчика»')),
-        '<span class="fg-copy"><code class="fg-code-in">' + page + '</code><button type="button" class="fg-btn sm ghost" data-fg-copyext="' + page + '">📋 ' + E(L('Nusxalash', 'Copy', 'Копировать')) + '</button></span>' +
-        E(L(' — yangi tab ochib, manzil qatoriga qo\'ying va Enter. O\'ng yuqoridagi ', ' — paste into a new tab\'s address bar and press Enter. Top-right switch ', ' — вставьте в адресную строку новой вкладки и нажмите Enter. Переключатель справа вверху ')) + q('Режим разработчика', 'Developer mode') +
+        pages.map(function (x) { return (x[0] ? '<b class="fg-extb">' + x[0] + '</b> ' : '') + '<span class="fg-copy"><code class="fg-code-in">' + x[1] + '</code><button type="button" class="fg-btn sm ghost" data-fg-copyext="' + x[1] + '">📋 ' + E(L('Nusxalash', 'Copy', 'Копировать')) + '</button></span>'; }).join('<br>') + (app ? '<br>' : '') +
+        E(L(' Brauzeringizda yangi tab ochib, eng yuqoridagi manzil qatoriga qo\'ying va Enter. Bu do\'kon (Chrome Web Store) emas. O\'ng yuqoridagi ', ' Open a new tab in your browser, paste it into the address bar at the top and press Enter. This is not the Chrome Web Store. Top-right switch ', ' Откройте новую вкладку в браузере, вставьте в адресную строку вверху и нажмите Enter. Это не магазин Chrome. Переключатель справа вверху ')) + q('Режим разработчика', 'Developer mode') +
         E(L(' ni yoqing' + (edge ? ' (Edge\'da chap pastda)' : '') + '.', (edge ? ' (bottom-left in Edge)' : '') + '.', (edge ? ' (в Edge — слева внизу)' : '') + '.')), 'ext-1.png') +
       step(4, q('Загрузить распакованное', 'Load unpacked') + E(L(' tugmasini bosing va papkani tanlang', ' — then choose the folder', ' — и выберите папку')),
         E(L('2-qadamdagi "focusgate-extension" papkasini tanlang (ichiga kirib, manifest.json ko\'rinadigan papka) → ', 'Pick the "focusgate-extension" folder from step 2 (the one where manifest.json is visible) → ', 'Выберите папку «focusgate-extension» из шага 2 (ту, где виден manifest.json) → ')) + q('Выбор папки', 'Select Folder'), 'ext-2.png') +
@@ -1872,10 +1873,11 @@
       '<details class="fg-trouble"><summary>❓ ' + E(L('Ishlamadimi? Ko\'p uchraydigan xatolar', 'Didn\'t work? Common problems', 'Не получилось? Частые ошибки')) + '</summary>' +
       '<ul><li><b>"Manifest file is missing"</b> — ' + E(L('noto\'g\'ri papka tanlangan. Papkaga kiring: ichida yana "focusgate-extension" bo\'lsa — o\'shani tanlang. To\'g\'ri papkada manifest.json fayli ko\'rinadi.', 'wrong folder. Open it: if there is another "focusgate-extension" inside, choose that one. The right folder shows manifest.json.', 'выбрана не та папка. Откройте её: если внутри ещё одна «focusgate-extension» — выберите её. В нужной папке виден manifest.json.')) + '</li>' +
       '<li><b>' + E(L('ZIP o\'zini tanlab bo\'lmaydi', 'You can\'t pick the ZIP itself', 'Нельзя выбрать сам ZIP')) + '</b> — ' + E(L('avval 2-qadam: ZIP ni oching (Extract).', 'do step 2 first: extract it.', 'сначала шаг 2: распакуйте.')) + '</li>' +
+      '<li><b>' + E(L('Google qidiruvi ochildi', 'Google search opened', 'Открылся поиск Google')) + '</b> — ' + E(L('boshqa brauzerning manzili yozilgan. Chrome\'da chrome://extensions, Edge\'da edge://extensions.', 'that address is for another browser. Use chrome://extensions in Chrome and edge://extensions in Edge.', 'это адрес другого браузера. В Chrome: chrome://extensions, в Edge: edge://extensions.')) + '</li>' +
       '<li><b>' + E(L('"Load unpacked" tugmasi yo\'q', 'No "Load unpacked" button', 'Нет кнопки «Загрузить распакованное»')) + '</b> — ' + E(L('"Developer mode" yoqilmagan (3-qadam).', '"Developer mode" is off (step 3).', '«Режим разработчика» выключен (шаг 3).')) + '</li>' +
       '<li><b>' + E(L('Papkani o\'chirmang', 'Don\'t delete the folder', 'Не удаляйте папку')) + '</b> — ' + E(L('kengaytma shu papkadan ishlaydi. Uni Hujjatlar kabi doimiy joyga ko\'chirib, keyin o\'rnatgan ma\'qul.', 'the extension runs from it. Move it somewhere permanent (e.g. Documents) before installing.', 'расширение работает из неё. Лучше перенести её в постоянное место (например, «Документы»).')) + '</li>' +
       '<li><b>' + E(L('Telefonda ishlamaydi', 'Not on phones', 'Не работает на телефоне')) + '</b> — ' + E(L('kengaytmalar faqat kompyuter brauzerida.', 'extensions only work in desktop browsers.', 'расширения работают только в браузере на компьютере.')) + '</li></ul></details>');
-    document.querySelectorAll('[data-fg-copyext]').forEach(function (cp) { cp.onclick = function () { try { navigator.clipboard.writeText(page); toast('📋 ' + page + ' — ' + L('yangi tabga qo\'ying', 'paste into a new tab', 'вставьте в новую вкладку')); } catch (e) {} }; });
+    document.querySelectorAll('[data-fg-copyext]').forEach(function (cp) { cp.onclick = function () { var page = cp.dataset.fgCopyext; try { navigator.clipboard.writeText(page); toast('📋 ' + page + ' — ' + L('yangi tabga qo\'ying', 'paste into a new tab', 'вставьте в новую вкладку')); } catch (e) {} }; });
   }
 
 
