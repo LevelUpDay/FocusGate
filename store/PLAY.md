@@ -1,6 +1,6 @@
 # Play Market'ga chiqarish
 
-Tayyor: ilova fayli (`timelatch-1.0.0.aab`), imzo kaliti, matnlar va rasmlar (`store/play/`). Akkaunt ochish va yuklashni faqat akkaunt egasi qila oladi.
+Tayyor: ilova fayli (`Timelatch-1.1.0-play.aab`), imzo kaliti, matnlar va rasmlar (`store/play/`). Akkaunt ochish va yuklashni faqat akkaunt egasi qila oladi.
 
 ## 1. Akkaunt
 
@@ -12,7 +12,7 @@ Yangi shaxsiy akkauntda qoida bor: ilova hammaga ochilishidan oldin **kamida 12 
 ## 2. Ilovani yaratish
 
 1. **Create app** → nomi `Timelatch: App & Site Limits`, tili English, turi **App**, narxi **Free**.
-2. **Testing → Closed testing** → **Create new release** → `timelatch-1.0.0.aab` ni yuklang.
+2. **Testing → Closed testing** → **Create new release** → `Timelatch-1.1.0-play.aab` ni yuklang.
 3. App signing so'ralsa: **Use a different key → Upload a key from Java KeyStore** ni tanlab, `timelatch.jks` ni bering. Shunda saytdan o'rnatgan odamning ilovasi Play'dan ham yangilanadi. Google kalitini tanlasangiz ham bo'ladi, faqat saytdan o'rnatganlar bir marta qayta o'rnatadi.
 4. **Testers** ga Gmail manzillarini qo'shing, havolani ularga yuboring. 14 kundan keyin **Apply for production**.
 
@@ -126,5 +126,5 @@ Google qisqa video so'raydi: telefonda ekranni yozib oling. Ilovada **Brauzerdag
 ## 5. Yangi versiya
 
 1. `android/app/build.gradle`: `versionCode` ni bittaga oshiring, `versionName` ni yangilang.
-2. `cd android && gradle bundleRelease assembleRelease`
-3. Imzolash: `jarsigner -keystore timelatch.jks app-release.aab timelatch`, APK uchun `apksigner sign --ks timelatch.jks app-release-unsigned.apk`.
+2. `cd android && gradle bundlePlayRelease assembleSiteRelease`
+3. Imzolash: `jarsigner -keystore timelatch.jks app-play-release.aab timelatch`, APK uchun `apksigner sign --ks timelatch.jks app-site-release-unsigned.apk`.
